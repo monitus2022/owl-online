@@ -127,7 +127,8 @@ Exam-bank runs use `n/a` for the chat metrics; the deterministic, independent
 and calibration tables are in the record. The explicit-mode gate (#353) is
 deterministic and produces no run id, so its hash and gate live in
 `eval/routing/test_explicit.py` and `scripts/measure_explicit_modes.py` rather
-than in a row here; the #339 row is the RAG run for the explicit-lesson change.
+than in a row here; the #339 row is the RAG run that gates the explicit-lesson
+change.
 
 ## Template
 

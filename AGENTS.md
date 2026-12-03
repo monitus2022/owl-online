@@ -13,7 +13,7 @@ labelled corpus fallback when the pack is thin; hybrid grading is built, the ban
 eval and judge calibration are recorded, and served papers are live; the
 router applies policy and closed-fact gates before retrieval, and an explicit
 lesson reaches the lesson node's semantic selector; the web room sends explicit
-Ask, Practice or Feedback on every request, and practice and feedback are
+Ask, Practice or Feedback on every chat request, and practice and feedback are
 policy-only overrides (#337-#339), with the explicit-mode fixture and gate
 committed (#353); a
 residual, evidence-gated small-model classifier behind `OWL_INTENT_CLASSIFIER`

@@ -272,8 +272,8 @@ closed-fact gates miss, and the semantic selector plus the citation check decide
 whether it answers. The router still abstains on the off-topic and
 cross-subject gates before the node.
 
-The 207-item and 55-item fixture JSONL files are byte-identical; their hash
-tests pass. `eval/routing/terms.py` is deleted, `concept_terms` is removed from
+The 207-item and 55-item fixture JSONL files are unchanged since #339; their
+hash tests pass. `eval/routing/terms.py` is deleted, `concept_terms` is removed from
 the selector, and the measurement scripts use
 `eval/routing/selector_stub.py` to record the node outcome. An `abstain` item
 that routes to lesson is a teaching residual only when the node abstains with

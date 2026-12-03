@@ -15,7 +15,7 @@ O.W.L. Online has two product surfaces on one retrieval core:
 | Chat answer | Grounded Q&A with citations | live |
 | Chat practice | On-demand grounded practice question | live |
 | Chat feedback | Formative feedback and a provisional mark | live |
-| Study modes | Explicit Ask, Practice and Feedback tabs; every web request carries its mode, and `auto` is API-only | live (#337-#339); explicit-mode fixture gated (#353) |
+| Study modes | Explicit Ask, Practice and Feedback tabs; every web chat request carries its mode, and `auto` is API-only | live (#337-#339); explicit-mode fixture gated (#353) |
 | Subject packs | Reviewed, source-grounded knowledge packs that feed lesson mode and exam generation | DADA, Charms, Potions, Transfiguration and Herbology 1.0.0 published |
 | Exam bank | 25 MCQ + 25 short-answer banks sampled into 6 MCQ + 4 short-answer papers and graded by a hybrid scorer | DADA 1.1.0 and the other four subject banks 1.0.0 published; served attempts and hybrid grading built (#190-#193, #213, #228, #230, #231, #271); session history built (#206); cross-device history after #35 |
 | Lesson mode | Pack-grounded teaching answers with material and book citations, plus a labelled corpus fallback | live behind `OWL_LESSON_MODE` |
