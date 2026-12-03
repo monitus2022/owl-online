@@ -1,6 +1,6 @@
 # Workplan
 
-Last updated: 2026-11-24.
+Last updated: 2026-12-04.
 
 This page is the plan of record for the V2-V4 work. Update it when a phase,
 boundary or ticket changes. The architecture page describes what is built; this
@@ -53,9 +53,12 @@ page describes what comes next and why.
   207-item frozen fixture, #219's policy/closed-fact/teaching gates, #222's
   five-card registry and subject fixtures, #218's typed citations and
   cross-type checker, #220's fact IDs/templates and #184's no-classifier
-  decision. A router miss now abstains instead of entering the lesson path;
-  the residual is one lesson-gap item in 207, and the five-subject fixture is
-  55/55.
+  decision. The explicit study-mode split is delivered through #337-#339 and
+  #353: the room sends Ask, Practice or Feedback, practice and feedback are
+  policy-only overrides, and an explicit lesson reaches the semantic selector.
+  After #339 the DADA fixture records four teaching residuals and the
+  five-subject fixture records five cross-subject residuals; both are lesson
+  gaps, not paraphrase misses, and the five-subject fixture is 55/55.
 - The academy frontend surface has shipped: `web/` deployed on Cloudflare
   Pages - the gate, the cloister with five identified venues, live chat
   against `/ask/stream` with citation chips and in-world limit copy, the
@@ -666,6 +669,45 @@ Exit criteria:
 - #253 owns the referral contract and the structured payload; #195 L4 consumes
   it and does not redefine it.
 
+## Phase C.2: Explicit study modes
+
+Status: delivered in #337, #338, #339 and #353; #349 keeps the docs current.
+The web app sends an explicit mode on every chat request, and `auto` remains
+the API compatibility path.
+
+Before #337, the single free-text agent inferred the task. The room now has Ask,
+Practice and Feedback tabs. Ask sends `lesson` when the venue's pack is live and
+`answer` otherwise; Practice sends `practice`; Feedback sends `feedback` with the
+student's answer. The router treats the mode as a contract: policy is the only
+hard override for practice and feedback, while answer and lesson keep the
+closed-fact, lore and clarify gates. An explicit lesson reaches the lesson node,
+where the semantic selector and citation check are the teaching gate. The
+lexical `teaching_terms` veto is gone (#339).
+
+The frozen explicit-mode fixture and gate live in
+`eval/routing/fixtures/explicit.jsonl` and `scripts/measure_explicit_modes.py`;
+the fixture hash is pinned in `eval/routing/test_explicit.py`. The 207-item and
+55-item routing fixtures are unchanged since #339, their hash tests pass, and
+they still gate the explicit-lesson routing contract.
+
+| Ticket | Scope |
+|---|---|
+| #333 | Epic: explicit study modes and the single-agent split |
+| #337 | Delivered: Ask / Practice / Feedback tabs and explicit payload |
+| #338 | Delivered: explicit mode contract and policy-only override |
+| #339 | Delivered: lexical teaching veto removed; semantic selector is the gate |
+| #353 | Delivered: explicit-mode fixture, hash and gate |
+| #349 | Documentation: explicit modes and router reduction |
+
+Exit criteria:
+
+- every web chat request carries an explicit mode and the web app never sends
+  `auto`;
+- practice and feedback return the requested mode unless the policy gate hits;
+- an explicit lesson paraphrase with no lexical overlap reaches the lesson node;
+- the explicit-mode fixture is hash-frozen and gated in CI;
+- the 207-item and 55-item routing gates still pass.
+
 ## Phase D: V4 identity and long-term memory
 
 Status: optional, last phase. Start only if the exam bank and chat continuity are
@@ -700,15 +742,23 @@ flowchart LR
   B1 --> B2[Phase B2: exam bank]
   B2 --> C[Phase C: chat continuity]
   C --> C1[Phase C.1: RAG hardening]
+  C --> C2[Phase C.2: explicit study modes]
   C --> D[Phase D: auth and long-term memory]
   B2 --> D
 ```
 
 Phase C does not require Phase D. Phase D depends on both B2 and C because it
 persists exam attempts and chat history. Phase C.1 is a quality gate inside
-Phase C; it does not block Phase D.
+Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 
 ## Ticket map
+
+### Now - explicit study modes
+
+| Ticket | Scope | Milestone |
+|---|---|---|
+| #333 | Epic: explicit study modes and the single-agent split | V3 - Product |
+| #349 | Documentation: explicit modes and router reduction | V3 - Product |
 
 ### Now - stability
 
@@ -777,6 +827,7 @@ Phase C; it does not block Phase D.
 | Venue fallback | #172 (PR #173) |
 | Deploy hardening | #170, #174 (PR #175), #214 (deploy guard) |
 | Contract and authority routing | #216, #217, #218, #219, #220, #222, #184 |
+| Explicit study modes | #337, #338, #339, #353 |
 | Subject banks | #190, #213, #228, #230, #231 |
 | Attempt history | #206 |
 | Docs refresh | #185 |

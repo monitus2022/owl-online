@@ -124,7 +124,11 @@ so on.
 | 2026-12-03 | #339 | `20261203T151142Z`, `20261203T151234Z`, `20261203T151531Z` | `rag-eval` (lexical veto removed; third run gated) | n/a | n/a | 8/30 | [Lexical teaching veto removal](2026-12-03-339-lexical-veto-removal.md) |
 
 Exam-bank runs use `n/a` for the chat metrics; the deterministic, independent
-and calibration tables are in the record.
+and calibration tables are in the record. The explicit-mode gate (#353) is
+deterministic and produces no run id, so its hash and gate live in
+`eval/routing/test_explicit.py` and `scripts/measure_explicit_modes.py` rather
+than in a row here; the #339 row is the RAG run that gates the explicit-lesson
+change.
 
 ## Template
 
