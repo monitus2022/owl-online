@@ -361,9 +361,13 @@ export function ChatPanel({
         : vacant
           ? chatCopy.placeholder.vacant
           : chatCopy.placeholder.ready;
-  const needsInput = [...messages]
+  // Only the latest professor turn may announce needs_input. When the student
+  // answers, the next professor turn clears the region so a repeat request can
+  // announce the same line again.
+  const lastProfessor = [...messages]
     .reverse()
-    .find((message) => message.role === "professor" && message.needsInput);
+    .find((message) => message.role === "professor");
+  const needsInput = lastProfessor?.needsInput ? lastProfessor : undefined;
 
   return (
     <section
@@ -467,6 +471,7 @@ export function ChatPanel({
                   )}
                 {message.role === "professor" &&
                   message.mode === "practice" &&
+                  practiceQuestion(message.text) !== "" &&
                   index === messages.length - 1 &&
                   !message.failed &&
                   !message.abstained && (
