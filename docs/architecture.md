@@ -468,13 +468,16 @@ In the lesson path, the served-best restore also emits `reset` with `retry`; the
 `final` payload is authoritative.
 
 `/v1/chat/stream` uses the compiled graph from `app/agent/`. The router is
-deterministic and applies the policy, closed-fact and teaching gates before any
+deterministic and applies the policy and closed-fact gates before any
 retrieval. An explicit `mode` is the selected task, not a hint: `classify` does
 not run `_auto_mode` for it. `answer` and `lesson` still let the policy and
 closed-fact/lore gates through. `practice` and `feedback` are overridden only by
 policy; a meta, lore or clarify cue, or practice/feedback wording, does not
-change the selected task. `lesson` runs the teaching gate, so unclassified or
-off-topic traffic abstains rather than switching task. `auto` remains for API
+change the selected task. An explicit `lesson` that misses the policy and
+closed-fact gates reaches the lesson node, where the semantic material selector
+and citation check are the teaching gate; the off-topic and cross-subject cues
+still abstain at the router, and an uncovered lesson abstains at the node when
+the corpus fallback is off. `auto` remains for API
 compatibility and infers the task; a supplied student answer is a feedback
 request on that path, and a practice request is a question or short set of
 questions. When `OWL_PERSONA` is on, meta, fact, clarify, policy and abstain
@@ -652,8 +655,9 @@ evidence contract, the citation format or the role. The first-attempt answer
 prompts close with the citation and abstention contract; #310 records why the
 hierarchy must lead rather than trail.
 
-The policy, closed-fact and teaching gates decide intent and refusals before
-generation, so a question cannot talk the model into a different route. The
+The policy and closed-fact gates decide intent and refusals before
+generation, and an explicit lesson then reaches the lesson node's semantic gate,
+so a question cannot talk the model into a different route. The
 injection and name filters are deterministic keyword rules, not classifiers:
 they remove the obvious cases and are documented as heuristics, so a novel
 phrasing is not guaranteed to be caught. The leak check is also a fixed phrase
@@ -684,8 +688,8 @@ off.
 The `practice` and `feedback` triggers describe the `auto` path; `lesson` is
 explicit, except a follow-up in a lesson thread. An explicit `mode` follows the
 precedence table in `docs/routing-contracts.md`: `answer` and `lesson` keep the
-closed-fact/lore gates, `lesson` keeps the teaching gate, and only policy
-overrides `practice` and `feedback`.
+closed-fact/lore gates, `lesson` reaches the node and its semantic selector is
+the teaching gate, and only policy overrides `practice` and `feedback`.
 
 Lesson mode is the teaching intent grounded in a subject pack first; the corpus
 is a labelled fallback when the pack is thin. The selector is derived at startup by
@@ -708,11 +712,11 @@ The #216 target is answer contract and knowledge authority, not whether a
 phrasing is already in the cue list: policy, closed facts and teaching are
 separate contracts, and a router miss is unclassified rather than a lesson
 question. The plan of record, gates, citation types and measurement bar are in
-`docs/routing-contracts.md` (#216). The router now applies the policy,
-closed-fact and teaching gates before retrieval: the lesson path is opt-in,
-unclassified traffic abstains, and the one measured residual is the
-hex-versus-jinx lesson gap where the terms match but no material entails the
-answer.
+`docs/routing-contracts.md` (#216). The router applies the policy and
+closed-fact gates before retrieval; an explicit lesson then reaches the node,
+where the semantic selector and citation check decide. Off-topic traffic
+abstains at the router, and the measured lesson residuals are the gaps where no
+material entails the answer.
 
 With the persona on, the lesson system prompt opens with the instruction
 hierarchy, then the persona preamble: identity, register and stance, then the

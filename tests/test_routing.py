@@ -174,7 +174,6 @@ def test_department_question_does_not_steal_the_school_entry():
         "Who is in charge of the DADA department?",
         subject="dada",
         requested_mode="lesson",
-        teaching_terms={"boggart"},
     )
     assert decision.fact_ids != ("lore:school-001",)
 

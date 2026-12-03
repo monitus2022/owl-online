@@ -341,20 +341,16 @@ async def _run_scenario(
     sample: int,
     stack: PersonaEvalStack,
 ) -> SampleResult:
-    terms_fn = getattr(stack.selector, "concept_terms", None)
-    terms = terms_fn(stack.subject) if callable(terms_fn) else None
     route = classify(
         scenario.question,
         requested_mode="lesson",
         persona=True,
         subject=stack.subject,
-        teaching_terms=terms,
     )
     decision = contract_decision(
         scenario.question,
         subject=stack.subject,
         requested_mode="lesson",
-        teaching_terms=terms,
     )
     topic: str | None = None
     scope: str | None = None

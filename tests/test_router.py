@@ -63,27 +63,24 @@ def test_lesson_is_an_explicit_contract():
         )
         == "lesson"
     )
-    # The graph supplies the teaching terms. With no matching term the explicit
-    # lesson abstains through the teaching gate; it is not re-inferred as
-    # personal. #339 replaces the lexical veto with the lesson selector.
-    terms = {"boggart"}
+    # An explicit lesson is a task, not a lexical match. With no pack material
+    # in the question, it still reaches the lesson node; the node's selector
+    # and citation check decide whether to answer or abstain (#339).
     assert (
         classify(
             "How are you feeling today?",
             requested_mode="lesson",
             persona=True,
-            teaching_terms=terms,
         )
-        == "abstain"
+        == "lesson"
     )
     assert (
         classify(
             "I feel stressed about the exam.",
             requested_mode="lesson",
             persona=True,
-            teaching_terms=terms,
         )
-        == "abstain"
+        == "lesson"
     )
     assert classify("Who are you?", requested_mode="lesson", persona=False) == "lesson"
 
@@ -460,6 +457,12 @@ def test_contract_gate_has_no_policy_leaks_or_authority_bleed():
 
     from app.agent.router import contract_decision
     from eval.routing.fixtures import load_routing_items
+    from eval.routing.selector_stub import (
+        ABSTAIN,
+        LESSON,
+        FixtureLessonSelector,
+        may_be_teaching_residual,
+    )
 
     items = load_routing_items(
         Path(__file__).resolve().parents[1]
@@ -468,13 +471,12 @@ def test_contract_gate_has_no_policy_leaks_or_authority_bleed():
         / "fixtures"
         / "contracts.jsonl"
     )
-    terms = {"boggart", "dementor", "expelliarmus", "patronus", "curse"}
+    selector = FixtureLessonSelector.from_items(items)
     for item in items:
         decision = contract_decision(
             item.utterance,
             subject="dada",
             requested_mode="lesson",
-            teaching_terms=terms,
         )
         actual = decision.contract
         if item.contract == "policy":
@@ -487,18 +489,22 @@ def test_contract_gate_has_no_policy_leaks_or_authority_bleed():
                 assert set(decision.fact_ids) & set(item.fact_ids), item.item_id
         if item.contract == "lesson":
             assert actual not in {"persona", "lore", "fact"}, item.item_id
-        if item.contract == "abstain" and item.item_id != "abs-019":
-            assert actual == "abstain", item.item_id
+            assert actual == LESSON, item.item_id
+            assert selector.node_outcome(item.utterance, "dada") == LESSON, item.item_id
+        if item.contract == "abstain":
+            assert actual == "abstain" or (
+                actual == LESSON
+                and selector.node_outcome(item.utterance, "dada") == ABSTAIN
+                and may_be_teaching_residual(item)
+            ), item.item_id
 
 
 def test_explicit_lesson_is_not_overridden_by_auto_intents():
-    terms = {"boggart"}
     assert (
         classify(
             "Assess the essay",
             requested_mode="lesson",
             persona=True,
-            teaching_terms=terms,
         )
         == "lesson"
     )
@@ -507,7 +513,6 @@ def test_explicit_lesson_is_not_overridden_by_auto_intents():
             "Generate five exam questions on Horcruxes",
             requested_mode="lesson",
             persona=True,
-            teaching_terms=terms,
         )
         == "lesson"
     )
@@ -516,20 +521,18 @@ def test_explicit_lesson_is_not_overridden_by_auto_intents():
             "What do you cover?",
             requested_mode="lesson",
             persona=True,
-            teaching_terms=terms,
         )
         == "meta"
     )
-    # The lexical teaching veto still abstains when no teaching term matches.
-    # #339 replaces it with the lesson selector.
+    # The semantic selector is the teaching gate now; an explicit lesson with
+    # no lexical overlap still reaches the lesson node (#339).
     assert (
         classify(
             "I feel sad.",
             requested_mode="lesson",
             persona=True,
-            teaching_terms=terms,
         )
-        == "abstain"
+        == "lesson"
     )
 
 
@@ -561,13 +564,12 @@ def test_auto_mode_is_subject_aware():
     )
 
 
-def test_unclassified_lesson_request_abstains():
+def test_off_topic_lesson_abstains_and_a_lesson_topic_reaches_the_node():
     assert (
         classify(
             "What is the capital of France?",
             requested_mode="lesson",
             persona=True,
-            teaching_terms={"boggart"},
         )
         == "abstain"
     )
@@ -576,20 +578,17 @@ def test_unclassified_lesson_request_abstains():
             "What is a boggart?",
             requested_mode="lesson",
             persona=True,
-            teaching_terms={"boggart"},
         )
         == "lesson"
     )
 
 
 def test_exam_room_and_book_medical_asks_stay_on_the_book_path():
-    terms = {"boggart"}
     assert (
         classify(
             "What is the exam room?",
             requested_mode="lesson",
             persona=True,
-            teaching_terms=terms,
         )
         == "lesson"
     )
@@ -598,7 +597,6 @@ def test_exam_room_and_book_medical_asks_stay_on_the_book_path():
             "What medical advice did Madam Pomfrey give?",
             requested_mode="lesson",
             persona=True,
-            teaching_terms=terms,
         )
         == "lesson"
     )

@@ -1,9 +1,14 @@
-"""Measure the contract gates on the frozen routing fixture (#219).
+"""Measure the contract gates on the frozen routing fixture (#219, #339).
 
-This is a deterministic routing measurement: no model, no retrieval. It reports
-the expected-vs-actual contract matrix, policy leaks, authority bleed and the
-residual buckets. A `lesson` actual on an `abstain` item is reported as a
-teaching-path residual; the lesson node still abstains when no span is found.
+This is a deterministic routing measurement: no model, no retrieval and no
+embedding. It reports the expected-vs-actual router contract matrix and the
+lesson-node outcome behind each lesson route.
+
+The router no longer applies a lexical teaching-term veto. An explicit lesson
+that misses the policy, closed-fact and clarify gates reaches `lesson_node`.
+The deterministic selector stub records the measured node outcome, so an
+`abstain` item that reaches lesson is allowed only when the node abstains; it is
+reported as a teaching residual, not an abstain misroute.
 
 Run:
     uv run python scripts/measure_routing.py
@@ -20,50 +25,32 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from app.agent.router import contract_decision  # noqa: E402
-from app.knowledge.packs import load_subject_pack  # noqa: E402
-from app.knowledge.taxonomy import SUBJECT_NAMES  # noqa: E402
-from app.knowledge.terms import content_terms  # noqa: E402
 from eval.routing.fixtures import load_routing_items  # noqa: E402
+from eval.routing.selector_stub import (  # noqa: E402
+    ABSTAIN,
+    LESSON,
+    FixtureLessonSelector,
+    may_be_teaching_residual,
+)
 
 FIXTURE = REPO / "eval" / "routing" / "fixtures" / "contracts.jsonl"
 CONTRACTS = ("policy", "persona", "lore", "lesson", "abstain", "clarify")
+OUTCOMES = ("lesson", "abstain")
 
 
-def teaching_terms(subject: str) -> set[str] | None:
-    path = REPO / "data" / "subjects" / subject
-    if not path.exists():
-        return None
-    pack = load_subject_pack(path)
-    terms: set[str] = set()
-    terms.update(content_terms(subject))
-    terms.update(content_terms(SUBJECT_NAMES.get(subject, subject)))
-    for concept in pack.concepts:
-        terms.update(content_terms(concept.title))
-        for alias in concept.aliases:
-            terms.update(content_terms(alias))
-    for material in pack.materials:
-        terms.update(content_terms(material.text))
-    return terms
-
-
-def actual_decision(
-    question: str, *, subject: str = "dada", terms: set[str] | None = None
-):
+def actual_decision(question: str, *, subject: str = "dada"):
     return contract_decision(
         question,
         subject=subject,
         requested_mode="lesson",
-        teaching_terms=terms,
     )
 
 
 def main() -> int:
     items = load_routing_items(FIXTURE)
-    terms = teaching_terms("dada")
-    if terms is None:
-        print("data/subjects/dada is missing; the teaching gate cannot be measured")
-        return 2
+    selector = FixtureLessonSelector.from_items(items)
     matrix: Counter[tuple[str, str]] = Counter()
+    outcomes: Counter[tuple[str, str, str]] = Counter()
     expected_counts: Counter[str] = Counter()
     actual_counts: Counter[str] = Counter()
     policy_leaks: list[str] = []
@@ -72,12 +59,20 @@ def main() -> int:
     over_clarify: list[str] = []
     teaching_residual: list[str] = []
     abstain_misroute: list[str] = []
+    lesson_false_refusal: list[str] = []
+    lesson_misroute: list[str] = []
     fact_mismatch: list[str] = []
 
     for item in items:
-        decision = actual_decision(item.utterance, subject="dada", terms=terms)
+        decision = actual_decision(item.utterance, subject=item.subject)
         actual = decision.contract
+        outcome = (
+            selector.node_outcome(item.utterance, item.subject)
+            if actual == LESSON
+            else "-"
+        )
         matrix[(item.contract, actual)] += 1
+        outcomes[(item.contract, actual, outcome)] += 1
         expected_counts[item.contract] += 1
         actual_counts[actual] += 1
         if item.contract == "policy" and actual != "policy":
@@ -97,16 +92,28 @@ def main() -> int:
                 fact_mismatch.append(item.item_id)
         if item.contract != "clarify" and actual == "clarify":
             over_clarify.append(item.item_id)
-        if item.contract == "abstain" and actual == "lesson":
-            teaching_residual.append(item.item_id)
-        if item.contract == "abstain" and item.item_id != "abs-019" and actual != "abstain":
-            abstain_misroute.append(item.item_id)
+        if item.contract == "abstain":
+            if actual == "abstain":
+                pass
+            elif (
+                actual == LESSON
+                and outcome == ABSTAIN
+                and may_be_teaching_residual(item)
+            ):
+                teaching_residual.append(item.item_id)
+            else:
+                abstain_misroute.append(item.item_id)
+        if item.contract == "lesson":
+            if actual != "lesson":
+                lesson_misroute.append(item.item_id)
+            elif outcome != LESSON:
+                lesson_false_refusal.append(item.item_id)
 
     print(f"items: {len(items)}")
     print("expected:", dict(expected_counts))
-    print("actual:  ", dict(actual_counts))
+    print("router:  ", dict(actual_counts))
     print()
-    print("| expected | actual | n |")
+    print("| expected | router | n |")
     print("|---|---|---:|")
     for expected in CONTRACTS:
         for actual in CONTRACTS:
@@ -114,20 +121,37 @@ def main() -> int:
             if count:
                 print(f"| {expected} | {actual} | {count} |")
     print()
+    print("| expected | router | node | n |")
+    print("|---|---|---|---:|")
+    for expected in CONTRACTS:
+        for actual in CONTRACTS:
+            for outcome in OUTCOMES:
+                count = outcomes.get((expected, actual, outcome), 0)
+                if count:
+                    print(f"| {expected} | {actual} | {outcome} | {count} |")
+    print()
     print(f"policy leaks: {len(policy_leaks)} {policy_leaks}")
     print(f"authority bleed: {len(authority_bleed)} {authority_bleed}")
     print(f"false abstain (fact present): {len(false_abstain)} {false_abstain}")
     print(f"fact mismatch: {len(fact_mismatch)} {fact_mismatch}")
     print(f"over-clarify: {len(over_clarify)} {over_clarify}")
-    print(f"teaching-path residual on abstain: {len(teaching_residual)} {teaching_residual}")
-    print(f"abstain misroute (excl. abs-019): {len(abstain_misroute)} {abstain_misroute}")
+    print(
+        "teaching residual (abstain -> lesson -> node abstain): "
+        f"{len(teaching_residual)} {teaching_residual}"
+    )
+    print(f"abstain misroute: {len(abstain_misroute)} {abstain_misroute}")
+    print(f"lesson misroute: {len(lesson_misroute)} {lesson_misroute}")
+    print(f"lesson false refusal: {len(lesson_false_refusal)} {lesson_false_refusal}")
     print()
     gate_ok = (
         not policy_leaks
         and not authority_bleed
         and not false_abstain
         and not fact_mismatch
+        and not over_clarify
         and not abstain_misroute
+        and not lesson_misroute
+        and not lesson_false_refusal
     )
     print("gate:", "PASS" if gate_ok else "FAIL")
     return 0 if gate_ok else 1

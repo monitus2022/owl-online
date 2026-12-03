@@ -121,6 +121,7 @@ so on.
 | 2026-11-22 | #310 | `20261122T120323Z` | `pinned` (hierarchy prepended) | 0.76 | 0.31 | 13/15 | [Instruction hierarchy order](2026-11-22-310-hierarchy-order.md) |
 | 2026-11-22 | #310 | `20261122T122234Z` | `rag-eval` (hierarchy first, persona) | n/a | n/a | 11/30 | [Instruction hierarchy order](2026-11-22-310-hierarchy-order.md) |
 | 2026-11-28 | #327 | `routing-20261128-327` | `routing-phrase-coverage` (deterministic, then Nova Micro `on`) | n/a | n/a | n/a | [Routing phrase coverage](2026-11-28-327-routing-phrase-coverage.md) |
+| 2026-12-03 | #339 | `20261203T151142Z`, `20261203T151234Z`, `20261203T151531Z` | `rag-eval` (lexical veto removed; third run gated) | n/a | n/a | 8/30 | [Lexical teaching veto removal](2026-12-03-339-lexical-veto-removal.md) |
 
 Exam-bank runs use `n/a` for the chat metrics; the deterministic, independent
 and calibration tables are in the record.

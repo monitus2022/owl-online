@@ -19,7 +19,7 @@ class StubClassifierLlm:
 
     async def generate(self, system, prompt, context=None):
         return (
-            '{"contract": "lore", "entry_id": "school-001",'
+            '{"contract": "persona", "entry_id": null,'
             ' "second_contract": "none", "second_entry_id": null}'
         )
 
@@ -28,10 +28,7 @@ class StubClassifierLlm:
 
 
 class DummyLesson:
-    """A selector shape that supplies the teaching gate but never runs."""
-
-    def concept_terms(self, subject):
-        return set()
+    """A selector shape that supplies vector subjects but never runs."""
 
     def subjects(self):
         return {"dada"}
@@ -40,7 +37,7 @@ class DummyLesson:
         raise AssertionError("the lesson selector must not run on a fact turn")
 
 
-def test_graph_applies_the_evidence_gated_fact_override():
+def test_graph_applies_the_evidence_gated_persona_override():
     lore = load_lore(FIXTURE)
     intent = ResidualClassifier(
         llm=StubClassifierLlm(), lore=lore, personas=PERSONAS, timeout_s=1.0
@@ -57,12 +54,13 @@ def test_graph_applies_the_evidence_gated_fact_override():
         default_subject="dada",
     )
     state = {
-        "question": "Who's in charge here?",
-        "subject": "dada",
+        # A cross-subject question still abstains at the router after #339, so
+        # the residual classifier has a trigger; a lexical miss no longer does.
+        "question": "Who is Professor Crane?",
+        "subject": "charms",
         "requested_mode": "lesson",
         "persona_enabled": True,
     }
     result = asyncio.run(graph.ainvoke(state))
-    assert result["mode"] == "fact"
-    assert result["typed_citations"] == ["lore:school-001"]
-    assert "Cotswolds" in result["answer"]
+    assert result["mode"] == "meta"
+    assert "Raman" in result["answer"]

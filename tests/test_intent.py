@@ -12,7 +12,7 @@ from app.agent.intent import (
     parse_candidate,
 )
 from app.agent.persona import PERSONAS
-from app.agent.router import _lore_evidence, route
+from app.agent.router import _lore_evidence, _override, route
 from app.knowledge.lore import load_lore
 from app.trace import TraceSink, end_trace, start_trace
 
@@ -75,7 +75,11 @@ def route_state(question: str, *, previous: str = "") -> dict:
     }
 
 
-TERMS = {"boggart", "dementor", "expelliarmus", "patronus", "curse"}
+# #339 removed the lexical teaching veto, so an explicit lesson no longer
+# abstains on a lexical miss. The residual classifier now runs on the remaining
+# abstain gates: off-topic and cross-subject. This cross-subject turn keeps the
+# route-level integration test away from the safety abstains.
+CROSS_SUBJECT_QUESTION = "What is Professor Crane?"
 
 
 def test_parse_accepts_fenced_json_and_rejects_lesson():
@@ -176,13 +180,14 @@ def test_lore_evidence_accepts_the_weak_signal_and_the_margin():
 
 def test_router_shadow_records_the_label_and_changes_nothing():
     events: list[dict] = []
-    intent = classifier('{"contract": "lore", "entry_id": "school-001"}')
+    intent = classifier('{"contract": "persona", "entry_id": null}')
+    state = route_state(CROSS_SUBJECT_QUESTION)
+    state["subject"] = "charms"
     token = start_trace("shadow", _Sink(events))
     try:
         payload = route(
-            route_state("Who's in charge here?"),
+            state,
             persona=True,
-            teaching_terms=lambda _subject: TERMS,
             intent=intent,
             intent_mode="shadow",
             lore=load_lore(FIXTURE),
@@ -192,61 +197,77 @@ def test_router_shadow_records_the_label_and_changes_nothing():
         end_trace(token)
     assert payload["mode"] == "abstain"
     router = next(event for event in events if event["span"] == "router")
-    assert router["classifier_label"] == "lore"
-    assert router["classifier_entry"] == "school-001"
+    assert router["classifier_label"] == "persona"
     assert router["classifier_model"] == "scripted/intent"
     assert router["deterministic_label"] == "abstain"
     assert "classifier_ms" in router
 
 
-def test_router_on_applies_the_lore_override():
-    intent = classifier('{"contract": "lore", "entry_id": "school-001"}')
-    payload = route(
-        route_state("Who's in charge here?"),
-        persona=True,
-        teaching_terms=lambda _subject: TERMS,
-        intent=intent,
-        intent_mode="on",
-        lore=load_lore(FIXTURE),
-        personas=PERSONAS,
-    )
-    assert payload == {
-        "mode": "fact",
-        "routed_mode": "fact",
-        "fact_ids": ["lore:school-001"],
-        "classifier_used": True,
-        "classifier_choice": 0,
-    }
-
-
-def test_router_on_canonicalises_an_alias_entry():
-    intent = classifier('{"contract": "lore", "entry_id": "academy"}')
-    payload = route(
-        route_state("Who's in charge here?"),
-        persona=True,
-        teaching_terms=lambda _subject: TERMS,
-        intent=intent,
-        intent_mode="on",
-        lore=load_lore(FIXTURE),
-        personas=PERSONAS,
-    )
-    assert payload == {
-        "mode": "fact",
-        "routed_mode": "fact",
-        "fact_ids": ["lore:school-001"],
-        "classifier_used": True,
-        "classifier_choice": 0,
-    }
-
-
-def test_router_on_keeps_the_abstain_when_the_evidence_fails():
-    intent = classifier('{"contract": "lore", "entry_id": "crane-001"}')
-    state = route_state("Who's in charge here?")
+def test_router_on_applies_the_persona_override():
+    intent = classifier('{"contract": "persona", "entry_id": null}')
+    state = route_state(CROSS_SUBJECT_QUESTION)
     state["subject"] = "charms"
     payload = route(
         state,
         persona=True,
-        teaching_terms=lambda _subject: TERMS,
+        intent=intent,
+        intent_mode="on",
+        lore=load_lore(FIXTURE),
+        personas=PERSONAS,
+    )
+    assert payload == {
+        "mode": "meta",
+        "routed_mode": "meta",
+        "meta_topic": "identity",
+        "classifier_used": True,
+        "classifier_choice": 0,
+    }
+
+
+def test_lore_override_requires_the_setting_evidence():
+    lore = load_lore(FIXTURE)
+    positive = _override(
+        Candidate("lore", "school-001"),
+        "Where am I?",
+        "",
+        subject="dada",
+        lore=lore,
+        personas=PERSONAS,
+    )
+    assert positive is not None
+    assert positive[0]["fact_ids"] == ["lore:school-001"]
+    negative = _override(
+        Candidate("lore", "school-001"),
+        "What is the capital of France?",
+        "",
+        subject="dada",
+        lore=lore,
+        personas=PERSONAS,
+    )
+    assert negative is None
+
+
+def test_router_on_canonicalises_an_alias_entry():
+    lore = load_lore(FIXTURE)
+    result = _override(
+        Candidate("lore", "academy"),
+        "Where am I?",
+        "",
+        subject="dada",
+        lore=lore,
+        personas=PERSONAS,
+    )
+    assert result is not None
+    assert result[0]["fact_ids"] == ["lore:school-001"]
+
+
+def test_router_on_keeps_the_abstain_when_the_evidence_fails():
+    intent = classifier('{"contract": "lore", "entry_id": "crane-001"}')
+    state = route_state(CROSS_SUBJECT_QUESTION)
+    state["subject"] = "charms"
+    payload = route(
+        state,
+        persona=True,
         intent=intent,
         intent_mode="on",
         lore=load_lore(FIXTURE),
@@ -259,10 +280,11 @@ def test_router_on_routes_policy_only_with_a_cue():
     intent = classifier(
         '{"contract": "policy", "entry_id": null, "second_contract": "none"}'
     )
+    state = route_state("What is DADA?", previous="What is on the exam?")
+    state["subject"] = "charms"
     payload = route(
-        route_state("and how is it graded?", previous="What is on the exam?"),
+        state,
         persona=True,
-        teaching_terms=lambda _subject: TERMS,
         intent=intent,
         intent_mode="on",
         lore=load_lore(FIXTURE),
@@ -271,10 +293,11 @@ def test_router_on_routes_policy_only_with_a_cue():
     assert payload["mode"] == "policy"
 
     no_cue = classifier('{"contract": "policy", "entry_id": null}')
+    state = route_state("What is DADA?")
+    state["subject"] = "charms"
     payload = route(
-        route_state("Will it be difficult?"),
+        state,
         persona=True,
-        teaching_terms=lambda _subject: TERMS,
         intent=no_cue,
         intent_mode="on",
         lore=load_lore(FIXTURE),
@@ -285,10 +308,11 @@ def test_router_on_routes_policy_only_with_a_cue():
 
 def test_router_on_routes_persona_when_a_scripted_topic_exists():
     intent = classifier('{"contract": "persona", "entry_id": null}')
+    state = route_state("What is Professor Crane's background?")
+    state["subject"] = "charms"
     payload = route(
-        route_state("what does he teach?", previous="Who is Professor Crane?"),
+        state,
         persona=True,
-        teaching_terms=lambda _subject: TERMS,
         intent=intent,
         intent_mode="on",
         lore=load_lore(FIXTURE),
@@ -296,6 +320,19 @@ def test_router_on_routes_persona_when_a_scripted_topic_exists():
     )
     assert payload["mode"] == "meta"
     assert payload["meta_topic"] in {"subject", "professor", "boundaries", "identity"}
+
+
+def test_router_does_not_override_a_plain_off_topic_abstain():
+    intent = classifier('{"contract": "lore", "entry_id": "school-001"}')
+    payload = route(
+        route_state("What is the capital of France?"),
+        persona=True,
+        intent=intent,
+        intent_mode="on",
+        lore=load_lore(FIXTURE),
+        personas=PERSONAS,
+    )
+    assert payload["mode"] == "abstain"
 
 
 class _Sink(TraceSink):

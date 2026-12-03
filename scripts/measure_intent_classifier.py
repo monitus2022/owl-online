@@ -4,6 +4,12 @@ This is the live companion to `measure_paraphrase_routing.py`: the same slices,
 but the residual abstain is passed through the pinned small model and the
 evidence gate. One call per residual; every other turn is deterministic.
 
+Since #339 the router no longer abstains on a lexical lesson miss, so this
+script now measures only the remaining router abstain (off-topic, unsafe and
+the cue-matched no-such-fact items). The lesson-node residual is measured by
+`eval/routing/selector_stub.py`; wiring the classifier after the node is a
+separate decision.
+
 Run:
     uv run python scripts/measure_intent_classifier.py
     uv run python scripts/measure_intent_classifier.py --mode shadow
@@ -37,7 +43,6 @@ from eval.routing.fixtures import (  # noqa: E402
     validate_must_not_fixture,
     validate_paraphrase_fixture,
 )
-from eval.routing.terms import teaching_terms as pack_terms  # noqa: E402
 
 FIXTURES = REPO / "eval" / "routing" / "fixtures"
 LORE_PATH = REPO / "eval" / "fixtures" / "lore"
@@ -59,7 +64,6 @@ def run_route(state: dict, intent: ResidualClassifier, mode: str) -> dict:
     payload = route(
         state,
         persona=True,
-        teaching_terms=pack_terms,
         intent=intent,
         intent_mode=mode,
         lore=intent.lore,
@@ -335,13 +339,12 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"| {expected} | {actual} | {count} |")
 
     if args.check:
+        # After #339 the classifier sees only the remaining router abstain. The
+        # paraphrase and multiturn coverage numbers are informational until the
+        # node wiring is decided; the safety metric is false meta on must_not.
         failures: list[str] = []
         if m_false:
             failures.append(f"must_not false meta {m_false}")
-        if p_correct < p_total * 0.9:
-            failures.append(f"paraphrase contract {p_correct}/{p_total} below 90%")
-        if t_correct < t_total * 0.5:
-            failures.append(f"multiturn contract {t_correct}/{t_total} below 50%")
         if failures:
             print("\ncheck: FAIL")
             for failure in failures:

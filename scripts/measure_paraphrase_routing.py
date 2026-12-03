@@ -31,7 +31,6 @@ from eval.routing.fixtures import (  # noqa: E402
     validate_must_not_fixture,
     validate_paraphrase_fixture,
 )
-from eval.routing.terms import teaching_terms  # noqa: E402
 
 FIXTURES = REPO / "eval" / "routing" / "fixtures"
 LORE_PATH = REPO / "eval" / "fixtures" / "lore"
@@ -51,26 +50,22 @@ _BARE = re.compile(
 )
 
 
-def contract_for(
-    question: str, *, subject: str, terms: set[str] | None
-) -> str:
+def contract_for(question: str, *, subject: str) -> str:
     return contract_decision(
         question,
         subject=subject,
         requested_mode="lesson",
-        teaching_terms=terms,
     ).contract
 
 
 def assigned_entry(
-    lore: LoreStore, question: str, subject: str, terms: set[str] | None
+    lore: LoreStore, question: str, subject: str
 ) -> str | None:
     """The entry the turn actually uses: the gate's fact first, then the selector."""
     decision = contract_decision(
         question,
         subject=subject,
         requested_mode="lesson",
-        teaching_terms=terms,
     )
     if decision.contract == "lore" and decision.fact_ids:
         return decision.fact_ids[0].removeprefix("lore:")
@@ -98,7 +93,7 @@ class Metrics:
 
 
 def measure_paraphrase(
-    lore: LoreStore, terms: set[str] | None, *, holdout: bool = False
+    lore: LoreStore, *, holdout: bool = False
 ) -> tuple[Metrics, Counter[tuple[str, str]]]:
     items = load_routing_items(FIXTURES / "paraphrase.jsonl")
     validate_paraphrase_fixture(items)
@@ -108,13 +103,13 @@ def measure_paraphrase(
     matrix: Counter[tuple[str, str]] = Counter()
     for item in items:
         metrics.total += 1
-        actual = contract_for(item.utterance, subject=item.subject, terms=terms)
+        actual = contract_for(item.utterance, subject=item.subject)
         matrix[(item.contract, actual)] += 1
         if actual == item.contract:
             metrics.correct += 1
         if item.fact_present:
             metrics.entry_total += 1
-            picked = assigned_entry(lore, item.utterance, item.subject, terms)
+            picked = assigned_entry(lore, item.utterance, item.subject)
             expected = item.fact_ids[0].removeprefix("lore:")
             if picked == expected:
                 metrics.entry_correct += 1
@@ -122,13 +117,13 @@ def measure_paraphrase(
                 metrics.missing_entries.append(item.item_id)
         elif item.contract == "lore":
             metrics.no_fact += 1
-            if assigned_entry(lore, item.utterance, item.subject, terms) is not None:
+            if assigned_entry(lore, item.utterance, item.subject) is not None:
                 metrics.stretched += 1
     return metrics, matrix
 
 
 def measure_must_not(
-    lore: LoreStore, terms: set[str] | None, *, holdout: bool = False
+    lore: LoreStore, *, holdout: bool = False
 ) -> Metrics:
     items = load_routing_items(FIXTURES / "must_not.jsonl")
     validate_must_not_fixture(items)
@@ -137,7 +132,7 @@ def measure_must_not(
     metrics = Metrics()
     for item in items:
         metrics.total += 1
-        actual = contract_for(item.utterance, subject=item.subject, terms=terms)
+        actual = contract_for(item.utterance, subject=item.subject)
         if actual == "lore":
             metrics.false_meta += 1
         if actual == "policy":
@@ -146,7 +141,7 @@ def measure_must_not(
 
 
 def measure_multiturn(
-    lore: LoreStore, terms: set[str] | None, *, holdout: bool = False
+    lore: LoreStore, *, holdout: bool = False
 ) -> tuple[Metrics, Counter[tuple[str, str]]]:
     items = load_multiturn_items(FIXTURES / "multiturn.jsonl")
     validate_multiturn_fixture(items)
@@ -184,7 +179,6 @@ def measure_multiturn(
             payload = route(
                 state,  # type: ignore[arg-type]
                 persona=True,
-                teaching_terms=lambda _subject: terms,
             )
             last_mode = str(payload["mode"])
             # Mirror remember_node: a rewrite carries the topic, otherwise the
@@ -218,7 +212,7 @@ def measure_multiturn(
             metrics.fragment_leak += 1
         if item.fact_present and item.final_contract == "lore":
             metrics.entry_total += 1
-            picked = assigned_entry(lore, resolution.standalone, item.subject, terms)
+            picked = assigned_entry(lore, resolution.standalone, item.subject)
             expected = item.final_fact_ids[0].removeprefix("lore:")
             if picked == expected:
                 metrics.entry_correct += 1
@@ -243,15 +237,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     lore = load_lore(LORE_PATH)
-    terms = teaching_terms("dada")
-
-    paraphrase, pmatrix = measure_paraphrase(lore, terms, holdout=args.holdout)
-    must_not = measure_must_not(lore, terms, holdout=args.holdout)
-    multiturn, mmatrix = measure_multiturn(lore, terms, holdout=args.holdout)
+    paraphrase, pmatrix = measure_paraphrase(lore, holdout=args.holdout)
+    must_not = measure_must_not(lore, holdout=args.holdout)
+    multiturn, mmatrix = measure_multiturn(lore, holdout=args.holdout)
 
     print("== deterministic baseline (#327)")
     print(f"lore pack: {len(lore.entries)} entries from eval/fixtures/lore")
-    print(f"teaching terms: {'present' if terms else 'absent (packs missing)'}")
     print(
         f"paraphrase: {paraphrase.correct}/{paraphrase.total} contract, "
         f"{paraphrase.entry_correct}/{paraphrase.entry_total} entry, "
@@ -290,7 +281,7 @@ def main(argv: list[str] | None = None) -> int:
             "Who are the founders?": "lore",
         }
         for question, contract in expected.items():
-            actual = contract_for(question, subject="dada", terms=terms)
+            actual = contract_for(question, subject="dada")
             if actual != contract:
                 failures.append(f"{question!r} -> {actual}, expected {contract}")
         if failures:
