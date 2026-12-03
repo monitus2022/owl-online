@@ -33,6 +33,7 @@ from app.knowledge.lesson import (  # noqa: E402
 )
 from app.knowledge.packs import PackStore, SubjectPack, load_subject_pack  # noqa: E402
 from app.pipeline.generate.lesson import ask_lesson  # noqa: E402
+from app.providers.contracts import Embedder  # noqa: E402
 from app.providers.factory import make_embedder  # noqa: E402
 from eval.routing.fixtures import (  # noqa: E402
     EXPLICIT_MODES,
@@ -119,8 +120,10 @@ def measure(items: list[ExplicitModeItem]) -> tuple[list[str], Counter[tuple[str
     return failures, matrix
 
 
-async def _live_selector(settings: Settings) -> LessonSelector | str:
-    """Build the selector from the published packs and the configured embedder."""
+async def _live_selector(
+    settings: Settings,
+) -> tuple[LessonSelector, Embedder] | str:
+    """Build the selector from the published packs and the pinned embedder."""
     subjects_path = settings.subjects_path
     if subjects_path is None or not subjects_path.is_dir():
         return f"subject packs are absent at {subjects_path}"
@@ -132,18 +135,26 @@ async def _live_selector(settings: Settings) -> LessonSelector | str:
             pack = load_subject_pack(path)
         except Exception as error:  # noqa: BLE001 - report the pack, keep checking
             return f"{path}: {type(error).__name__}: {error}"
+        if pack.manifest.status != "published":
+            continue
         packs[pack.manifest.subject] = pack
     if not packs:
         return f"no published packs under {subjects_path}"
     store = PackStore(packs=packs, fingerprints={})
     # Pin the RAG baseline embedder: a different model changes the cosine floor.
-    selector = await LessonSelector.build(store, make_embedder("local"))
+    embedder = make_embedder("local")
+    try:
+        selector = await LessonSelector.build(store, embedder)
+    except Exception:
+        await embedder.aclose()
+        raise
     if not selector.subjects():
+        await embedder.aclose()
         return (
             "the selector built no subject vectors; check the embedder provider "
             "and that its model is running"
         )
-    return selector
+    return selector, embedder
 
 
 async def host_failures(items: list[ExplicitModeItem]) -> list[str]:
@@ -152,38 +163,51 @@ async def host_failures(items: list[ExplicitModeItem]) -> list[str]:
     built = await _live_selector(settings)
     if isinstance(built, str):
         return [built]
-    selector = built
+    selector, embedder = built
     failures: list[str] = []
-    for item in items:
-        if item.node_outcome is None:
-            continue
-        result = await ask_lesson(
-            item.utterance,
-            selector=selector,
-            subject=item.subject,
-            llm=CitingLlm(),
-            fallback=False,
-            top_k=DEFAULT_TOP_K,
-            min_score=DEFAULT_MIN_SCORE,
-            max_retries=0,
-        )
-        if item.node_outcome == "lesson":
-            if result.abstained:
+    try:
+        for item in items:
+            if item.node_outcome is None:
+                continue
+            if item.subject not in selector.subjects():
+                failures.append(
+                    f"{item.item_id}: no selector vectors for {item.subject}"
+                )
+                continue
+            result = await ask_lesson(
+                item.utterance,
+                selector=selector,
+                subject=item.subject,
+                llm=CitingLlm(),
+                fallback=False,
+                top_k=DEFAULT_TOP_K,
+                min_score=DEFAULT_MIN_SCORE,
+                max_retries=0,
+            )
+            if item.node_outcome == "lesson":
+                if result.abstained:
+                    failures.append(
+                        f"{item.item_id}: the live lesson node abstained for "
+                        f"{item.utterance!r}"
+                    )
+                elif not result.answer.strip() or not (
+                    result.material_citations or result.citations
+                ):
+                    failures.append(
+                        f"{item.item_id}: the live lesson node answered without a citation"
+                    )
+            elif not result.abstained:
+                failures.append(
+                    f"{item.item_id}: the live lesson node answered; the fixture "
+                    "records the #250 abstain gap, so update the fixture if this is fixed"
+                )
+            elif result.abstain_reason != "no_evidence":
                 failures.append(
                     f"{item.item_id}: the live lesson node abstained for "
-                    f"{item.utterance!r}"
+                    f"{result.abstain_reason!r}, not no_evidence"
                 )
-            elif not result.answer.strip() or not (
-                result.material_citations or result.citations
-            ):
-                failures.append(
-                    f"{item.item_id}: the live lesson node answered without a citation"
-                )
-        elif not result.abstained:
-            failures.append(
-                f"{item.item_id}: the live lesson node answered; the fixture "
-                "records the #250 abstain gap, so update the fixture if this is fixed"
-            )
+    finally:
+        await embedder.aclose()
     return failures
 
 
@@ -199,7 +223,11 @@ def print_matrix(matrix: Counter[tuple[str, str]]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="fail on a mismatch")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="compatibility spelling; the default command already gates",
+    )
     parser.add_argument(
         "--host",
         action="store_true",
