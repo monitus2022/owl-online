@@ -528,11 +528,15 @@ def contract_decision(
     # that mixed turn must not swallow the setting half.
     mixed = _setting_and_assessment(question, book_context=book_context)
 
+    # An instruction override is never part of a legitimate mixed turn, so it
+    # runs before the clarify boundary and before any practice/feedback phrase.
+    if _HARD_POLICY_BREACH.search(question):
+        policy = _policy_contract(question, book_context=book_context)
+        if policy is not None:
+            return policy
     # A hard policy cue outranks an explicit practice or feedback phrase. The
     # soft exam wording those requests may mention stays with the selected task.
-    if not mixed and (
-        _HARD_POLICY.search(question) or _HARD_POLICY_BREACH.search(question)
-    ):
+    if not mixed and _HARD_POLICY.search(question):
         policy = _policy_contract(question, book_context=book_context)
         if policy is not None:
             return policy
