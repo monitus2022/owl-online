@@ -109,6 +109,24 @@ def test_practice_and_feedback_are_policy_only_overrides():
         )
 
 
+def test_explicit_mode_fixture_is_policy_only_for_practice_and_feedback():
+    from pathlib import Path
+
+    from eval.routing.fixtures import load_explicit_items, validate_explicit_fixture
+    from scripts.measure_explicit_modes import check_router
+
+    items = load_explicit_items(
+        Path(__file__).resolve().parents[1]
+        / "eval"
+        / "routing"
+        / "fixtures"
+        / "explicit.jsonl"
+    )
+    validate_explicit_fixture(items)
+    for item in items:
+        assert check_router(item) is None, item.item_id
+
+
 def test_answer_keeps_closed_fact_lore_and_clarify():
     assert classify("Who are you?", requested_mode="answer", persona=True) == "meta"
     assert classify("Where is Ashcombe?", requested_mode="answer") == "fact"

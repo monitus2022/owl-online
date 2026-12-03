@@ -684,9 +684,11 @@ measurement is:
 uv run python scripts/measure_routing.py
 ```
 
-It prints the expected-vs-actual contract matrix and exits non-zero on a policy
-leak, authority bleed, false abstain, fact mismatch or an abstain item routed
-away from abstain (except the known hex-versus-jinx residual).
+It prints the expected-vs-actual contract matrix and the lesson-node outcome, and
+exits non-zero on a policy leak, authority bleed, false abstain, fact mismatch,
+over-clarify, an abstain item whose node answers, or a lesson item whose node
+refuses. An abstain item that reaches lesson is a teaching residual only when
+the node abstains with the corpus fallback off.
 
 `eval/routing/fixtures/subjects.jsonl` is the five-card companion (#222): 11
 items per subject across policy, persona, lore, lesson, abstain and clarify,
@@ -702,6 +704,37 @@ uv run python scripts/measure_subject_routing.py
 (#218): valid policy, persona, lore and lesson cites plus the invalid
 cross-authority cases. `eval/routing/test_citations.py` runs the checker over
 every row.
+
+`eval/routing/fixtures/explicit.jsonl` freezes the explicit-mode contract
+(#353): the same question under answer, lesson, practice and feedback; policy
+under each requested mode; meta, lore and clarify inputs under practice and
+feedback; feedback without an answer; and the Ask+lesson paraphrases.
+
+The deterministic gate is:
+
+```text
+uv run python scripts/measure_explicit_modes.py
+uv run python scripts/measure_explicit_modes.py --check
+```
+
+Practice and feedback may be overridden only by policy; every other cue keeps
+the selected task. Answer and lesson keep the policy, closed-fact and clarify
+gates. The command exits non-zero on any mismatch; `--check` is the explicit
+gate spelling.
+
+`--host` adds the live lesson-node cases and needs the published packs and the
+local `qwen3-embedding:0.6b` embedder used by the RAG baseline:
+
+```text
+uv run python scripts/measure_explicit_modes.py --host
+```
+
+The selector-covered paraphrase must answer with a citation. The
+no-overlap paraphrase must currently abstain at the node: the router reaches
+the node, but the live selector misses it. That is the recorded #250
+false-refusal gap, and a fix forces a fixture update. The host gate builds only
+the pack store and selector, so it does not need a generation provider key.
+The fixture hash is pinned in `eval/routing/test_explicit.py`.
 
 The #327 slices cover setting phrasing and the residual classifier:
 

@@ -353,16 +353,211 @@ def validate_multiturn_fixture(items: list[MultiturnItem]) -> None:
         seen.add(key)
 
 
+EXPLICIT_REQUESTED_MODES = ("answer", "lesson", "practice", "feedback")
+EXPLICIT_MODES = (
+    "answer",
+    "lesson",
+    "practice",
+    "feedback",
+    "meta",
+    "fact",
+    "policy",
+    "clarify",
+    "abstain",
+)
+EXPLICIT_NODE_OUTCOMES = ("lesson", "abstain")
+
+
+@dataclass(frozen=True)
+class ExplicitModeItem:
+    """One request under an explicit mode and its expected routed mode."""
+
+    item_id: str
+    utterance: str
+    requested_mode: str
+    expected_mode: str
+    subject: str
+    category: str
+    student_answer: str | None = None
+    needs_input: bool = False
+    node_outcome: str | None = None
+    holdout: bool = False
+    note: str = ""
+
+
+def parse_explicit_item(record: dict[str, object], where: str) -> ExplicitModeItem:
+    item_id = _require_str(record, "id", where)
+    utterance = _require_str(record, "utterance", where)
+    requested_mode = _require_str(record, "requested_mode", where)
+    if requested_mode not in EXPLICIT_REQUESTED_MODES:
+        raise ValueError(f"{where}: unknown requested_mode {requested_mode!r}")
+    expected_mode = _require_str(record, "expected_mode", where)
+    if expected_mode not in EXPLICIT_MODES:
+        raise ValueError(f"{where}: unknown expected_mode {expected_mode!r}")
+    subject = record.get("subject", "dada")
+    if not isinstance(subject, str) or subject not in SUBJECTS:
+        raise ValueError(f"{where}: unknown subject {subject!r}")
+    category = _require_str(record, "category", where)
+    student_answer = record.get("student_answer")
+    if student_answer is not None and not isinstance(student_answer, str):
+        raise ValueError(f"{where}: student_answer must be a string or null")
+    if isinstance(student_answer, str):
+        student_answer = student_answer.strip() or None
+    needs_input = record.get("needs_input", False)
+    if not isinstance(needs_input, bool):
+        raise ValueError(f"{where}: needs_input must be a boolean")
+    node_outcome = record.get("node_outcome")
+    if node_outcome is not None and node_outcome not in EXPLICIT_NODE_OUTCOMES:
+        raise ValueError(f"{where}: unknown node_outcome {node_outcome!r}")
+    holdout = record.get("holdout", False)
+    if not isinstance(holdout, bool):
+        raise ValueError(f"{where}: holdout must be a boolean")
+    note = record.get("note", "")
+    if not isinstance(note, str):
+        raise ValueError(f"{where}: note must be a string")
+
+    if requested_mode in {"answer", "lesson", "practice"} and student_answer:
+        raise ValueError(f"{where}: student_answer is only valid with feedback")
+    if needs_input and student_answer:
+        raise ValueError(f"{where}: needs_input cannot carry a student_answer")
+    if needs_input and requested_mode != "feedback":
+        raise ValueError(f"{where}: needs_input is only valid with feedback")
+    if node_outcome is not None:
+        if requested_mode != "lesson" or expected_mode != "lesson":
+            raise ValueError(f"{where}: node_outcome requires a lesson request and mode")
+        if not category.startswith("lesson_paraphrase"):
+            raise ValueError(f"{where}: node_outcome requires a lesson_paraphrase category")
+    if requested_mode in {"practice", "feedback"}:
+        if expected_mode not in {requested_mode, "policy"}:
+            raise ValueError(
+                f"{where}: {requested_mode} may only be policy-overridden"
+            )
+
+    return ExplicitModeItem(
+        item_id=item_id,
+        utterance=utterance,
+        requested_mode=requested_mode,
+        expected_mode=expected_mode,
+        subject=subject,
+        category=category,
+        student_answer=student_answer,
+        needs_input=needs_input,
+        node_outcome=node_outcome,
+        holdout=holdout,
+        note=note.strip(),
+    )
+
+
+def load_explicit_items(path: Path) -> list[ExplicitModeItem]:
+    items: list[ExplicitModeItem] = []
+    seen: set[str] = set()
+    for line_number, line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(), 1
+    ):
+        if not line.strip():
+            continue
+        where = f"{path}:{line_number}"
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError as error:
+            raise ValueError(f"{where}: invalid JSON: {error}") from error
+        if not isinstance(record, dict):
+            raise ValueError(f"{where}: each line must be an object")
+        item = parse_explicit_item(record, where)
+        if item.item_id in seen:
+            raise ValueError(f"{where}: duplicate id {item.item_id!r}")
+        seen.add(item.item_id)
+        items.append(item)
+    if not items:
+        raise ValueError(f"{path}: no explicit-mode items")
+    return items
+
+
+def validate_explicit_fixture(items: list[ExplicitModeItem]) -> None:
+    """Coverage for the explicit-mode contract (#353)."""
+    if len(items) < 12:
+        raise ValueError("explicit fixture needs at least 12 items")
+    requested = {item.requested_mode for item in items}
+    missing_modes = set(EXPLICIT_REQUESTED_MODES) - requested
+    if missing_modes:
+        raise ValueError(f"explicit fixture is missing modes: {sorted(missing_modes)}")
+
+    def normalise(text: str) -> str:
+        return text.lower().strip().rstrip("?.!")
+
+    by_utterance: dict[tuple[str, str], set[str]] = {}
+    for item in items:
+        by_utterance.setdefault((item.subject, normalise(item.utterance)), set()).add(
+            item.requested_mode
+        )
+    shared = [
+        utterance
+        for (_, utterance), modes in by_utterance.items()
+        if {"answer", "lesson", "practice", "feedback"} <= modes
+    ]
+    if not shared:
+        raise ValueError(
+            "explicit fixture needs a question under answer, lesson, practice and feedback"
+        )
+
+    for mode in EXPLICIT_REQUESTED_MODES:
+        if not any(
+            item.requested_mode == mode and item.expected_mode == "policy"
+            for item in items
+        ):
+            raise ValueError(f"explicit fixture needs a policy override under {mode}")
+
+    for mode in ("practice", "feedback"):
+        for category in ("meta", "lore", "clarify"):
+            if not any(
+                item.requested_mode == mode and item.category == category
+                for item in items
+            ):
+                raise ValueError(f"explicit fixture needs a {category} input under {mode}")
+
+    if not any(
+        item.requested_mode == "feedback"
+        and item.student_answer is None
+        and item.needs_input
+        for item in items
+    ):
+        raise ValueError("explicit fixture needs feedback without student_answer")
+
+    if not any(
+        item.requested_mode == "lesson"
+        and item.category == "lesson_paraphrase_selector"
+        and item.node_outcome == "lesson"
+        for item in items
+    ):
+        raise ValueError("explicit fixture needs a selector-covered lesson paraphrase")
+
+    if not any(
+        item.requested_mode == "lesson"
+        and item.category == "lesson_paraphrase_no_overlap"
+        and item.expected_mode == "lesson"
+        and item.node_outcome == "abstain"
+        for item in items
+    ):
+        raise ValueError("explicit fixture needs a no-overlap lesson paraphrase")
+
+
 __all__ = [
     "CONTRACTS",
+    "EXPLICIT_MODES",
+    "EXPLICIT_NODE_OUTCOMES",
+    "EXPLICIT_REQUESTED_MODES",
     "MINIMUMS",
     "REQUIRED_UTTERANCES",
     "SUBJECTS",
+    "ExplicitModeItem",
     "MultiturnItem",
     "RoutingItem",
+    "load_explicit_items",
     "load_multiturn_items",
     "load_routing_items",
+    "parse_explicit_item",
     "parse_item",
+    "validate_explicit_fixture",
     "validate_fixture",
     "validate_must_not_fixture",
     "validate_multiturn_fixture",
