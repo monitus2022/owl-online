@@ -57,7 +57,7 @@ def _material(item: RoutingItem) -> Material:
     )
 
 
-class _CitingLlm:
+class CitingLlm:
     """Return a one-paragraph draft that cites the material in the prompt."""
 
     name = "stub/lesson-node"
@@ -135,7 +135,7 @@ async def lesson_outcome(
         question,
         selector=selector,
         subject=subject,
-        llm=llm or _CitingLlm(),
+        llm=llm or CitingLlm(),
         fallback=False,
         top_k=DEFAULT_TOP_K,
         min_score=DEFAULT_MIN_SCORE,
@@ -154,6 +154,7 @@ def may_be_teaching_residual(item: RoutingItem) -> bool:
 __all__ = [
     "ABSTAIN",
     "LESSON",
+    "CitingLlm",
     "FixtureLessonSelector",
     "lesson_outcome",
     "may_be_teaching_residual",

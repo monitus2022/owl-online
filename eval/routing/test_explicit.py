@@ -13,7 +13,7 @@ from eval.routing.fixtures import (
 from scripts.measure_explicit_modes import measure
 
 FIXTURE = Path(__file__).parent / "fixtures" / "explicit.jsonl"
-FIXTURE_SHA256 = "5f3523bc98fe0172b81dc81db8606c1421023d146a2ee0e00d3d4c9268de41c9"
+FIXTURE_SHA256 = "34abb6fd789759dd5a538229bb5178364c13496d87275387d8457f196a945261"
 
 
 def test_explicit_fixture_hash_is_frozen():

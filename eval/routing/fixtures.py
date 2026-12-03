@@ -418,10 +418,15 @@ def parse_explicit_item(record: dict[str, object], where: str) -> ExplicitModeIt
 
     if requested_mode in {"answer", "lesson", "practice"} and student_answer:
         raise ValueError(f"{where}: student_answer is only valid with feedback")
+    if needs_input and student_answer:
+        raise ValueError(f"{where}: needs_input cannot carry a student_answer")
     if needs_input and requested_mode != "feedback":
         raise ValueError(f"{where}: needs_input is only valid with feedback")
-    if node_outcome is not None and requested_mode != "lesson":
-        raise ValueError(f"{where}: node_outcome is only valid with lesson")
+    if node_outcome is not None:
+        if requested_mode != "lesson" or expected_mode != "lesson":
+            raise ValueError(f"{where}: node_outcome requires a lesson request and mode")
+        if not category.startswith("lesson_paraphrase"):
+            raise ValueError(f"{where}: node_outcome requires a lesson_paraphrase category")
     if requested_mode in {"practice", "feedback"}:
         if expected_mode not in {requested_mode, "policy"}:
             raise ValueError(
@@ -480,18 +485,20 @@ def validate_explicit_fixture(items: list[ExplicitModeItem]) -> None:
     def normalise(text: str) -> str:
         return text.lower().strip().rstrip("?.!")
 
-    by_utterance: dict[str, set[str]] = {}
+    by_utterance: dict[tuple[str, str], set[str]] = {}
     for item in items:
-        by_utterance.setdefault(normalise(item.utterance), set()).add(
+        by_utterance.setdefault((item.subject, normalise(item.utterance)), set()).add(
             item.requested_mode
         )
     shared = [
         utterance
-        for utterance, modes in by_utterance.items()
-        if {"answer", "practice", "feedback"} <= modes
+        for (_, utterance), modes in by_utterance.items()
+        if {"answer", "lesson", "practice", "feedback"} <= modes
     ]
     if not shared:
-        raise ValueError("explicit fixture needs a question under answer, practice and feedback")
+        raise ValueError(
+            "explicit fixture needs a question under answer, lesson, practice and feedback"
+        )
 
     for mode in EXPLICIT_REQUESTED_MODES:
         if not any(
@@ -528,6 +535,7 @@ def validate_explicit_fixture(items: list[ExplicitModeItem]) -> None:
         item.requested_mode == "lesson"
         and item.category == "lesson_paraphrase_no_overlap"
         and item.expected_mode == "lesson"
+        and item.node_outcome == "abstain"
         for item in items
     ):
         raise ValueError("explicit fixture needs a no-overlap lesson paraphrase")

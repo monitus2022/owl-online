@@ -708,21 +708,33 @@ every row.
 `eval/routing/fixtures/explicit.jsonl` freezes the explicit-mode contract
 (#353): the same question under answer, lesson, practice and feedback; policy
 under each requested mode; meta, lore and clarify inputs under practice and
-feedback; feedback without an answer; and the Ask+lesson paraphrase. The
-deterministic gate is:
+feedback; feedback without an answer; and the Ask+lesson paraphrases.
+
+The deterministic gate is:
 
 ```text
 uv run python scripts/measure_explicit_modes.py
 uv run python scripts/measure_explicit_modes.py --check
-uv run python scripts/measure_explicit_modes.py --host
 ```
 
 Practice and feedback may be overridden only by policy; every other cue keeps
 the selected task. Answer and lesson keep the policy, closed-fact and clarify
-gates. `--host` builds the live runtime and runs the selector-covered lesson
-paraphrase through `ask_lesson` with fallback off, so it needs the published
-packs and the embedding provider. The fixture hash is pinned in
-`eval/routing/test_explicit.py`.
+gates. The command exits non-zero on any mismatch; `--check` is the explicit
+gate spelling.
+
+`--host` adds the live lesson-node cases and needs the published packs and the
+local `qwen3-embedding:0.6b` embedder used by the RAG baseline:
+
+```text
+uv run python scripts/measure_explicit_modes.py --host
+```
+
+The selector-covered paraphrase must answer with a citation. The
+no-overlap paraphrase must currently abstain at the node: the router reaches
+the node, but the live selector misses it. That is the recorded #250
+false-refusal gap, and a fix forces a fixture update. The host gate builds only
+the pack store and selector, so it does not need a generation provider key.
+The fixture hash is pinned in `eval/routing/test_explicit.py`.
 
 The #327 slices cover setting phrasing and the residual classifier:
 
