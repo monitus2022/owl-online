@@ -5,8 +5,8 @@ but the residual abstain is passed through the pinned small model and the
 evidence gate. One call per residual; every other turn is deterministic.
 
 Since #339 the router no longer abstains on a lexical lesson miss, so this
-script now measures only the remaining router abstain (off-topic and
-cross-subject). The lesson-node residual is measured by
+script now measures only the remaining router abstain (off-topic, unsafe and
+the cue-matched no-such-fact items). The lesson-node residual is measured by
 `eval/routing/selector_stub.py`; wiring the classifier after the node is a
 separate decision.
 

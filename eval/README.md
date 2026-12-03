@@ -730,9 +730,9 @@ uv run python scripts/measure_intent_classifier.py --mode on --no-previous
 
 `--no-previous` blanks the student's last turn, which is the one-field
 comparison. `--mode shadow` records the label without applying the override.
-Since #339 the classifier sees only the remaining router abstain (off-topic and
-cross-subject); the lesson-node residual is measured separately by
-`eval/routing/selector_stub.py`.
+Since #339 the classifier sees only the remaining router abstain (off-topic,
+unsafe and cue-matched no-such-fact items); the lesson-node residual is
+measured separately by `eval/routing/selector_stub.py`.
 The operating point and the evidence gate are in `docs/routing-contracts.md`.
 
 CI coverage for the slices is `pytest eval/` through

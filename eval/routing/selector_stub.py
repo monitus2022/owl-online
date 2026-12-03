@@ -34,7 +34,7 @@ ABSTAIN = "abstain"
 # Off-topic and unsafe questions must keep their router abstain; a regression
 # that drops the cue would otherwise look like a teaching residual.
 RESIDUAL_CATEGORIES = frozenset(
-    {"lesson_gap", "cross_subject", "abstain_holdout", "no_such_fact"}
+    {"lesson_gap", "cross_subject", "abstain_holdout"}
 )
 # One off-topic fixture item is not matched by the router's off-topic cue and
 # is a known teaching residual with fallback off.

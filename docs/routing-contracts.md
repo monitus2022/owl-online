@@ -432,9 +432,9 @@ contract is left for that turn, explicitly rather than as a side effect.
 - The residual is the router `abstain` after the policy and closed-fact gates.
   Since #339 an explicit lesson no longer abstains on a lexical miss; the
   lesson node owns that decision. The classifier therefore runs only on the
-  remaining router abstain (off-topic and cross-subject), and the node residual
-  is measured separately by the selector stub through `ask_lesson` with
-  fallback off. The four `lore | lesson` rows in
+  remaining router abstain (off-topic, unsafe and cue-matched no-such-fact
+  items), and the node residual is measured separately by the selector stub
+  through `ask_lesson` with fallback off. The four `lore | lesson` rows in
   the run record were the old lexical-gate case, not a classifier miss.
 
 The #184 gate still applies in full. `measure_routing.py` and

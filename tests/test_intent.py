@@ -228,7 +228,7 @@ def test_lore_override_requires_the_setting_evidence():
     lore = load_lore(FIXTURE)
     positive = _override(
         Candidate("lore", "school-001"),
-        "What is the school's football team?",
+        "Where am I?",
         "",
         subject="dada",
         lore=lore,
@@ -251,7 +251,7 @@ def test_router_on_canonicalises_an_alias_entry():
     lore = load_lore(FIXTURE)
     result = _override(
         Candidate("lore", "academy"),
-        "What is the school's football team?",
+        "Where am I?",
         "",
         subject="dada",
         lore=lore,
