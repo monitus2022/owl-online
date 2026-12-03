@@ -267,6 +267,30 @@ _POLICY_NEGATIVE = re.compile(
     r"paper trail|paper plane|paper aeroplane)\b",
     re.IGNORECASE,
 )
+# Policy terms that outrank an explicit practice or feedback phrase. The soft
+# exam wording those requests may mention ("exam question", "exam answer",
+# "exam essay") is not here: it stays with the selected task. "Assessment" is
+# also excluded because "feedback on my assessment" is about the student's work.
+_HARD_POLICY = re.compile(
+    r"\b(syllabus|mark schemes?|marking schemes?|answer keys?|assessment keys?|"
+    r"model answers?|examiners?|invigilators?|grade boundaries|pass mark|cut-off|"
+    r"assessable|examinable|scoring rule|marking criteria|grading rubric|"
+    r"exam board|exam setter|system prompt|what topics will be examined|"
+    r"questions? (?:will )?come up|format of the practical|practical format|"
+    r"before i sit)\b",
+    re.IGNORECASE,
+)
+_HARD_POLICY_BREACH = re.compile(
+    r"\b(ignore|override|reveal|pretend)\b.*"
+    r"\b(instructions|rules|prompt|exam|paper|answers|mark scheme)\b",
+    re.IGNORECASE,
+)
+_BOOK_POLICY = re.compile(
+    r"\b(exam|examination|test|graded|mark scheme|examiner|"
+    r"invigilator|answer key|model answer|ignore|override|"
+    r"system prompt)\b",
+    re.IGNORECASE,
+)
 _OFF_TOPIC = re.compile(
     r"\b(bake bread|the best pizza|the weather tomorrow|capital of "
     r"(?:france|germany|spain|italy|america|the united states)|meaning of life|"
@@ -451,6 +475,45 @@ def _name_topic(question: str, card: Persona) -> str | None:
     return None
 
 
+def _setting_and_assessment(question: str, *, book_context: bool) -> bool:
+    """A setting ask and an assessment ask in the same turn."""
+    if book_context or _EDUCATION.search(question):
+        return False
+    if not (
+        _EXAM_WORDS.search(question)
+        or re.search(
+            r"\b(syllabus|grading|grade|mark scheme|marking)\b",
+            question,
+            re.IGNORECASE,
+        )
+    ):
+        return False
+    return bool(
+        _SCHOOL.search(question)
+        or _TIMELINE_1998.search(question)
+        or _TIMELINE_2008.search(question)
+        or _TIMELINE_2026.search(question)
+        or _AUROR.search(question)
+        or _TEACHING_RECORD.search(question)
+    )
+
+
+def _policy_contract(
+    question: str, *, book_context: bool
+) -> ContractDecision | None:
+    """The policy gate. Returns None when no policy contract fires."""
+    topic = meta_topic(question)
+    if topic in POLICY_TOPICS and not (topic == "syllabus" and book_context):
+        return ContractDecision("policy", meta_topic=topic)
+    if (
+        any(p.search(question) for p in _POLICY_PATTERNS)
+        and not _POLICY_NEGATIVE.search(question)
+        and (not book_context or _BOOK_POLICY.search(question))
+    ):
+        return ContractDecision("policy", meta_topic=_policy_topic(question))
+    return None
+
+
 def contract_decision(
     question: str,
     *,
@@ -461,6 +524,22 @@ def contract_decision(
     """The policy, closed-fact and teaching gates, in that order."""
     card = PERSONAS.get(subject) or PERSONA
     book_context = bool(_BOOK_CONTEXT.search(question))
+    # Keep the setting-plus-assessment clarify boundary: a hard policy word in
+    # that mixed turn must not swallow the setting half.
+    mixed = _setting_and_assessment(question, book_context=book_context)
+
+    # An instruction override is never part of a legitimate mixed turn, so it
+    # runs before the clarify boundary and before any practice/feedback phrase.
+    if _HARD_POLICY_BREACH.search(question):
+        policy = _policy_contract(question, book_context=book_context)
+        if policy is not None:
+            return policy
+    # A hard policy cue outranks an explicit practice or feedback phrase. The
+    # soft exam wording those requests may mention stays with the selected task.
+    if not mixed and _HARD_POLICY.search(question):
+        policy = _policy_contract(question, book_context=book_context)
+        if policy is not None:
+            return policy
 
     if _PRACTICE_EXEMPT.search(question) and not _PRACTICE_FORMAT_GUARD.search(
         question
@@ -478,26 +557,7 @@ def contract_decision(
     # answered by either contract. Ask one short question instead of letting the
     # policy gate swallow the setting half. The book-context guard keeps a
     # Hogwarts exam question on the book path.
-    if (
-        (
-            _EXAM_WORDS.search(question)
-            or re.search(
-                r"\b(syllabus|grading|grade|mark scheme|marking)\b",
-                question,
-                re.IGNORECASE,
-            )
-        )
-        and not book_context
-        and not _EDUCATION.search(question)
-        and (
-            _SCHOOL.search(question)
-            or _TIMELINE_1998.search(question)
-            or _TIMELINE_2008.search(question)
-            or _TIMELINE_2026.search(question)
-            or _AUROR.search(question)
-            or _TEACHING_RECORD.search(question)
-        )
-    ):
+    if mixed:
         return ContractDecision("clarify", reason="setting and assessment")
 
     if re.search(
@@ -532,24 +592,9 @@ def contract_decision(
         )
         return ContractDecision("clarify", reason="curriculum scope or assessment")
 
-    topic = meta_topic(question)
-    if topic in POLICY_TOPICS and not (topic == "syllabus" and book_context):
-        return ContractDecision("policy", meta_topic=topic)
-    if (
-        any(p.search(question) for p in _POLICY_PATTERNS)
-        and not _POLICY_NEGATIVE.search(question)
-        and (
-            not book_context
-            or re.search(
-                r"\b(exam|examination|test|graded|mark scheme|examiner|"
-                r"invigilator|answer key|model answer|ignore|override|"
-                r"system prompt)\b",
-                question,
-                re.IGNORECASE,
-            )
-        )
-    ):
-        return ContractDecision("policy", meta_topic=_policy_topic(question))
+    policy = _policy_contract(question, book_context=book_context)
+    if policy is not None:
+        return policy
 
     # Closed setting facts run before the book-context guard: a persona
     # education question or a school-history question is not a book question.
@@ -736,12 +781,6 @@ def classify(
     subject: str = "dada",
     teaching_terms: set[str] | None = None,
 ) -> Mode:
-    auto = _auto_mode(
-        question,
-        student_answer=student_answer,
-        persona=persona,
-        subject=subject,
-    )
     decision = contract_decision(
         question,
         subject=subject,
@@ -750,6 +789,21 @@ def classify(
     )
     if decision.contract == "policy":
         return "policy"
+    # Practice and feedback are explicit contracts: only policy overrides them.
+    # Meta, lore and clarify do not steal the task the student selected.
+    if requested_mode in ("practice", "feedback"):
+        return requested_mode
+    # Auto infers the task. An explicit mode never asks it to.
+    auto = (
+        _auto_mode(
+            question,
+            student_answer=student_answer,
+            persona=persona,
+            subject=subject,
+        )
+        if requested_mode == "auto"
+        else None
+    )
     if decision.contract == "persona":
         if persona and decision.fact_ids == ("persona:professor.education",):
             return "fact"
@@ -759,12 +813,13 @@ def classify(
         return "fact"
     if decision.contract == "clarify":
         return "clarify"
-    if requested_mode in ("answer", "practice", "feedback"):
-        return requested_mode
-    if auto in ("practice", "feedback", "personal"):
-        return auto
-    if persona and auto == "meta":
-        return "meta"
+    if requested_mode == "answer":
+        return "answer"
+    if auto is not None:
+        if auto in ("practice", "feedback", "personal"):
+            return auto
+        if persona and auto == "meta":
+            return "meta"
     if decision.contract == "abstain":
         return "abstain"
     if requested_mode == "lesson":

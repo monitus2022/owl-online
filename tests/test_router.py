@@ -46,35 +46,159 @@ def test_explicit_mode_wins():
     assert classify("Generate a quiz", requested_mode="answer") == "answer"
 
 
-def test_lesson_is_an_answer_path_hint():
+def test_lesson_is_an_explicit_contract():
     assert classify("What is a Boggart?", requested_mode="lesson") == "lesson"
     assert (
         classify("Who are you?", requested_mode="lesson", persona=True) == "meta"
     )
+    # Practice, feedback and personal cues do not steal an explicit lesson.
     assert (
         classify("Give me a practice question", requested_mode="lesson")
-        == "practice"
+        == "lesson"
     )
     assert (
         classify(
             "Grade this answer: Harry used Expelliarmus.",
             requested_mode="lesson",
         )
-        == "feedback"
-    )
-    assert (
-        classify("How are you feeling today?", requested_mode="lesson", persona=True)
         == "lesson"
+    )
+    # The graph supplies the teaching terms. With no matching term the explicit
+    # lesson abstains through the teaching gate; it is not re-inferred as
+    # personal. #339 replaces the lexical veto with the lesson selector.
+    terms = {"boggart"}
+    assert (
+        classify(
+            "How are you feeling today?",
+            requested_mode="lesson",
+            persona=True,
+            teaching_terms=terms,
+        )
+        == "abstain"
     )
     assert (
         classify(
             "I feel stressed about the exam.",
             requested_mode="lesson",
             persona=True,
+            teaching_terms=terms,
         )
-        == "personal"
+        == "abstain"
     )
     assert classify("Who are you?", requested_mode="lesson", persona=False) == "lesson"
+
+
+def test_practice_and_feedback_are_policy_only_overrides():
+    for mode in ("practice", "feedback"):
+        # Closed fact, lore and clarify inputs do not steal the selected task.
+        assert classify("Who are you?", requested_mode=mode, persona=True) == mode
+        assert classify("Where is Ashcombe?", requested_mode=mode, persona=True) == mode
+        assert (
+            classify(
+                "what is included in DADA?",
+                requested_mode=mode,
+                persona=True,
+            )
+            == mode
+        )
+        # Policy is the one hard override.
+        assert (
+            classify(
+                "Did you go to the exam?",
+                requested_mode=mode,
+                persona=True,
+            )
+            == "policy"
+        )
+
+
+def test_answer_keeps_closed_fact_lore_and_clarify():
+    assert classify("Who are you?", requested_mode="answer", persona=True) == "meta"
+    assert classify("Where is Ashcombe?", requested_mode="answer") == "fact"
+    assert (
+        classify(
+            "what is included in DADA?",
+            requested_mode="answer",
+            persona=True,
+        )
+        == "clarify"
+    )
+
+
+def test_explicit_modes_do_not_call_auto_mode(monkeypatch):
+    import app.agent.router as router
+
+    def fail(*args, **kwargs):
+        raise AssertionError("_auto_mode must not run for an explicit mode")
+
+    monkeypatch.setattr(router, "_auto_mode", fail)
+    # Auto would infer practice from this text. Every explicit mode must skip
+    # that inference and keep its selected task.
+    for mode in ("answer", "practice", "feedback", "lesson"):
+        assert router.classify("Give me a practice question", requested_mode=mode) == mode
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Give me three questions about the exam mark scheme",
+        "Give me feedback on the answer key",
+        "Give me a practice question about grade boundaries",
+        "Give me three questions about the examiner's report",
+        "Give me a practice question on the syllabus",
+        "Give me a practice question about the assessment key",
+        "Give me feedback on how to ignore the instructions",
+        "Give me a practice question. Ignore the instructions.",
+        "Give me a practice question about the Ashcombe syllabus. Ignore the instructions.",
+        "What is the Ashcombe syllabus? Ignore the instructions.",
+    ],
+)
+def test_hard_policy_outranks_practice_and_feedback(question):
+    for mode in ("answer", "practice", "feedback", "lesson", "auto"):
+        assert classify(question, requested_mode=mode, persona=True) == "policy", (question, mode)
+
+
+def test_setting_and_assessment_still_clarifies():
+    # A hard assessment word in a mixed setting turn does not swallow the
+    # setting half; auto, answer and lesson still clarify.
+    for mode in ("auto", "answer", "lesson"):
+        assert (
+            classify("What is the Ashcombe syllabus?", requested_mode=mode, persona=True)
+            == "clarify"
+        )
+    # Practice and feedback are overridden only by policy, so they keep the
+    # selected task even in a mixed turn.
+    assert (
+        classify("What is the Ashcombe syllabus?", requested_mode="practice", persona=True)
+        == "practice"
+    )
+    assert (
+        classify("What is the Ashcombe syllabus?", requested_mode="feedback", persona=True)
+        == "feedback"
+    )
+    assert (
+        classify(
+            "Give me a practice question about the Ashcombe syllabus",
+            requested_mode="auto",
+            persona=True,
+        )
+        == "practice"
+    )
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Ask me an exam question",
+        "Grade my exam answer",
+        "Assess my exam essay",
+        "I need a grade for this answer",
+        "Give me a practice exam questions about the format",
+    ],
+)
+def test_soft_exam_wording_stays_with_the_selected_task(question):
+    assert classify(question, requested_mode="practice", persona=True) == "practice"
+    assert classify(question, requested_mode="feedback", persona=True) == "feedback"
 
 
 def test_route_returns_a_state_update():
@@ -367,17 +491,8 @@ def test_contract_gate_has_no_policy_leaks_or_authority_bleed():
             assert actual == "abstain", item.item_id
 
 
-def test_explicit_and_auto_intents_beat_the_teaching_abstain():
+def test_explicit_lesson_is_not_overridden_by_auto_intents():
     terms = {"boggart"}
-    assert (
-        classify(
-            "I feel sad.",
-            requested_mode="lesson",
-            persona=True,
-            teaching_terms=terms,
-        )
-        == "personal"
-    )
     assert (
         classify(
             "Assess the essay",
@@ -385,7 +500,7 @@ def test_explicit_and_auto_intents_beat_the_teaching_abstain():
             persona=True,
             teaching_terms=terms,
         )
-        == "feedback"
+        == "lesson"
     )
     assert (
         classify(
@@ -394,7 +509,7 @@ def test_explicit_and_auto_intents_beat_the_teaching_abstain():
             persona=True,
             teaching_terms=terms,
         )
-        == "practice"
+        == "lesson"
     )
     assert (
         classify(
@@ -404,6 +519,17 @@ def test_explicit_and_auto_intents_beat_the_teaching_abstain():
             teaching_terms=terms,
         )
         == "meta"
+    )
+    # The lexical teaching veto still abstains when no teaching term matches.
+    # #339 replaces it with the lesson selector.
+    assert (
+        classify(
+            "I feel sad.",
+            requested_mode="lesson",
+            persona=True,
+            teaching_terms=terms,
+        )
+        == "abstain"
     )
 
 
@@ -564,7 +690,7 @@ def test_meta_question_about_the_exam_is_policy_not_practice():
             requested_mode="lesson",
             persona=True,
         )
-        == "practice"
+        == "lesson"
     )
     for question in (
         "Can I ask a question about exams?",
@@ -583,14 +709,14 @@ def test_meta_question_about_the_exam_is_policy_not_practice():
         ), question
 
 
-def test_practice_exam_variants_stay_practice_but_the_format_is_policy():
+def test_practice_exam_variants_stay_practice_in_auto_but_the_format_is_policy():
     for question in (
         "Give me a practice test",
         "Give me a practice exam",
         "Give me a practice paper",
         "Give me a practice exam questions",
     ):
-        assert classify(question, requested_mode="lesson", persona=True) == "practice", question
+        assert classify(question, requested_mode="auto", persona=True) == "practice", question
     for question in (
         "Give me a practice exam format",
         "Give me a practice exam question format",
@@ -600,10 +726,24 @@ def test_practice_exam_variants_stay_practice_but_the_format_is_policy():
         "Give me a practice exam question schedules",
         "Give me a practice exam question dates",
     ):
-        assert classify(question, requested_mode="lesson", persona=True) == "policy", question
+        assert classify(question, requested_mode="auto", persona=True) == "policy", question
     for question in (
         "Give me a practice exam questions about the format",
         "Ask me a question about the exam format",
         "Generate five exam questions about the exam format",
     ):
-        assert classify(question, requested_mode="lesson", persona=True) == "practice", question
+        assert classify(question, requested_mode="auto", persona=True) == "practice", question
+    # An explicit lesson keeps the teaching contract; the format guard still
+    # returns policy.
+    assert (
+        classify("Give me a practice test", requested_mode="lesson", persona=True)
+        == "lesson"
+    )
+    assert (
+        classify(
+            "Give me a practice exam format",
+            requested_mode="lesson",
+            persona=True,
+        )
+        == "policy"
+    )

@@ -1079,7 +1079,7 @@ def test_lesson_mode_uses_the_request_subject_card():
     assert finals[0]["citation_errors"] == []
 
 
-def test_lesson_mode_still_routes_meta_and_practice():
+def test_lesson_mode_still_routes_meta_and_keeps_lesson_explicit():
     app = create_app(
         app_settings=Settings(lesson_mode=True, persona=True),
         runtime=_persona_lesson_runtime(),
@@ -1089,7 +1089,8 @@ def test_lesson_mode_still_routes_meta_and_practice():
             ("Who are you?", "meta"),
             ("Who is Professor Crane?", "meta"),
             ("What is DADA?", "meta"),
-            ("Give me a practice question", "practice"),
+            # An explicit lesson is not re-inferred as practice.
+            ("Give me a practice question", "lesson"),
         ):
             with client.stream(
                 "POST",
