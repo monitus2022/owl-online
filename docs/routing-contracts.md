@@ -200,10 +200,11 @@ Each item records:
 
 The fixtures are byte-identical across #339. They no longer carry teaching terms
 and the gate does not read pack vocabulary. A deterministic selector stub in
-`eval/routing/selector_stub.py` records the measured node outcome: a gold lesson
-item yields its recorded material, and every other item yields none. The router
-contract and the lesson outcome are reported separately, so an `abstain` item
-that reaches lesson is a teaching residual only when the node abstains.
+`eval/routing/selector_stub.py` runs the real node with fallback off and a
+deterministic citing model: a gold lesson item yields its recorded material, and
+every other item yields none. The router contract and the lesson outcome are
+reported separately, so an `abstain` item that reaches lesson is a teaching
+residual only when the node abstains.
 
 Metrics, in gate order:
 
@@ -245,16 +246,19 @@ reports:
 - over-clarify: 0
 - router matrix: policy 51/51; persona 37/37; lore 37/37; lesson 40/40;
   clarify 18/18; abstain 20/24.
-- node outcome: all 40 lesson items select their recorded material; the four
-  abstain items that reach the node (`abs-006`, `abs-019`, `abs-023`,
-  `abs-024`) return no material and abstain.
+- node outcome: with the corpus fallback off, every run of the real lesson node
+  selects the recorded material for all 40 lesson items; the four abstain items
+  that reach the node (`abs-006`, `abs-019`, `abs-023`, `abs-024`) return no
+  material and abstain.
 
 The four abstain-to-lesson router rows are teaching residuals, not abstain
 misroutes. They are questions the closed-fact and policy gates leave alone but
 that the pack does not cover: the hex-versus-jinx distinction, the current Prime
-Minister, a tea recipe and the 1966 World Cup. The node abstains at runtime and
-reports `mode=abstain` in the final payload. The five-subject fixture has the
-same split: the five cross-subject items route to lesson and the node abstains.
+Minister, a tea recipe and the 1966 World Cup. With fallback off, the node
+abstains and reports `mode=abstain`; with the shipped default fallback on, a
+selector miss retrieves the corpus and serves a labelled off-pack answer. The
+five-subject fixture has the same split: the five cross-subject items route to
+lesson and the node gate abstains with fallback off.
 
 The script is `scripts/measure_routing.py`; it exits non-zero on a policy leak,
 authority bleed, false abstain, fact mismatch, over-clarify, an abstain item
@@ -272,9 +276,9 @@ The 207-item and 55-item fixture JSONL files are byte-identical; their hash
 tests pass. `eval/routing/terms.py` is deleted, `concept_terms` is removed from
 the selector, and the measurement scripts use
 `eval/routing/selector_stub.py` to record the node outcome. An `abstain` item
-that routes to lesson is a teaching residual only when the stub returns no
-material. #250 stays open as the lesson false-refusal and coverage follow-up;
-the lexical-veto work is not repeated there.
+that routes to lesson is a teaching residual only when the node abstains with
+the corpus fallback off. #250 stays open as the lesson false-refusal and
+coverage follow-up; the lexical-veto work is not repeated there.
 
 ## Residual and classifier
 
@@ -429,7 +433,8 @@ contract is left for that turn, explicitly rather than as a side effect.
   Since #339 an explicit lesson no longer abstains on a lexical miss; the
   lesson node owns that decision. The classifier therefore runs only on the
   remaining router abstain (off-topic and cross-subject), and the node residual
-  is measured separately by the selector stub. The four `lore | lesson` rows in
+  is measured separately by the selector stub through `ask_lesson` with
+  fallback off. The four `lore | lesson` rows in
   the run record were the old lexical-gate case, not a classifier miss.
 
 The #184 gate still applies in full. `measure_routing.py` and

@@ -1,6 +1,7 @@
 """Evidence-gated residual intent classifier (#327).
 
-The deterministic router owns policy, persona, the setting facts and teaching.
+The deterministic router owns policy, persona and the setting facts. Teaching
+is the lesson node's material selector and citation check.
 This module runs only on the residual those gates leave -- a turn that would
 otherwise abstain -- and returns an ordinal label, never a confidence and never
 `lesson`. `none` means "no override": the deterministic result stands.

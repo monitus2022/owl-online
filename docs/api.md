@@ -216,9 +216,11 @@ infers the task.
 
 Policy is the only hard override for `practice` and `feedback`: a meta, lore or
 clarify cue, or practice/feedback wording, does not change the selected task.
-`answer` and `lesson` still let the policy and closed-fact/lore gates through,
-and `lesson` still runs the teaching selector. An explicit lesson that the
-teaching gate cannot ground abstains rather than changing task.
+`answer` and `lesson` still let the policy and closed-fact/lore gates through.
+An explicit lesson reaches the lesson node, where the semantic selector and
+citation check are the teaching gate. With the corpus fallback off, a selector
+miss abstains rather than changing task; with fallback on it serves a labelled
+off-pack answer.
 
 When the request subject has a published pack and lesson mode has a selector for
 it, a practice request is written from up to three reviewed materials, and the

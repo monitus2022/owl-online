@@ -11,7 +11,8 @@ offline generation and hybrid grading. All five O.W.L. packs are published at
 persona is live behind `OWL_PERSONA`; lesson mode is live behind `OWL_LESSON_MODE` with a
 labelled corpus fallback when the pack is thin; hybrid grading is built, the bank
 eval and judge calibration are recorded, and served papers are live; the
-router applies policy, closed-fact and teaching gates before retrieval; a
+router applies policy and closed-fact gates before retrieval, and an explicit
+lesson reaches the lesson node's semantic selector; a
 residual, evidence-gated small-model classifier behind `OWL_INTENT_CLASSIFIER`
 handles only what those gates leave at abstain (#327); and
 answers carry typed `policy:script:`, `persona:`, `lore:` and `lesson:`
@@ -74,7 +75,7 @@ Layout:
 - `app/api/` - FastAPI HTTP surface (`/v1/chat`, `/v1/chat/stream` with deprecated `/ask` aliases, `/v1/subjects`, `/v1/materials/{subject}/{material_id}`, `/v1/metrics`, and the `/v1/exams` and `/v1/attempts` serving routes)
 - `app/pipeline/` - ingest, index, retrieve (hybrid + rerank), generate; offline exam bank authoring and validation live in `scripts/author_subject_bank.py` and `app/exam/bank.py`; `ingest/lexicon/` holds the hp-lexicon canon-index harvester (spike grammar and parsers plus the #126 discovery/fetch/harvest modules)
 - `app/providers/` - model adapters (OpenRouter Llm; Bedrock reranker, embedder and Converse Llm)
-- `app/agent/` - LangGraph chat graph, node functions, state (V2); short-term memory (`memory.py`, resolve/remember nodes) behind an opt-in `thread_id`, with a bounded conversation block in the chat prompts; the policy, closed-fact and teaching gates plus the typed citation routes; lesson mode is an explicit `mode=lesson` behind `OWL_LESSON_MODE`
+- `app/agent/` - LangGraph chat graph, node functions, state (V2); short-term memory (`memory.py`, resolve/remember nodes) behind an opt-in `thread_id`, with a bounded conversation block in the chat prompts; the policy and closed-fact gates plus the lesson node's semantic selector and the typed citation routes; lesson mode is an explicit `mode=lesson` behind `OWL_LESSON_MODE`
 - `app/knowledge/` - lore pack schema and selection; the canon-index resolver (`lexicon.py`, #127): agreement join, chunk-candidate resolution, integrity verification and review samples over the gitignored harvest artifacts; subject taxonomy, material packs and validation landed with #87 (PR #153); the DADA pack is published at 1.0.0 (25 materials, 21 concepts), Charms at 1.0.0 (50 materials, 49 concepts), Potions at 1.0.0 (34/34), Transfiguration at 1.0.0 (34/29) and Herbology at 1.0.0 (33/31); all five published packs feed lesson mode through per-subject derived in-memory material selectors (#166); reference prefill and coverage maintenance remain on #128
 - `app/storage/` - SQLite bank store (#189) plus attempt persistence, session ownership and grading records (#193/#206)
 - `app/grading/` - built hybrid grader (#192): deterministic MCQ scoring, one-call LLM rubric judge for short answers, deterministic score bands; the bank eval and judge calibration are in `eval/exam/` (#191, #261, #264, #266, #267); served attempts are #193; the same grader serves all five banks (#213 pattern)

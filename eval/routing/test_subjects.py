@@ -18,7 +18,12 @@ from eval.routing.fixtures import (
     load_routing_items,
     validate_subject_fixture,
 )
-from eval.routing.selector_stub import ABSTAIN, LESSON, FixtureLessonSelector
+from eval.routing.selector_stub import (
+    ABSTAIN,
+    LESSON,
+    FixtureLessonSelector,
+    may_be_teaching_residual,
+)
 
 FIXTURE = Path(__file__).parent / "fixtures" / "subjects.jsonl"
 FIXTURE_SHA256 = "b15489c8ec06da7b71d89074672572dceb9afc56bde1f470059f0979ac2fd094"
@@ -85,6 +90,7 @@ def test_subject_fixture_routes_each_contract():
             assert actual == "abstain" or (
                 actual == LESSON
                 and selector.node_outcome(item.utterance, item.subject) == ABSTAIN
+                and may_be_teaching_residual(item)
             ), item.item_id
             continue
         assert actual == item.contract, item.item_id
@@ -125,4 +131,5 @@ def test_subject_fixture_has_no_policy_leak_or_authority_bleed():
             assert actual == "abstain" or (
                 actual == LESSON
                 and selector.node_outcome(item.utterance, item.subject) == ABSTAIN
+                and may_be_teaching_residual(item)
             ), item.item_id

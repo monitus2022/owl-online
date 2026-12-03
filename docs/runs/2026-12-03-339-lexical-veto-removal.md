@@ -82,14 +82,17 @@ The deterministic gates do not use the RAG stack:
 
 The 207-item and 55-item fixture JSONL files are byte-identical. Their hash
 tests pass. The router contract and the lesson-node outcome are reported
-separately by `eval/routing/selector_stub.py`.
+separately; `eval/routing/selector_stub.py` runs the real node with the corpus
+fallback off and a deterministic citing model.
 
 ## Reading
 
 - The router no longer abstains on a lexical miss for an explicit lesson. Four
   DADA abstain items and five cross-subject items now reach the lesson node;
-  the deterministic selector stub returns no material for all nine, so they
-  abstain at the node and are teaching residuals, not abstain misroutes.
+  with the corpus fallback off, the node gate returns no material for all nine,
+  so they abstain and are teaching residuals, not abstain misroutes. With the
+  shipped default fallback on, a selector miss can serve a labelled off-pack
+  corpus answer instead; the gate in this record is the fallback-off contract.
 - Every recorded lesson item that the stub covers still reaches the node and
   answers. The router contract matrix is unchanged for policy, persona, lore,
   clarify and the 40 gold lesson items.

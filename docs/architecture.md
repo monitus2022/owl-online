@@ -475,8 +475,9 @@ closed-fact/lore gates through. `practice` and `feedback` are overridden only by
 policy; a meta, lore or clarify cue, or practice/feedback wording, does not
 change the selected task. An explicit `lesson` that misses the policy and
 closed-fact gates reaches the lesson node, where the semantic material selector
-and citation check are the teaching gate; off-topic traffic still abstains at
-the router, and an uncovered lesson abstains at the node. `auto` remains for API
+and citation check are the teaching gate; the off-topic and cross-subject cues
+still abstain at the router, and an uncovered lesson abstains at the node when
+the corpus fallback is off. `auto` remains for API
 compatibility and infers the task; a supplied student answer is a feedback
 request on that path, and a practice request is a question or short set of
 questions. When `OWL_PERSONA` is on, meta, fact, clarify, policy and abstain
@@ -697,8 +698,8 @@ grounding check, not the selector. A pack-backed lesson answer cites material id
 in `material_citations` and their book chunks in `citations`; an off-pack answer
 has empty `material_citations` and cites the retrieved book chunks directly.
 With the flag off a request whose classified intent is lesson is rejected;
-a `mode=lesson` request that the gates route to policy, fact or clarify is
-served, and the measured corpus path is unchanged.
+a `mode=lesson` request that the gates route to policy, fact, clarify or
+abstain is served, and the measured corpus path is unchanged.
 
 Practice is pack-first when the request subject has a published pack and the
 lesson selector has vectors for it: the node picks up to three reviewed materials,

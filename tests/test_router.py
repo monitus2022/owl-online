@@ -457,7 +457,12 @@ def test_contract_gate_has_no_policy_leaks_or_authority_bleed():
 
     from app.agent.router import contract_decision
     from eval.routing.fixtures import load_routing_items
-    from eval.routing.selector_stub import ABSTAIN, LESSON, FixtureLessonSelector
+    from eval.routing.selector_stub import (
+        ABSTAIN,
+        LESSON,
+        FixtureLessonSelector,
+        may_be_teaching_residual,
+    )
 
     items = load_routing_items(
         Path(__file__).resolve().parents[1]
@@ -490,6 +495,7 @@ def test_contract_gate_has_no_policy_leaks_or_authority_bleed():
             assert actual == "abstain" or (
                 actual == LESSON
                 and selector.node_outcome(item.utterance, "dada") == ABSTAIN
+                and may_be_teaching_residual(item)
             ), item.item_id
 
 
@@ -558,7 +564,7 @@ def test_auto_mode_is_subject_aware():
     )
 
 
-def test_unclassified_lesson_request_abstains():
+def test_off_topic_lesson_abstains_and_a_lesson_topic_reaches_the_node():
     assert (
         classify(
             "What is the capital of France?",

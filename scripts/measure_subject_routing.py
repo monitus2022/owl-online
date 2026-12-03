@@ -34,6 +34,7 @@ from eval.routing.selector_stub import (  # noqa: E402
     ABSTAIN,
     LESSON,
     FixtureLessonSelector,
+    may_be_teaching_residual,
 )
 
 FIXTURE = REPO / "eval" / "routing" / "fixtures" / "subjects.jsonl"
@@ -108,9 +109,15 @@ def main() -> int:
             if item.contract != "clarify" and actual == "clarify":
                 over_clarify.append(item.item_id)
             if item.contract == "abstain":
-                if actual == "lesson" and outcome == ABSTAIN:
+                if actual == "abstain":
+                    pass
+                elif (
+                    actual == LESSON
+                    and outcome == ABSTAIN
+                    and may_be_teaching_residual(item)
+                ):
                     teaching_residual.append(item.item_id)
-                elif actual != "abstain":
+                else:
                     abstain_misroute.append(item.item_id)
             if item.contract == "lesson":
                 if actual != "lesson":

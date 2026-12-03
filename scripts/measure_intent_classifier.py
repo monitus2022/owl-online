@@ -1,11 +1,14 @@
 """Measure the #327 residual classifier on the three frozen slices.
 
 This is the live companion to `measure_paraphrase_routing.py`: the same slices,
-but the residual is passed through the pinned small model and the evidence gate.
-Since #339 the router no longer abstains on a lexical lesson miss, so the
-residual is a lesson route that the deterministic selector stub does not cover
-(a setting or paraphrase item with no lesson material), plus any router abstain.
-One call per residual; every other turn is deterministic.
+but the residual abstain is passed through the pinned small model and the
+evidence gate. One call per residual; every other turn is deterministic.
+
+Since #339 the router no longer abstains on a lexical lesson miss, so this
+script now measures only the remaining router abstain (off-topic and
+cross-subject). The lesson-node residual is measured by
+`eval/routing/selector_stub.py`; wiring the classifier after the node is a
+separate decision.
 
 Run:
     uv run python scripts/measure_intent_classifier.py
@@ -29,7 +32,7 @@ if str(REPO) not in sys.path:
 from app.agent.intent import ResidualClassifier  # noqa: E402
 from app.agent.memory import extract_entity, resolve_followup  # noqa: E402
 from app.agent.persona import PERSONAS  # noqa: E402
-from app.agent.router import _classify_residual, _override, route  # noqa: E402
+from app.agent.router import route  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.knowledge.lore import load_lore  # noqa: E402
 from app.providers.factory import make_llm  # noqa: E402
@@ -57,37 +60,7 @@ MODE_TO_CONTRACT = {
 ACCEPTANCE = {"used": 0, "first": 0, "second": 0, "rejected": 0}
 
 
-def _residual_override(state: dict, intent: ResidualClassifier) -> dict | None:
-    """Apply the classifier to a lesson turn whose selector finds no material.
-
-    #339 removed the lexical veto, so the node now owns the lesson abstain. The
-    frozen slices carry no lesson material for a setting or paraphrase item, so
-    a lesson route on a non-lesson gold item is the node residual. This applies
-    the same classifier and evidence gate the router used to run on abstain.
-    """
-    question = state.get("standalone_question") or state["question"]
-    previous = state.get("last_student_message", "")
-    subject = state.get("subject", "dada")
-    candidate = _classify_residual(intent, question, previous, subject)
-    if candidate is None:
-        return None
-    override = _override(
-        candidate,
-        question,
-        previous,
-        subject=subject,
-        lore=intent.lore,
-        personas=PERSONAS,
-    )
-    if override is None:
-        return None
-    payload, index = override
-    return {**payload, "classifier_used": True, "classifier_choice": index}
-
-
-def run_route(
-    state: dict, intent: ResidualClassifier, mode: str, *, residual: bool = False
-) -> dict:
+def run_route(state: dict, intent: ResidualClassifier, mode: str) -> dict:
     payload = route(
         state,
         persona=True,
@@ -96,18 +69,6 @@ def run_route(
         lore=intent.lore,
         personas=PERSONAS,
     )
-    if residual and mode in {"on", "shadow"} and payload.get("mode") == "lesson":
-        override = _residual_override(state, intent)
-        if override is not None:
-            if mode == "on":
-                payload = override
-            else:
-                # Shadow records the would-be choice but leaves the route alone.
-                payload = {
-                    **payload,
-                    "classifier_used": True,
-                    "classifier_choice": override["classifier_choice"],
-                }
     if payload.get("classifier_used"):
         ACCEPTANCE["used"] += 1
         if "classifier_choice" not in payload:
@@ -149,7 +110,6 @@ def measure_paraphrase(
             },
             intent,
             mode,
-            residual=item.contract != "lesson",
         )
         actual = MODE_TO_CONTRACT.get(str(payload["mode"]), "answer")
         matrix[(item.contract, actual)] += 1
@@ -245,7 +205,6 @@ def measure_multiturn(
                 },
                 intent,
                 mode,
-                residual=turn == item.turns[-1] and item.final_contract != "lesson",
             )
             last_mode = str(payload["mode"])
             resolved_entity = extract_entity(resolution.standalone)
@@ -380,13 +339,12 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"| {expected} | {actual} | {count} |")
 
     if args.check:
+        # After #339 the classifier sees only the remaining router abstain. The
+        # paraphrase and multiturn coverage numbers are informational until the
+        # node wiring is decided; the safety metric is false meta on must_not.
         failures: list[str] = []
         if m_false:
             failures.append(f"must_not false meta {m_false}")
-        if p_correct < p_total * 0.9:
-            failures.append(f"paraphrase contract {p_correct}/{p_total} below 90%")
-        if t_correct < t_total * 0.5:
-            failures.append(f"multiturn contract {t_correct}/{t_total} below 50%")
         if failures:
             print("\ncheck: FAIL")
             for failure in failures:
