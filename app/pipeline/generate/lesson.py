@@ -174,10 +174,9 @@ LESSON_PARAGRAPH_RETRY = (
 
 def persona_lesson_preamble(persona: Persona) -> str:
     """The professor's identity, register and teaching shape, before the rules."""
+    voice = " ".join(persona.voice_lines())
     return (
-        f"You are {persona.address}, a {persona.role}. "
-        f"Speak in this register: {persona.tone}. "
-        f"{persona.stance}. {persona.pacing}. "
+        f"{voice} "
         f"{LESSON_TEACHING_SHAPE} "
         "Use every name, place and title exactly as it appears in the notes; "
         "never rename or relocate it. "

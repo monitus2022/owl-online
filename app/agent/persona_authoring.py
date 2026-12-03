@@ -31,7 +31,7 @@ from app.agent.persona import (
 from app.knowledge.taxonomy import SUBJECT_KEYS, known_subject
 from app.providers.contracts import Llm
 
-AUTHORING_PROMPT_VERSION = "authoring-v2"
+AUTHORING_PROMPT_VERSION = "authoring-v3"
 
 # The shared meta topics stay in the spine; a draft may override only the
 # subject-specific ones. The refusals and school copy are not generated.
@@ -141,6 +141,10 @@ CARD_SECTIONS = frozenset(
 )
 CARD_IDENTITY_KEYS = frozenset({"name", "address", "role", "subject"})
 CARD_META_KEYS = frozenset(GENERATED_META_TOPICS)
+CARD_REGISTER_KEYS = frozenset(
+    {"stance", "tone", "pacing", "humour", "signature", "pet_peeve", "examples"}
+)
+VOICE_TEXT_FIELDS = ("tone", "pacing", "humour", "signature", "pet_peeve")
 SPINE_SHARED_META = frozenset(META_TOPICS) - CARD_META_KEYS
 # The live cards override their own professor background; the shared school
 # facts and the common education facts stay fixed.
@@ -181,6 +185,11 @@ class PersonaBrief(BaseModel):
     background: list[str] = Field(min_length=3, max_length=5)
     voice: str
     stance: str
+    tone: str | None = None
+    pacing: str | None = None
+    humour: str | None = None
+    signature: str | None = None
+    pet_peeve: str | None = None
     teaching: str
     relationships: list[str] = Field(default_factory=list)
     examples: list[str] = Field(min_length=2, max_length=6)
@@ -203,6 +212,16 @@ class PersonaBrief(BaseModel):
         if not value.strip():
             raise ValueError("brief fields must not be blank")
         return value.strip()
+
+    @field_validator("tone", "pacing", "humour", "signature", "pet_peeve")
+    @classmethod
+    def _optional_not_blank(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("brief voice fields must not be blank")
+        return value
 
     @field_validator("background", "examples", "relationships", "avoid")
     @classmethod
@@ -235,6 +254,17 @@ class PersonaBrief(BaseModel):
                 raise ValueError(f"brief {label} must not name a canon figure")
         for label, value in (
             ("voice", self.voice),
+            ("voice fields", " ".join(
+                item
+                for item in (
+                    self.tone,
+                    self.pacing,
+                    self.humour,
+                    self.signature,
+                    self.pet_peeve,
+                )
+                if item is not None
+            )),
             ("teaching", self.teaching),
             ("facts", " ".join(self.facts.values())),
             ("templates", " ".join(self.templates.values())),
@@ -245,6 +275,17 @@ class PersonaBrief(BaseModel):
             ("name", self.name),
             ("address", self.address),
             ("role", self.role),
+            *[
+                (key, item)
+                for key, item in (
+                    ("tone", self.tone),
+                    ("pacing", self.pacing),
+                    ("humour", self.humour),
+                    ("signature", self.signature),
+                    ("pet_peeve", self.pet_peeve),
+                )
+                if item is not None
+            ],
             *[(key, item) for key, item in self.facts.items()],
             *[(key, item) for key, item in self.templates.items()],
         ):
@@ -288,7 +329,7 @@ class GeneratedPersona(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
     identity: dict[str, str]
-    registration: dict[str, str] = Field(alias="register")
+    registration: dict[str, object] = Field(alias="register")
     meta: dict[str, list[str]]
     personal: list[str]
     abstain: list[str]
@@ -301,8 +342,33 @@ class GeneratedPersona(BaseModel):
             raise ValueError(
                 "identity must contain exactly name, address, role and subject"
             )
-        if set(self.registration) != {"stance"}:
-            raise ValueError("register must contain exactly stance")
+        extra = set(self.registration) - CARD_REGISTER_KEYS
+        if extra:
+            raise ValueError(
+                "register may only contain stance, tone, pacing, humour, "
+                "signature, pet_peeve and examples"
+            )
+        if "stance" not in self.registration:
+            raise ValueError("register must contain stance")
+        for key in ("stance", *VOICE_TEXT_FIELDS):
+            if key not in self.registration:
+                continue
+            value = self.registration[key]
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"register.{key} must be a non-empty string")
+        examples = self.registration.get("examples")
+        if examples is not None:
+            if (
+                not isinstance(examples, list)
+                or not 2 <= len(examples) <= 3
+                or any(
+                    not isinstance(line, str) or not line.strip()
+                    for line in examples
+                )
+            ):
+                raise ValueError(
+                    "register.examples must have two or three non-empty lines"
+                )
         if set(self.meta) != set(GENERATED_META_TOPICS):
             raise ValueError(
                 "meta must contain exactly "
@@ -337,11 +403,49 @@ def load_brief(path: Path) -> PersonaBrief:
 
 
 def _brief_json(brief: PersonaBrief) -> str:
-    return json.dumps(brief.model_dump(), indent=2, ensure_ascii=False)
+    return json.dumps(
+        brief.model_dump(exclude_none=True),
+        indent=2,
+        ensure_ascii=False,
+    )
 
 
 def build_prompt(brief: PersonaBrief, spine_text: str) -> tuple[str, str]:
     """The pinned authoring prompt: system and user messages."""
+    voice_fields = [
+        key for key in VOICE_TEXT_FIELDS if getattr(brief, key) is not None
+    ]
+    has_voice = bool(voice_fields)
+    register_example: dict[str, object] = {"stance": "..."}
+    if has_voice:
+        for key in voice_fields:
+            register_example[key] = "..."
+        register_example["examples"] = ["...", "..."]
+    voice_rule = ""
+    if has_voice:
+        voice_rule = (
+            "- Copy every voice field the brief supplies (`tone`, `pacing`, "
+            "`humour`, `signature`, `pet_peeve`) into `register` "
+            "character-for-character. Omit a voice field the brief omits; do "
+            "not invent a tone, pacing, humour setting, signature move or pet "
+            "peeve. When the brief supplies examples, copy two or three of "
+            "them verbatim into `register.examples`.\n"
+        )
+    boundary_rule = (
+        "- Do not add the top-level boundaries, school, tone or pacing: the "
+        "shared spine\n  supplies them. The meta.boundaries variants are "
+        "required and describe this\n  professor's subject guidance. Do not "
+        "change the shared exam, syllabus,\n  grading, school or auror copy."
+    )
+    if has_voice:
+        boundary_rule = (
+            "- Do not add the top-level boundaries or school: the shared spine "
+            "supplies\n  them. `register.tone` and `register.pacing` may only "
+            "repeat the brief's\n  values; omit them when the brief omits "
+            "them. The meta.boundaries variants are\n  required and describe "
+            "this professor's subject guidance. Do not change the\n  shared "
+            "exam, syllabus, grading, school or auror copy."
+        )
     system = (
         "You draft persona cards for an original, non-canonical professor at "
         "Ashcombe Academy of Magic. The card is reviewed by a human before it "
@@ -362,7 +466,7 @@ Return JSON with exactly this shape:
 
 {{
   "identity": {{"name": "...", "address": "...", "role": "...", "subject": "..."}},
-  "register": {{"stance": "..."}},
+  "register": {json.dumps(register_example, ensure_ascii=False)},
   "meta": {{
     "identity": ["...", "...", "..."],
     "scope": ["...", "...", "..."],
@@ -381,7 +485,7 @@ Rules:
 - Copy identity, stance, facts and templates from the brief exactly. The facts
   and templates objects must be character-for-character copies: do not render a
   template, fill in its placeholders or invent a key.
-- Write 3 to 5 variants for each meta topic, personal and abstain, except
+{voice_rule}- Write 3 to 5 variants for each meta topic, personal and abstain, except
   boundaries, which keeps exactly the three reviewed shapes. Every variant
   must say the same thing in different words; do not add facts.
 - Write every meta variant in the professor's own first person ("I"), even
@@ -415,10 +519,7 @@ Rules:
   shared policy copy, not persona material.
 - Use only the brief's background, voice, teaching and examples. Do not invent
   a fact, date, school history, canon teacher, exam detail or real-world claim.
-- Do not add the top-level boundaries, school, tone or pacing: the shared spine
-  supplies them. The meta.boundaries variants are required and describe this
-  professor's subject guidance. Do not change the shared exam, syllabus,
-  grading, school or auror copy.
+{boundary_rule}
 - Keep the professor original and non-canonical. No URLs, HTML, placeholders,
   model or provider mentions, medical/legal/financial advice.
 - Keep each variant between {MIN_VARIANT_CHARS} and {MAX_VARIANT_CHARS} characters.
@@ -557,6 +658,21 @@ def validate_generated(
         )
     if generated.registration.get("stance") != brief.stance:
         problems.append("register.stance does not match the brief")
+    for key in VOICE_TEXT_FIELDS:
+        expected = getattr(brief, key)
+        actual = generated.registration.get(key)
+        if expected is None:
+            if actual is not None:
+                problems.append(f"register.{key} is not in the brief")
+        elif actual != expected:
+            problems.append(f"register.{key} does not match the brief")
+    examples = generated.registration.get("examples")
+    if examples is not None:
+        unknown = [
+            line for line in examples if line not in brief.examples
+        ]
+        if unknown:
+            problems.append("register.examples must be copied from the brief")
     if generated.facts != brief.facts:
         problems.append("facts do not match the brief")
     if generated.templates != brief.templates:
@@ -628,7 +744,11 @@ def render_card(generated: GeneratedPersona) -> str:
         lines.append(f"{key} = {value(generated.identity[key])}")
 
     table("register")
-    lines.append(f"stance = {value(generated.registration['stance'])}")
+    for key in ("stance", *VOICE_TEXT_FIELDS, "examples"):
+        if key in generated.registration:
+            lines.append(
+                f"{key} = {value(generated.registration[key])}"
+            )
 
     table("meta")
     for topic in GENERATED_META_TOPICS:
@@ -699,8 +819,9 @@ def validate_card_delta(
     """Reject a hand-edited draft that reaches outside the generated sections.
 
     The generator writes identity, register, meta, personal, abstain, facts and
-    templates. The top-level boundaries, school, tone, pacing and the shared
-    meta topics belong to the spine and cannot be overridden by a card.
+    templates. The register may carry stance and the reviewed voice fields. The
+    top-level boundaries, school and the shared meta topics belong to the spine
+    and cannot be overridden by a card.
     """
     try:
         card = _card_data(card_path)
@@ -735,8 +856,10 @@ def validate_card_delta(
     register = card.get("register", {})
     if not isinstance(register, dict):
         problems.append("card register is not a table")
-    elif set(register) - {"stance"}:
-        problems.append("card register may only carry stance")
+    elif set(register) - CARD_REGISTER_KEYS:
+        problems.append(
+            "card register may only carry stance and the reviewed voice fields"
+        )
     meta = card.get("meta", {})
     if not isinstance(meta, dict):
         problems.append("card meta is not a table")
@@ -817,6 +940,28 @@ def validate_card_fields(
     allowed_facts = set(brief.facts) | set(spine_facts)
     allowed_templates = set(brief.templates) | set(spine_templates)
     problems: list[str] = []
+    register = card.get("register", {})
+    if isinstance(register, dict):
+        for key in VOICE_TEXT_FIELDS:
+            expected = getattr(brief, key)
+            actual = register.get(key)
+            if expected is None:
+                if actual is not None:
+                    problems.append(f"card register.{key} is not in the brief")
+            elif str(actual) != expected:
+                problems.append(f"card register.{key} does not match the brief")
+        examples = register.get("examples")
+        if examples is not None:
+            if not isinstance(examples, list) or not 2 <= len(examples) <= 3:
+                problems.append("card register.examples must have two or three lines")
+            else:
+                unknown = [
+                    line for line in examples if str(line) not in brief.examples
+                ]
+                if unknown:
+                    problems.append(
+                        "card register.examples must come from the brief"
+                    )
     facts = card.get("facts", {})
     if isinstance(facts, dict):
         for key, value in facts.items():
@@ -869,6 +1014,17 @@ def validate_card_file(
         problems.append("card subject does not match the brief")
     if persona.stance != brief.stance:
         problems.append("card stance does not match the brief")
+    for key in VOICE_TEXT_FIELDS:
+        expected = getattr(brief, key)
+        actual = getattr(persona, key)
+        if expected is not None and actual != expected:
+            problems.append(f"card {key} does not match the brief")
+    if persona.examples:
+        unknown = [
+            line for line in persona.examples if line not in brief.examples
+        ]
+        if unknown:
+            problems.append("card examples must come from the brief")
     for key, value in brief.facts.items():
         if persona.facts.get(key) != value:
             problems.append(f"card fact {key!r} does not match the brief")

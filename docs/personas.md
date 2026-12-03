@@ -7,6 +7,28 @@ four cards carry identity, scope, subject definition, professor background
 and boundaries. All four non-DADA cards are migrated to the brief-driven
 pipeline. New or revised cards go through `docs/persona-authoring.md`.
 
+The spine supplies the default `tone` and `pacing`; a card may override
+either, and may add `humour`, `signature`, `pet_peeve` and up to three
+reviewed `examples`. The shared boundaries, school facts, exam refusals and
+scripted policy copy cannot be overridden. DADA remains the anchor voice.
+
+## Voice fields
+
+| Field | Owner | Meaning |
+|---|---|---|
+| `tone` | spine default, card override | The register the professor speaks in |
+| `pacing` | spine default, card override | How the professor moves through a turn |
+| `stance` | card | The fixed teaching position |
+| `humour` | card, optional | A setting and a boundary |
+| `signature` | card, optional | One recurring move |
+| `pet_peeve` | card, optional | What the professor corrects first |
+| `examples` | card, optional | Two or three reviewed lines that show the voice |
+
+The loader reads these from `[register]`. The answer and lesson prompts use
+`Persona.voice_lines()`; practice and feedback append `answer_suffix()` so the
+same voice reaches every generated path. DADA is the anchor; the four cards
+still inherit the shared tone and pacing until #354 writes their voice cards.
+
 ## Potions: Professor Vale
 
 The second card migrated to the brief-driven pipeline (#312). Its copy comes

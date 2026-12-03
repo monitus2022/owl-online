@@ -708,6 +708,39 @@ Exit criteria:
 - the explicit-mode fixture is hash-frozen and gated in CI;
 - the 207-item and 55-item routing gates still pass.
 
+## Phase C.3: Differentiated professor voices
+
+Status: active (#334). #340 lands the schema; #341, #354, #342, #355 and #350
+follow. DADA stays the anchor voice, and the other four cards differentiate
+within the existing silhouettes and the unchanged policy, abstention and
+citation contracts.
+
+The card gains a reviewed voice schema. `tone` and `pacing` default to the
+shared spine and a card may override either; `humour`, `signature`, `pet_peeve`
+and two or three `examples` are optional per-card fields. The boundaries, school
+facts, exam refusals and scripted policy copy stay with the spine. The answer,
+lesson, practice and feedback prompts all read `Persona.voice_lines()`, and a
+card without the optional fields produces byte-identical prompts so the eval
+baselines do not drift.
+
+| Ticket | Scope |
+|---|---|
+| #334 | Epic: differentiated professor voices |
+| #340 | In review: persona voice schema and loader |
+| #341 | Router: professor name and address cues |
+| #354 | Content: the four differentiated voice cards |
+| #342 | Eval: voice conformance suite |
+| #355 | Frontend: room copy per professor |
+| #350 | Documentation: professor voices |
+
+Exit criteria:
+
+- a card can override tone and pacing but not the shared boundaries;
+- the answer, lesson, practice and feedback prompts read the per-card voice;
+- DADA is covered and the four non-DADA cards differentiate in voice;
+- the voice conformance eval is recorded and gated;
+- the authoring check and `--strict` pass for every card.
+
 ## Phase D: V4 identity and long-term memory
 
 Status: optional, last phase. Start only if the exam bank and chat continuity are
@@ -759,6 +792,18 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 |---|---|---|
 | #333 | Epic: explicit study modes and the single-agent split | V3 - Product |
 | #349 | Documentation: explicit modes and router reduction | V3 - Product |
+
+### Now - differentiated professor voices
+
+| Ticket | Scope | Milestone |
+|---|---|---|
+| #334 | Epic: differentiated professor voices | V3 - Product |
+| #340 | In review: persona voice schema and loader | V3 - Product |
+| #341 | Router: professor name and address cues | V3 - Product |
+| #354 | Content: the four differentiated voice cards | V3 - Product |
+| #342 | Eval: voice conformance suite | V3 - Product |
+| #355 | Frontend: room copy per professor | V3 - Product |
+| #350 | Documentation: professor voices | V3 - Product |
 
 ### Now - stability
 

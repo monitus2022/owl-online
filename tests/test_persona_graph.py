@@ -246,3 +246,50 @@ def test_grading_cue_is_reachable():
 
     assert meta_topic("How is the exam graded?") == "grading"
     assert meta_topic("What is the exam format?") == "exam"
+
+
+async def test_practice_prompt_reads_the_active_persona():
+    llm = _Llm("Rowan trims the wick [b1-c01-0000].")
+    graph = build_graph(_Retriever(), llm, persona=PERSONA)
+    state = await graph.ainvoke(
+        {
+            "question": "Give me a practice question.",
+            "requested_mode": "practice",
+            "student_answer": None,
+            "top_k": 5,
+        }
+    )
+    assert state["mode"] == "practice"
+    assert "revision coach" in llm.systems[0]
+    assert "Professor Crane" in llm.systems[0]
+
+
+async def test_feedback_prompt_reads_the_active_persona():
+    llm = _Llm("Rowan trims the wick [b1-c01-0000].")
+    graph = build_graph(_Retriever(), llm, persona=PERSONA)
+    state = await graph.ainvoke(
+        {
+            "question": "Who trims the wick?",
+            "requested_mode": "feedback",
+            "student_answer": "Rowan does.",
+            "top_k": 5,
+        }
+    )
+    assert state["mode"] == "feedback"
+    assert "Professor Crane" in llm.systems[0]
+
+
+async def test_practice_without_persona_keeps_the_generic_coach():
+    llm = _Llm("Rowan trims the wick [b1-c01-0000].")
+    graph = build_graph(_Retriever(), llm, persona=None)
+    state = await graph.ainvoke(
+        {
+            "question": "Give me a practice question.",
+            "requested_mode": "practice",
+            "student_answer": None,
+            "top_k": 5,
+        }
+    )
+    assert state["mode"] == "practice"
+    assert "revision coach" in llm.systems[0]
+    assert "Professor Crane" not in llm.systems[0]

@@ -9,6 +9,7 @@ question. A subject without a selector falls back to the measured corpus path.
 """
 
 import logging
+from collections.abc import Mapping
 
 from langgraph.config import get_stream_writer
 
@@ -16,7 +17,9 @@ from app.agent.nodes.common import (
     evidence_prompt,
     retrieve_evidence,
     stream_with_fallback,
+    system_with_persona,
 )
+from app.agent.persona import Persona, active_persona
 from app.agent.state import AgentState
 from app.knowledge.lesson import LessonSelector
 from app.knowledge.materials import Material
@@ -136,9 +139,20 @@ async def practice_node(
     fallback_llm: Llm | None = None,
     selector: LessonSelector | None = None,
     default_subject: str | None = None,
+    persona: Persona | None = None,
+    personas: Mapping[str, Persona] | None = None,
 ) -> dict[str, object]:
     question = state.get("standalone_question") or state["question"]
     subject = str(state.get("subject") or default_subject or "")
+    cards = personas
+    if cards is None and persona is not None:
+        cards = {default_subject or subject: persona}
+    active = active_persona(
+        subject,
+        enabled=state.get("persona_enabled", True),
+        personas=cards,
+        default_subject=subject,
+    )
     materials = await select_materials(
         selector,
         subject,
@@ -146,7 +160,7 @@ async def practice_node(
         min(state.get("top_k", top_k), PRACTICE_MATERIALS),
     )
     if materials:
-        system = PACK_SYSTEM
+        system = system_with_persona(PACK_SYSTEM, active)
         note = student_note(state.get("student_name"))
         if note:
             system = f"{system}\n\n{note}"
@@ -217,7 +231,7 @@ async def practice_node(
         chunks,
         context=state.get("conversation_context", ""),
     )
-    system = SYSTEM
+    system = system_with_persona(SYSTEM, active)
     note = student_note(state.get("student_name"))
     if note:
         system = f"{system}\n\n{note}"

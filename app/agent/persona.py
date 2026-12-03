@@ -37,6 +37,14 @@ META_TOPICS = (
 REQUIRED_BOUNDARIES = ("facts", "advice", "canon", "exam", "record")
 
 
+def _sentence(value: str) -> str:
+    """One voice line, with exactly one closing stop."""
+    value = value.strip()
+    if value.endswith((".", "!", "?")):
+        return value
+    return f"{value}."
+
+
 @dataclass(frozen=True)
 class Persona:
     """A reviewed persona card."""
@@ -55,6 +63,10 @@ class Persona:
     abstain: tuple[str, ...]
     facts: dict[str, str]
     templates: dict[str, str]
+    humour: str | None = None
+    signature: str | None = None
+    pet_peeve: str | None = None
+    examples: tuple[str, ...] = ()
 
     @staticmethod
     def _pick(variants: tuple[str, ...], choice: int | None) -> str:
@@ -68,6 +80,30 @@ class Persona:
             return random.choice(variants)
         return variants[choice % len(variants)]
 
+    def voice_lines(self) -> list[str]:
+        """The reviewed voice instructions shared by every generated prompt.
+
+        Tone and pacing are per-card, so a card may override the shared spine
+        defaults. The optional fields are emitted only when the card sets them;
+        a card without them produces the same lines as before #340.
+        """
+        lines = [
+            f"You are {self.address}, a {self.role}.",
+            f"Speak in this register: {_sentence(self.tone)}",
+            _sentence(self.stance),
+            _sentence(self.pacing),
+        ]
+        if self.humour:
+            lines.append(f"Humour: {_sentence(self.humour)}")
+        if self.signature:
+            lines.append(f"Signature move: {_sentence(self.signature)}")
+        if self.pet_peeve:
+            lines.append(f"Correct this first: {_sentence(self.pet_peeve)}")
+        if self.examples:
+            quoted = " ".join(f'"{line}"' for line in self.examples)
+            lines.append(f"Voice examples (do not copy them verbatim): {quoted}")
+        return lines
+
     def answer_suffix(self) -> str:
         """The tone instruction appended to a grounded answer prompt.
 
@@ -76,10 +112,9 @@ class Persona:
         boundary. Naming the school here invites the model to substitute it for a
         place in the excerpts, which is a grounding error.
         """
+        voice = " ".join(self.voice_lines())
         return (
-            f"You are {self.address}, a {self.role}. "
-            f"Speak in this register: {self.tone}. "
-            f"{self.stance}. {self.pacing}. "
+            f"{voice} "
             "Use every name, place and title exactly as it appears in the "
             "excerpts; never rename or relocate it. "
             "Keep the citation and abstention rules above exactly. "
@@ -188,6 +223,31 @@ def _persona_from_data(data: dict[str, object]) -> Persona:
             raise ValueError(f"persona card is missing {where}.{key}")
         return _variants(section[key], f"{where}.{key}")
 
+    def optional_text(
+        section: dict[str, object], key: str, where: str
+    ) -> str | None:
+        if key not in section:
+            return None
+        value = str(section[key]).strip()
+        if not value:
+            raise ValueError(f"persona card has an empty {where}.{key}")
+        return value
+
+    def reviewed_examples(
+        section: dict[str, object], key: str, where: str
+    ) -> tuple[str, ...]:
+        if key not in section:
+            return ()
+        value = section[key]
+        if not isinstance(value, list):
+            raise ValueError(f"persona card has an invalid {where}.{key}")
+        examples = _variants(value, f"{where}.{key}")
+        if not 2 <= len(examples) <= 3:
+            raise ValueError(
+                f"persona card must have two or three {where}.{key}"
+            )
+        return examples
+
     meta_values = {
         topic: variants(meta, topic, "meta") for topic in META_TOPICS
     }
@@ -235,6 +295,10 @@ def _persona_from_data(data: dict[str, object]) -> Persona:
         abstain=variants(abstain, "response", "abstain"),
         facts=fact_values,
         templates=template_values,
+        humour=optional_text(register, "humour", "register"),
+        signature=optional_text(register, "signature", "register"),
+        pet_peeve=optional_text(register, "pet_peeve", "register"),
+        examples=reviewed_examples(register, "examples", "register"),
     )
 
 

@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from typing import Any
 
+from app.agent.persona import Persona
 from app.pipeline.generate import render_evidence, retrieval_floor, sanitize_evidence
 from app.pipeline.retrieve.strategy import classify_retrieval_strategy
 from app.providers.contracts import Llm, Retriever
@@ -11,6 +12,13 @@ from app.schemas import Chunk
 from app.trace import current_tracer, prompt_fingerprint
 
 Emit = Callable[[dict[str, Any]], None]
+
+
+def system_with_persona(system: str, persona: Persona | None) -> str:
+    """Append the reviewed voice without replacing the task rules."""
+    if persona is None:
+        return system
+    return f"{system}\n\n{persona.answer_suffix()}"
 
 
 def evidence_prompt(

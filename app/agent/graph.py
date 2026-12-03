@@ -183,6 +183,8 @@ def build_graph(
             min_score=min_score,
             selector=lesson,
             default_subject=default_subject,
+            persona=persona,
+            personas=personas,
         ),
     )
     graph.add_node(
@@ -194,6 +196,9 @@ def build_graph(
             fallback_llm=chat_fallback,
             top_k=top_k,
             min_score=min_score,
+            default_subject=default_subject,
+            persona=persona,
+            personas=personas,
         ),
     )
     graph.add_edge("practice", "remember")

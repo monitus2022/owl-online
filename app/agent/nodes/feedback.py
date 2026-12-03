@@ -5,6 +5,7 @@ against stored mark schemes in the exam bank.
 """
 
 import logging
+from collections.abc import Mapping
 
 from langgraph.config import get_stream_writer
 
@@ -12,7 +13,9 @@ from app.agent.nodes.common import (
     evidence_prompt,
     retrieve_evidence,
     stream_with_fallback,
+    system_with_persona,
 )
+from app.agent.persona import Persona, active_persona
 from app.agent.state import AgentState
 from app.pipeline.generate import (
     ABSTAIN_MESSAGE,
@@ -47,6 +50,9 @@ async def feedback_node(
     top_k: int,
     min_score: float | None = None,
     fallback_llm: Llm | None = None,
+    default_subject: str | None = None,
+    persona: Persona | None = None,
+    personas: Mapping[str, Persona] | None = None,
 ) -> dict[str, object]:
     student = (state.get("student_answer") or "").strip()
     if not student:
@@ -59,6 +65,16 @@ async def feedback_node(
             "needs_input": True,
         }
     question = state.get("standalone_question") or state["question"]
+    subject = str(state.get("subject") or default_subject or "")
+    cards = personas
+    if cards is None and persona is not None:
+        cards = {default_subject or subject: persona}
+    active = active_persona(
+        subject,
+        enabled=state.get("persona_enabled", True),
+        personas=cards,
+        default_subject=subject,
+    )
     chunks = await retrieve_evidence(
         f"{question}\n\n{student}",
         retriever,
@@ -80,7 +96,7 @@ async def feedback_node(
         extra=f"Student answer:\n{student}",
         context=state.get("conversation_context", ""),
     )
-    system = SYSTEM
+    system = system_with_persona(SYSTEM, active)
     note = student_note(state.get("student_name"))
     if note:
         system = f"{system}\n\n{note}"
