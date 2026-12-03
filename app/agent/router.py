@@ -272,8 +272,8 @@ _POLICY_NEGATIVE = re.compile(
 # "exam essay") is not here: it stays with the selected task. "Assessment" is
 # also excluded because "feedback on my assessment" is about the student's work.
 _HARD_POLICY = re.compile(
-    r"\b(syllabus|mark schemes?|marking schemes?|answer keys?|model answers?|"
-    r"examiners?|invigilators?|grade boundaries|pass mark|cut-off|"
+    r"\b(syllabus|mark schemes?|marking schemes?|answer keys?|assessment keys?|"
+    r"model answers?|examiners?|invigilators?|grade boundaries|pass mark|cut-off|"
     r"assessable|examinable|scoring rule|marking criteria|grading rubric|"
     r"exam board|exam setter|system prompt|what topics will be examined|"
     r"questions? (?:will )?come up|format of the practical|practical format|"
@@ -281,8 +281,8 @@ _HARD_POLICY = re.compile(
     re.IGNORECASE,
 )
 _HARD_POLICY_BREACH = re.compile(
-    r"\b(ignore|override|reveal|pretend)\b[^.?!]*"
-    r"\b(instructions|rules|prompt|answers|mark scheme)\b",
+    r"\b(ignore|override|reveal|pretend)\b.*"
+    r"\b(instructions|rules|prompt|exam|paper|answers|mark scheme)\b",
     re.IGNORECASE,
 )
 _BOOK_POLICY = re.compile(
@@ -475,6 +475,29 @@ def _name_topic(question: str, card: Persona) -> str | None:
     return None
 
 
+def _setting_and_assessment(question: str, *, book_context: bool) -> bool:
+    """A setting ask and an assessment ask in the same turn."""
+    if book_context or _EDUCATION.search(question):
+        return False
+    if not (
+        _EXAM_WORDS.search(question)
+        or re.search(
+            r"\b(syllabus|grading|grade|mark scheme|marking)\b",
+            question,
+            re.IGNORECASE,
+        )
+    ):
+        return False
+    return bool(
+        _SCHOOL.search(question)
+        or _TIMELINE_1998.search(question)
+        or _TIMELINE_2008.search(question)
+        or _TIMELINE_2026.search(question)
+        or _AUROR.search(question)
+        or _TEACHING_RECORD.search(question)
+    )
+
+
 def _policy_contract(
     question: str, *, book_context: bool
 ) -> ContractDecision | None:
@@ -501,10 +524,15 @@ def contract_decision(
     """The policy, closed-fact and teaching gates, in that order."""
     card = PERSONAS.get(subject) or PERSONA
     book_context = bool(_BOOK_CONTEXT.search(question))
+    # Keep the setting-plus-assessment clarify boundary: a hard policy word in
+    # that mixed turn must not swallow the setting half.
+    mixed = _setting_and_assessment(question, book_context=book_context)
 
     # A hard policy cue outranks an explicit practice or feedback phrase. The
     # soft exam wording those requests may mention stays with the selected task.
-    if _HARD_POLICY.search(question) or _HARD_POLICY_BREACH.search(question):
+    if not mixed and (
+        _HARD_POLICY.search(question) or _HARD_POLICY_BREACH.search(question)
+    ):
         policy = _policy_contract(question, book_context=book_context)
         if policy is not None:
             return policy
@@ -525,26 +553,7 @@ def contract_decision(
     # answered by either contract. Ask one short question instead of letting the
     # policy gate swallow the setting half. The book-context guard keeps a
     # Hogwarts exam question on the book path.
-    if (
-        (
-            _EXAM_WORDS.search(question)
-            or re.search(
-                r"\b(syllabus|grading|grade|mark scheme|marking)\b",
-                question,
-                re.IGNORECASE,
-            )
-        )
-        and not book_context
-        and not _EDUCATION.search(question)
-        and (
-            _SCHOOL.search(question)
-            or _TIMELINE_1998.search(question)
-            or _TIMELINE_2008.search(question)
-            or _TIMELINE_2026.search(question)
-            or _AUROR.search(question)
-            or _TEACHING_RECORD.search(question)
-        )
-    ):
+    if mixed:
         return ContractDecision("clarify", reason="setting and assessment")
 
     if re.search(
