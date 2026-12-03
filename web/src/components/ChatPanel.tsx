@@ -65,8 +65,10 @@ function requestModeFor(mode: StudyMode, lesson: boolean): RequestMode {
 // answer under review is not handed over with the question.
 function practiceQuestion(text: string): string {
   const clean = stripCitationMarkers(text).trim();
-  const match = clean.match(/[^?\n]*\?/);
-  return (match?.[0] ?? clean).trim().slice(0, 1000);
+  const match = clean.match(/(?:^|\n)\s*([^?\n]*\?)/);
+  // Fail closed: a reply without a question mark may be marking points, so do
+  // not copy the whole reply into the Feedback question.
+  return (match?.[1] ?? "").trim().slice(0, 1000);
 }
 
 function readThread(key: string): string | null {
@@ -121,14 +123,20 @@ export function ChatPanel({
   const nextId = useRef(1);
 
   // "Mark my answer" and a needs_input reply both move the cursor to the
-  // answer box. The mode switch and the message update land in different
-  // renders, so focus them once the textarea exists.
+  // answer box. The mode switch, the message update and the busy flag land in
+  // different renders, so focus only once the textarea exists and is enabled.
   useEffect(() => {
-    if (mode === "feedback" && focusAnswer) {
-      answerRef.current?.focus();
+    if (mode !== "feedback") {
+      if (focusAnswer) setFocusAnswer(false);
+      return;
+    }
+    if (!focusAnswer) return;
+    const box = answerRef.current;
+    if (box && !box.disabled) {
+      box.focus();
       setFocusAnswer(false);
     }
-  }, [mode, focusAnswer]);
+  }, [mode, focusAnswer, busy]);
   const [threadId] = useState(() => {
     // One anonymous thread per venue in this tab. A reload keeps it in
     // sessionStorage; closing the tab starts a new thread.
@@ -252,7 +260,11 @@ export function ChatPanel({
               ? (data.evidence ?? undefined)
               : undefined,
           }));
-          if (data.needs_input) setFocusAnswer(true);
+          if (data.needs_input) {
+            // Keep the question so the student can answer without retyping.
+            setQuestion(text);
+            setFocusAnswer(true);
+          }
         } else if (streamEvent.name === "error" && !sawFinal) {
           sawError = true;
           const data = streamEvent.data as { detail?: unknown };
@@ -349,12 +361,18 @@ export function ChatPanel({
         : vacant
           ? chatCopy.placeholder.vacant
           : chatCopy.placeholder.ready;
+  const needsInput = [...messages]
+    .reverse()
+    .find((message) => message.role === "professor" && message.needsInput);
 
   return (
     <section
       className="chat"
       aria-label={vacant ? "Chat with the department" : "Chat with the professor"}
     >
+      <div className="visually-hidden" aria-live="polite">
+        {needsInput ? stripCitationMarkers(needsInput.text) : ""}
+      </div>
       <div
         className="tabs mode-tabs"
         role="tablist"
@@ -378,6 +396,7 @@ export function ChatPanel({
       </div>
       <div
         id="mode-panel"
+        className="chat-panel"
         role="tabpanel"
         aria-labelledby={`mode-tab-${mode}`}
       >
@@ -413,13 +432,7 @@ export function ChatPanel({
                 )}
                 <p
                   className={message.failed ? "chat-text chat-failed" : "chat-text"}
-                  role={
-                    message.failed
-                      ? "alert"
-                      : message.needsInput
-                        ? "status"
-                        : undefined
-                  }
+                  role={message.failed ? "alert" : undefined}
                 >
                   {displayText ||
                     (message.role === "professor"
@@ -524,25 +537,33 @@ export function ChatPanel({
           className={mode === "feedback" ? "chat-form chat-form-feedback" : "chat-form"}
           onSubmit={submit}
         >
+          <label className="visually-hidden" htmlFor="chat-question">
+            {mode === "feedback" ? "Practice question" : "Your question"}
+          </label>
           <input
+            id="chat-question"
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             placeholder={placeholder}
             maxLength={1000}
             autoComplete="off"
             disabled={busy || !ready}
-            aria-label={mode === "feedback" ? "Practice question" : "Your question"}
           />
           {mode === "feedback" && (
-            <textarea
-              ref={answerRef}
-              value={answer}
-              onChange={(event) => setAnswer(event.target.value)}
-              placeholder={chatCopy.placeholder.feedbackAnswer}
-              maxLength={6000}
-              disabled={busy || !ready}
-              aria-label="Your answer"
-            />
+            <>
+              <label className="visually-hidden" htmlFor="feedback-answer">
+                Your answer
+              </label>
+              <textarea
+                id="feedback-answer"
+                ref={answerRef}
+                value={answer}
+                onChange={(event) => setAnswer(event.target.value)}
+                placeholder={chatCopy.placeholder.feedbackAnswer}
+                maxLength={6000}
+                disabled={busy || !ready}
+              />
+            </>
           )}
           <button
             type="submit"

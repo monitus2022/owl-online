@@ -81,6 +81,8 @@ def test_practice_starter_routes_to_practice(subject):
     )
     explicit = _route(prompt, subject, persona=True, requested_mode="practice")
     assert explicit["mode"] == "practice"
+    off = _route(prompt, subject, persona=False, requested_mode="practice")
+    assert off["mode"] == "practice"
 
 
 @pytest.mark.parametrize("subject", SUBJECT_NAMES)

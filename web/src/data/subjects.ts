@@ -113,14 +113,14 @@ export function getSubject(slug: string | undefined): Subject | undefined {
   return SUBJECTS.find((subject) => subject.slug === slug);
 }
 
-// Curated starter prompts (#162). The strings are the tested interface:
-// a wording change updates tests/test_presets.py in the same change.
-// The off state never offers the identity or exam prompts; both are
-// persona-dependent and would fall through to the corpus or policy path.
 // The three explicit chat modes. Ask answers, Practice sets work, Feedback
 // marks it. The mode is the selected task; the router does not infer it.
 export type StudyMode = "ask" | "practice" | "feedback";
 
+// Curated starter prompts (#162). The strings are the tested interface:
+// a wording change updates tests/test_presets.py in the same change.
+// The off state never offers the identity or exam prompts; both are
+// persona-dependent and would fall through to the corpus or policy path.
 // Ask starters. The practice prompt lives in `practiceStartersFor` so an Ask
 // turn cannot quietly become practice now that the mode is explicit.
 export function startersFor(subject: Subject): string[] {

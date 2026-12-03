@@ -506,6 +506,21 @@ test("the three chat modes send explicit modes and keep one thread", async ({
     "aria-selected",
     "true",
   );
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Ask", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("tab", { name: "Feedback", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("tab", { name: "Ask", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   await page.getByRole("tab", { name: "Ask", exact: true }).click();
 
   // Ask uses the live lesson contract.
@@ -561,9 +576,25 @@ test("the three chat modes send explicit modes and keep one thread", async ({
   expect(needsInputBody).toMatchObject({ mode: "feedback" });
   expect(needsInputBody.student_answer).toBeUndefined();
   await expect(
-    page.getByText("I need the answer you want feedback on."),
+    page
+      .locator(".chat-text")
+      .filter({ hasText: "I need the answer you want feedback on." }),
   ).toBeVisible();
   await expect(page.getByLabel("Your answer")).toBeFocused();
+  // The question survives needs_input, so the student can answer without
+  // retyping it.
+  await expect(page.getByLabel("Practice question")).toHaveValue(
+    "What is a Boggart?",
+  );
+  const answerOnlyRequest = page.waitForRequest("**/v1/chat/stream");
+  await page.getByLabel("Your answer").fill("A Boggart is a shape-shifter.");
+  await page.getByRole("button", { name: "Get feedback" }).click();
+  const answerOnlyBody = (await answerOnlyRequest).postDataJSON();
+  expect(answerOnlyBody).toMatchObject({
+    mode: "feedback",
+    question: "What is a Boggart?",
+    student_answer: "A Boggart is a shape-shifter.",
+  });
 });
 
 test("Ask falls back to answer when the room has no live pack", async ({
@@ -571,6 +602,20 @@ test("Ask falls back to answer when the room has no live pack", async ({
 }) => {
   await page.goto("/venue/herbology");
   await expect(page.getByLabel("Your question")).toBeEnabled();
+  const request = page.waitForRequest("**/v1/chat/stream");
+  await page.getByLabel("Your question").fill("What is a Boggart?");
+  await page.getByRole("button", { name: "Ask" }).click();
+  expect((await request).postDataJSON()).toMatchObject({ mode: "answer" });
+});
+
+test("Ask sends answer inside the subjects grace window", async ({ page }) => {
+  await page.route("**/v1/subjects", () => {
+    // Never answer: the room opens on the static data after the 2 s grace.
+  });
+  await page.goto("/venue/defence-against-the-dark-arts");
+  await expect(page.getByLabel("Your question")).toBeEnabled({
+    timeout: 3500,
+  });
   const request = page.waitForRequest("**/v1/chat/stream");
   await page.getByLabel("Your question").fill("What is a Boggart?");
   await page.getByRole("button", { name: "Ask" }).click();

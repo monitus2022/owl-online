@@ -53,11 +53,11 @@ export function chatGreeting(
       ? "If a question falls outside them, I will answer from the reference books and tell you when I have done so."
       : "If a question falls outside the notes, I will say so rather than guess.";
     return subject.personaState === "live"
-      ? `Welcome to the ${subject.name} revision room. I teach from the department's own notes; ask about the set topics, or say the word if you want to be tested. ${outside}`
+      ? `Welcome to the ${subject.name} revision room. I teach from the department's own notes; ask about the set topics, or use Practice when you want a question. ${outside}`
       : `Welcome to the ${subject.name} revision room. I can answer from the department's notes. ${outside}`;
   }
   return subject.personaState === "live"
-    ? `Welcome to the ${subject.name} revision room. Ask ${subject.professor} about the reference books, or say the word if you want to be tested.`
+    ? `Welcome to the ${subject.name} revision room. Ask ${subject.professor} about the reference books, or use Practice when you want a question.`
     : "Welcome to the revision room. Ask the professor about the reference books. Every answer will show the passages it rests on, and nothing beyond them is guessed.";
 }
 

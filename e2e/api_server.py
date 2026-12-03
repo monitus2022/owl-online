@@ -85,12 +85,14 @@ class StubLlm:
     name = "e2e/stub"
 
     @staticmethod
-    @staticmethod
     def _practice() -> str:
-        # A practice reply is a real question plus its marking points. The
-        # Feedback prefill extracts the first question sentence, so the stub
-        # must not return the plain answer here.
-        return f"What is a Boggart? [mat:{MATERIAL_ID}] [{CHUNK_ID}]."
+        # A practice reply is a real question plus marking points. The Feedback
+        # prefill must extract the first question and leave the marking points
+        # behind.
+        return (
+            "What is a Boggart? Marking points: it takes the shape of what the "
+            f"watcher fears most. [mat:{MATERIAL_ID}] [{CHUNK_ID}]."
+        )
 
     @staticmethod
     def _answer(prompt: str) -> str:
