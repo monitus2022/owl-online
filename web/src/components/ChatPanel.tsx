@@ -1,7 +1,12 @@
-import { useRef, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
 import { askStream, ChatError } from "../api/chat";
-import type { ChatMode, EvidenceReport, LessonScope } from "../api/chat";
+import type {
+  ChatMode,
+  EvidenceReport,
+  LessonScope,
+  RequestMode,
+} from "../api/chat";
 import {
   abstainNote,
   chatCopy,
@@ -9,8 +14,8 @@ import {
   modeLabel,
   scopeNote,
 } from "../copy";
-import { startersFor } from "../data/subjects";
-import type { Subject } from "../data/subjects";
+import { practiceStartersFor, startersFor } from "../data/subjects";
+import type { StudyMode, Subject } from "../data/subjects";
 import { stripCitationMarkers } from "../data/sources";
 import { useStudentName } from "../data/student";
 import { EvidenceInspector } from "./EvidenceInspector";
@@ -34,11 +39,35 @@ interface Message {
   scope?: LessonScope;
   abstained?: boolean;
   failed?: boolean;
+  needsInput?: boolean;
   retry?: string;
+  // The explicit request that produced this turn, kept for a faithful retry.
+  sentMode?: RequestMode;
+  sentAnswer?: string;
   evidence?: EvidenceReport;
 }
 
 const THREAD_ID = /^[A-Za-z0-9_-]{8,64}$/;
+
+const MODE_TABS: { id: StudyMode; label: string }[] = [
+  { id: "ask", label: chatCopy.modes.ask },
+  { id: "practice", label: chatCopy.modes.practice },
+  { id: "feedback", label: chatCopy.modes.feedback },
+];
+
+function requestModeFor(mode: StudyMode, lesson: boolean): RequestMode {
+  if (mode === "ask") return lesson ? "lesson" : "answer";
+  return mode === "practice" ? "practice" : "feedback";
+}
+
+// A practice reply is free text with one or two questions and marking points.
+// Feedback starts from the first question, not the marking points, so the
+// answer under review is not handed over with the question.
+function practiceQuestion(text: string): string {
+  const clean = stripCitationMarkers(text).trim();
+  const match = clean.match(/[^?\n]*\?/);
+  return (match?.[0] ?? clean).trim().slice(0, 1000);
+}
 
 function readThread(key: string): string | null {
   try {
@@ -83,9 +112,23 @@ export function ChatPanel({
       text: "",
     },
   ]);
+  const [mode, setMode] = useState<StudyMode>("ask");
   const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [focusAnswer, setFocusAnswer] = useState(false);
   const [busy, setBusy] = useState(false);
+  const answerRef = useRef<HTMLTextAreaElement>(null);
   const nextId = useRef(1);
+
+  // "Mark my answer" and a needs_input reply both move the cursor to the
+  // answer box. The mode switch and the message update land in different
+  // renders, so focus them once the textarea exists.
+  useEffect(() => {
+    if (mode === "feedback" && focusAnswer) {
+      answerRef.current?.focus();
+      setFocusAnswer(false);
+    }
+  }, [mode, focusAnswer]);
   const [threadId] = useState(() => {
     // One anonymous thread per venue in this tab. A reload keeps it in
     // sessionStorage; closing the tab starts a new thread.
@@ -101,10 +144,19 @@ export function ChatPanel({
     );
   }
 
-  async function send(raw: string, retryId?: number) {
+  async function send(
+    raw: string,
+    retryId?: number,
+    retryMode?: RequestMode,
+    retryAnswer?: string,
+  ) {
     const text = raw.trim();
     if (text === "" || busy || !ready) return;
+    const requestMode = retryMode ?? requestModeFor(mode, lesson);
+    const studentAnswer =
+      requestMode === "feedback" ? (retryAnswer ?? answer.trim()) : undefined;
     setQuestion("");
+    if (requestMode === "feedback") setAnswer("");
     setBusy(true);
 
     let professorId: number;
@@ -119,6 +171,8 @@ export function ChatPanel({
         role: "professor",
         text: "",
         retry: text,
+        sentMode: requestMode,
+        sentAnswer: studentAnswer,
       }));
     } else {
       const studentId = nextId.current++;
@@ -126,7 +180,14 @@ export function ChatPanel({
       setMessages((current) => [
         ...current,
         { id: studentId, role: "student", text },
-        { id: professorId, role: "professor", text: "", retry: text },
+        {
+          id: professorId,
+          role: "professor",
+          text: "",
+          retry: text,
+          sentMode: requestMode,
+          sentAnswer: studentAnswer,
+        },
       ]);
     }
 
@@ -136,9 +197,10 @@ export function ChatPanel({
       for await (const streamEvent of askStream(
         text,
         subject.apiSubject,
-        lesson ? "lesson" : "auto",
+        requestMode,
         threadId,
         studentName,
+        studentAnswer,
       )) {
         if (streamEvent.name === "mode") {
           const data = streamEvent.data as { mode: ChatMode };
@@ -161,6 +223,7 @@ export function ChatPanel({
             typed_citations?: string[];
             scope?: LessonScope | null;
             abstained: boolean;
+            needs_input?: boolean;
             mode?: ChatMode;
             evidence?: EvidenceReport | null;
           };
@@ -168,26 +231,28 @@ export function ChatPanel({
             ...(data.citations ?? []),
             ...(data.lore_citations ?? []).map((id) => `lore:${id}`),
           ];
-          const answer = typeof data.answer === "string" ? data.answer : "";
-          const empty = answer.trim() === "";
+          const answerText = typeof data.answer === "string" ? data.answer : "";
+          const empty = answerText.trim() === "";
           updateProfessor(professorId, (draft) => ({
             ...draft,
             text: empty
               ? data.abstained
                 ? ""
                 : "The Academy returned an empty answer. Please ask again."
-              : answer,
+              : answerText,
             materials: data.material_citations ?? [],
             citations: chips,
             typedCitations: data.typed_citations ?? [],
             scope: data.scope ?? undefined,
             abstained: data.abstained,
+            needsInput: data.needs_input ?? false,
             mode: data.mode ?? draft.mode,
             failed: empty && !data.abstained,
             evidence: import.meta.env.DEV
               ? (data.evidence ?? undefined)
               : undefined,
           }));
+          if (data.needs_input) setFocusAnswer(true);
         } else if (streamEvent.name === "error" && !sawFinal) {
           sawError = true;
           const data = streamEvent.data as { detail?: unknown };
@@ -241,146 +306,258 @@ export function ChatPanel({
     await send(question);
   }
 
+  // WAI-ARIA tabs: arrow keys move activation around the three modes, Home/End
+  // jump to the ends. The transcript is shared, so the panel does not remount
+  // and the thread survives every switch.
+  function moveModeTab(event: KeyboardEvent<HTMLDivElement>) {
+    const index = MODE_TABS.findIndex((entry) => entry.id === mode);
+    let next: StudyMode | null = null;
+    if (event.key === "ArrowRight") {
+      next = MODE_TABS[(index + 1) % MODE_TABS.length].id;
+    } else if (event.key === "ArrowLeft") {
+      next = MODE_TABS[(index + MODE_TABS.length - 1) % MODE_TABS.length].id;
+    } else if (event.key === "Home") {
+      next = MODE_TABS[0].id;
+    } else if (event.key === "End") {
+      next = MODE_TABS[MODE_TABS.length - 1].id;
+    }
+    if (next === null) return;
+    event.preventDefault();
+    setMode(next);
+    document.getElementById(`mode-tab-${next}`)?.focus();
+  }
+
+  function markMyAnswer(message: Message) {
+    setQuestion(practiceQuestion(message.text));
+    setAnswer("");
+    setMode("feedback");
+    setFocusAnswer(true);
+  }
+
+  const starters =
+    mode === "ask"
+      ? startersFor(subject)
+      : mode === "practice"
+        ? practiceStartersFor(subject)
+        : [];
+  const placeholder = !ready
+    ? chatCopy.placeholder.preparing
+    : mode === "practice"
+      ? chatCopy.placeholder.practice
+      : mode === "feedback"
+        ? chatCopy.placeholder.feedbackQuestion
+        : vacant
+          ? chatCopy.placeholder.vacant
+          : chatCopy.placeholder.ready;
+
   return (
     <section
       className="chat"
       aria-label={vacant ? "Chat with the department" : "Chat with the professor"}
     >
-      <ol className="chat-log">
-        {messages.map((message, index) => {
-          const thinking =
-            busy && index === messages.length - 1 && message.role === "professor";
-          // The first turn is the room greeting: derive it at render time so
-          // the API's persona/lesson flags, which arrive after mount, are
-          // reflected without rewriting transcript state.
-          const bodyText =
-            message.id === 0
-              ? chatGreeting(subject, lesson, lessonFallback, vacant)
-              : message.text;
-          const modeIsLesson =
-            message.mode === "lesson" ||
-            (message.mode === "abstain" && message.scope === "abstained");
-          const scope = message.scope ? scopeNote(message.scope) : null;
-          // The model still emits its inline citation brackets; the verified
-          // ids live in the payload and the Sources row, so the prose drops
-          // the machine markers. Student text is never rewritten.
-          const displayText =
-            message.role === "professor"
-              ? stripCitationMarkers(bodyText)
-              : bodyText;
-          const body = (
-            <>
-              {message.role === "professor" && message.mode && (
-                <span className="mode-badge">{modeLabel(message.mode, subject.personaState)}</span>
-              )}
-              {modeIsLesson && scope && (
-                <p className="scope-note">{scope}</p>
-              )}
-              <p
-                className={message.failed ? "chat-text chat-failed" : "chat-text"}
-                role={message.failed ? "alert" : undefined}
-              >
-                {displayText ||
-                  (message.role === "professor"
-                    ? message.abstained
-                      ? ""
-                      : "…"
-                    : "")}
-              </p>
-              {message.failed &&
-                message.retry &&
-                index === messages.length - 1 && (
-                  <button
-                    type="button"
-                    className="btn-quiet chat-retry"
-                    onClick={() => void send(message.retry ?? "", message.id)}
-                    disabled={busy || !ready}
-                    aria-label={`${chatCopy.retry}: ${
-                      message.retry.length > 60
-                        ? `${message.retry.slice(0, 60)}…`
-                        : message.retry
-                    }`}
-                  >
-                    {chatCopy.retry}
-                  </button>
+      <div
+        className="tabs mode-tabs"
+        role="tablist"
+        aria-label={chatCopy.modeTablist}
+        onKeyDown={moveModeTab}
+      >
+        {MODE_TABS.map((entry) => (
+          <button
+            key={entry.id}
+            id={`mode-tab-${entry.id}`}
+            role="tab"
+            aria-selected={mode === entry.id}
+            aria-controls="mode-panel"
+            tabIndex={mode === entry.id ? 0 : -1}
+            className={mode === entry.id ? "tab tab-on" : "tab"}
+            onClick={() => setMode(entry.id)}
+          >
+            {entry.label}
+          </button>
+        ))}
+      </div>
+      <div
+        id="mode-panel"
+        role="tabpanel"
+        aria-labelledby={`mode-tab-${mode}`}
+      >
+        <ol className="chat-log">
+          {messages.map((message, index) => {
+            const thinking =
+              busy && index === messages.length - 1 && message.role === "professor";
+            // The first turn is the room greeting: derive it at render time so
+            // the API's persona/lesson flags, which arrive after mount, are
+            // reflected without rewriting transcript state.
+            const bodyText =
+              message.id === 0
+                ? chatGreeting(subject, lesson, lessonFallback, vacant)
+                : message.text;
+            const modeIsLesson =
+              message.mode === "lesson" ||
+              (message.mode === "abstain" && message.scope === "abstained");
+            const scope = message.scope ? scopeNote(message.scope) : null;
+            // The model still emits its inline citation brackets; the verified
+            // ids live in the payload and the Sources row, so the prose drops
+            // the machine markers. Student text is never rewritten.
+            const displayText =
+              message.role === "professor"
+                ? stripCitationMarkers(bodyText)
+                : bodyText;
+            const body = (
+              <>
+                {message.role === "professor" && message.mode && (
+                  <span className="mode-badge">{modeLabel(message.mode, subject.personaState)}</span>
                 )}
-              {message.role === "professor" && (
-                <SourcePanel
-                  subject={subject.apiSubject}
-                  materials={message.materials}
-                  citations={message.citations}
-                  typedCitations={message.typedCitations}
-                />
-              )}
-              {import.meta.env.DEV && message.evidence && (
-                <EvidenceInspector evidence={message.evidence} />
-              )}
-              {message.abstained && (
-                <p className="abstain-note">
-                  {abstainNote(
-                    subject.personaState,
-                    modeIsLesson,
-                    lessonFallback,
-                  )}
+                {modeIsLesson && scope && (
+                  <p className="scope-note">{scope}</p>
+                )}
+                <p
+                  className={message.failed ? "chat-text chat-failed" : "chat-text"}
+                  role={
+                    message.failed
+                      ? "alert"
+                      : message.needsInput
+                        ? "status"
+                        : undefined
+                  }
+                >
+                  {displayText ||
+                    (message.role === "professor"
+                      ? message.abstained
+                        ? ""
+                        : "…"
+                      : "")}
                 </p>
-              )}
-            </>
-          );
-          return (
-            <li key={message.id} className={`chat-turn chat-${message.role}`}>
-              {message.role === "professor" ? (
-                <div className="professor-line">
-                  <Silhouette
-                    variant={subject.professorVariant}
-                    thinking={thinking}
+                {message.failed &&
+                  message.retry &&
+                  index === messages.length - 1 && (
+                    <button
+                      type="button"
+                      className="btn-quiet chat-retry"
+                      onClick={() =>
+                        void send(
+                          message.retry ?? "",
+                          message.id,
+                          message.sentMode,
+                          message.sentAnswer,
+                        )
+                      }
+                      disabled={busy || !ready}
+                      aria-label={`${chatCopy.retry}: ${
+                        message.retry.length > 60
+                          ? `${message.retry.slice(0, 60)}…`
+                          : message.retry
+                      }`}
+                    >
+                      {chatCopy.retry}
+                    </button>
+                  )}
+                {message.role === "professor" &&
+                  message.mode === "practice" &&
+                  index === messages.length - 1 &&
+                  !message.failed &&
+                  !message.abstained && (
+                    <button
+                      type="button"
+                      className="btn-quiet chat-mark"
+                      onClick={() => markMyAnswer(message)}
+                      disabled={busy || !ready}
+                    >
+                      {chatCopy.markAnswer}
+                    </button>
+                  )}
+                {message.role === "professor" && (
+                  <SourcePanel
+                    subject={subject.apiSubject}
+                    materials={message.materials}
+                    citations={message.citations}
+                    typedCitations={message.typedCitations}
                   />
-                  <div className="turn-body">{body}</div>
-                </div>
-              ) : (
-                body
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      {messages.length === 1 && !vacant && (
-        <div className="starter-chips" role="group" aria-label="Example questions">
-          {startersFor(subject).map((prompt) => (
-            <button
-              key={prompt}
-              type="button"
-              className="starter-chip"
-              disabled={busy || !ready}
-              onClick={() => void send(prompt)}
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
-      )}
-      <form className="chat-form" onSubmit={submit}>
-        <input
-          value={question}
-          onChange={(event) => setQuestion(event.target.value)}
-          placeholder={
-            !ready
-              ? chatCopy.placeholder.preparing
-              : vacant
-                ? chatCopy.placeholder.vacant
-                : chatCopy.placeholder.ready
-          }
-          maxLength={1000}
-          autoComplete="off"
-          disabled={busy || !ready}
-          aria-label="Your question"
-        />
-        <button
-          type="submit"
-          disabled={busy || !ready || question.trim() === ""}
+                )}
+                {import.meta.env.DEV && message.evidence && (
+                  <EvidenceInspector evidence={message.evidence} />
+                )}
+                {message.abstained && (
+                  <p className="abstain-note">
+                    {abstainNote(
+                      subject.personaState,
+                      modeIsLesson,
+                      lessonFallback,
+                    )}
+                  </p>
+                )}
+              </>
+            );
+            return (
+              <li key={message.id} className={`chat-turn chat-${message.role}`}>
+                {message.role === "professor" ? (
+                  <div className="professor-line">
+                    <Silhouette
+                      variant={subject.professorVariant}
+                      thinking={thinking}
+                    />
+                    <div className="turn-body">{body}</div>
+                  </div>
+                ) : (
+                  body
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {messages.length === 1 && !vacant && starters.length > 0 && (
+          <div className="starter-chips" role="group" aria-label="Example questions">
+            {starters.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                className="starter-chip"
+                disabled={busy || !ready}
+                onClick={() => void send(prompt)}
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        )}
+        <form
+          className={mode === "feedback" ? "chat-form chat-form-feedback" : "chat-form"}
+          onSubmit={submit}
         >
-          {busy ? chatCopy.thinking : chatCopy.ask}
-        </button>
-      </form>
+          <input
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+            placeholder={placeholder}
+            maxLength={1000}
+            autoComplete="off"
+            disabled={busy || !ready}
+            aria-label={mode === "feedback" ? "Practice question" : "Your question"}
+          />
+          {mode === "feedback" && (
+            <textarea
+              ref={answerRef}
+              value={answer}
+              onChange={(event) => setAnswer(event.target.value)}
+              placeholder={chatCopy.placeholder.feedbackAnswer}
+              maxLength={6000}
+              disabled={busy || !ready}
+              aria-label="Your answer"
+            />
+          )}
+          <button
+            type="submit"
+            disabled={busy || !ready || question.trim() === ""}
+          >
+            {busy
+              ? chatCopy.thinking
+              : mode === "ask"
+                ? chatCopy.ask
+                : mode === "practice"
+                  ? chatCopy.practise
+                  : chatCopy.feedback}
+          </button>
+        </form>
+      </div>
     </section>
   );
 }

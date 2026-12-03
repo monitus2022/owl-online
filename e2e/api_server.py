@@ -85,6 +85,14 @@ class StubLlm:
     name = "e2e/stub"
 
     @staticmethod
+    @staticmethod
+    def _practice() -> str:
+        # A practice reply is a real question plus its marking points. The
+        # Feedback prefill extracts the first question sentence, so the stub
+        # must not return the plain answer here.
+        return f"What is a Boggart? [mat:{MATERIAL_ID}] [{CHUNK_ID}]."
+
+    @staticmethod
     def _answer(prompt: str) -> str:
         # The memory spec asks "Who is Professor Lupin?" then "who trained
         # him?". The second prompt only names Lupin when the resolver replaced
@@ -100,10 +108,17 @@ class StubLlm:
         return ANSWER
 
     async def generate(self, system: str, prompt: str, *, context=None) -> str:
+        if "practice questions" in system.lower():
+            return self._practice()
         return self._answer(prompt)
 
     async def stream(self, system: str, prompt: str, *, context=None):
-        for piece in self._answer(prompt).split(" "):
+        text = (
+            self._practice()
+            if "practice questions" in system.lower()
+            else self._answer(prompt)
+        )
+        for piece in text.split(" "):
             yield piece + " "
 
 

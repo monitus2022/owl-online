@@ -117,8 +117,14 @@ export function getSubject(slug: string | undefined): Subject | undefined {
 // a wording change updates tests/test_presets.py in the same change.
 // The off state never offers the identity or exam prompts; both are
 // persona-dependent and would fall through to the corpus or policy path.
+// The three explicit chat modes. Ask answers, Practice sets work, Feedback
+// marks it. The mode is the selected task; the router does not infer it.
+export type StudyMode = "ask" | "practice" | "feedback";
+
+// Ask starters. The practice prompt lives in `practiceStartersFor` so an Ask
+// turn cannot quietly become practice now that the mode is explicit.
 export function startersFor(subject: Subject): string[] {
-  const base = [`What is ${subject.name}?`, "Give me a practice question."];
+  const base = [`What is ${subject.name}?`];
   if (subject.personaState !== "live") {
     return base;
   }
@@ -127,4 +133,8 @@ export function startersFor(subject: Subject): string[] {
     prompts.push("What will be on the exam?");
   }
   return prompts;
+}
+
+export function practiceStartersFor(subject: Subject): string[] {
+  return [`Give me a practice question on ${subject.name}.`];
 }

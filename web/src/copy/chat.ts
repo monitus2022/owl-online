@@ -96,12 +96,24 @@ export function abstainNote(
 }
 
 export const chatCopy = {
+  modes: {
+    ask: "Ask",
+    practice: "Practice",
+    feedback: "Feedback",
+  },
+  modeTablist: "Study mode",
   placeholder: {
     preparing: "Preparing the room…",
     vacant: "Ask about the reference books…",
     ready: "Ask the professor…",
+    practice: "Ask for a practice question…",
+    feedbackQuestion: "The question you answered…",
+    feedbackAnswer: "Write your answer…",
   },
   ask: "Ask",
+  practise: "Practise",
+  feedback: "Get feedback",
+  markAnswer: "Mark my answer",
   thinking: "Thinking…",
   retry: sharedCopy.retry,
 } as const;

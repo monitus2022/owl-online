@@ -9,12 +9,12 @@ Cloudflare Pages. The API stays separate; the API host serves only the API and
 
 | Path | What it is |
 |---|---|
-| `src/data/subjects.ts` | The five departments: URL slug, API subject key, professor, accent, crest, status, and the curated starter prompts. The static status is the product open/soon decision; the pack version and lesson/persona flags come from `GET /v1/subjects`. |
+| `src/data/subjects.ts` | The five departments: URL slug, API subject key, professor, accent, crest, status, and the curated starter prompts (`startersFor` for Ask, `practiceStartersFor` for Practice). The static status is the product open/soon decision; the pack version and lesson/persona flags come from `GET /v1/subjects`. |
 | `src/data/student.ts` | The student's display name: `owl.student.name` in `localStorage`, validation matching the API field, and the `useSyncExternalStore` hook that the welcome, chat and footer share. |
 | `src/data/sources.ts` | Citation presentation: strips inline citation brackets from the answer prose, builds the readable `Sources` row (material breadcrumb, `Book N, Chapter M`, lore, persona note, policy), and groups the exact ids for the `Exact references` disclosure. |
 | `src/copy/` | Student-facing strings and their variant logic: chat greeting and scope/abstain notes, sources, papers, venue, gate, exam and chat errors. The panels and the chat client import it as a barrel; it holds no backend, persona or bank text. |
 | `src/api/subjects.ts` | Live client for `GET /v1/subjects`; the venue merges the response into the static presentation metadata. |
-| `src/api/chat.ts` | Live client for `POST /v1/chat/stream` (SSE: mode/token/reset/final/error); sends `mode=lesson` for a venue whose subject is in `lesson_subjects` when the API reports it, and sends the venue's anonymous `thread_id` and the student's name. Citation rendering lives in `src/components/SourcePanel.tsx` and `src/data/sources.ts`. |
+| `src/api/chat.ts` | Live client for `POST /v1/chat/stream` (SSE: mode/token/reset/final/error). Every request carries an explicit `mode`: `lesson` or `answer` for Ask, `practice`, or `feedback` with `student_answer`. It also sends the venue's anonymous `thread_id` and the student's name. The web app never sends `auto`. Citation rendering lives in `src/components/SourcePanel.tsx` and `src/data/sources.ts`. |
 | `src/api/materials.ts` | Live client for `GET /v1/materials/{subject}/{material_id}`; returns the reviewed pack note and book locators behind a lesson source, never the corpus text. |
 | `src/api/exams.ts` | Live client for the served exam bank: paper descriptors, attempt creation, grading and discarding an ungraded attempt; the API can return the same persisted attempt by id. The browser never sees the MCQ key before the grade response. |
 | `src/api/results.ts` | `ResultsStore` interface; `HttpResultsStore` reads the session-scoped `GET /v1/attempts` history and clears the session's attempts. The server is the source of truth; records are provisional until #35. |
@@ -34,9 +34,20 @@ at `http://localhost:8000`, run the API alongside:
     OWL_PROVIDER=openrouter OWL_LESSON_MODE=true OWL_PERSONA=true \
       uv run uvicorn app.main:app --reload
 
-The chat offers curated starter chips on the first turn. The list is
-`startersFor` in `src/data/subjects.ts`; the off state omits the identity and
+The chat offers curated starter chips on the first turn: `startersFor` in
+`src/data/subjects.ts` for Ask and `practiceStartersFor` for Practice. Feedback
+starts from the question and answer form. The off state omits the identity and
 exam prompts, and `tests/test_presets.py` pins the strings and their routes.
+
+Ask, Practice and Feedback are explicit modes, not hints. The mode switch is a
+tablist inside the chat panel; the transcript and the `thread_id` stay mounted
+across switches. Ask sends `lesson` when `GET /v1/subjects` reports the venue's
+pack live and `answer` otherwise. Practice sends `practice`. Feedback sends
+`feedback` with the practice question and the student's answer; a practice reply
+offers Mark my answer, which switches to Feedback with the first question from
+that reply prefilled. A feedback request without an answer returns
+`needs_input`; the panel shows the reviewed line and focuses the answer box.
+Exam stays its own room panel.
 
 Each venue keeps one anonymous conversation per browser tab. `ChatPanel` creates
 a `thread_id` on first use, stores it under `owl-thread-<subject>` in
@@ -68,11 +79,11 @@ book locators plus exact chunk ids; a book chip stays a locator and never
 opens novel text. The API payload, verification and typed-citation contract are
 unchanged (#290, #294, #301).
 
-The venue fetches `GET /v1/subjects`; with `OWL_LESSON_MODE=true` each open room
-whose subject is in `lesson_subjects` sends `mode=lesson`, and with
+The venue fetches `GET /v1/subjects`; with `OWL_LESSON_MODE=true` Ask sends
+`mode=lesson` for each open room whose subject is in `lesson_subjects`, and with
 `OWL_PERSONA=true` each subject in `persona_subjects` uses its own professor
 copy. A room outside those lists keeps neutral copy.
-Without the flags the venue falls back to corpus answers and neutral copy. The
+Without the flags Ask sends `answer` and the venue uses neutral copy. The
 exam room uses the served bank at `/v1/exams`; it needs the imported
 `data/exams/exams.db` (`uv run python scripts/import_exam_bank.py --subject <subject>`
 for each of `dada`, `charms`, `potions`, `transfiguration` and `herbology`) and records results in the signed browser session until
@@ -110,8 +121,9 @@ auth (#35). Each venue requests its own subject, so the Charms room serves
   minute and the request times out after five seconds; a first visit enables
   the chat on the static subject data after a two-second grace, and a late
   response upgrades the lesson and persona flags. A question sent inside that
-  grace window is routed as `auto`, not `lesson`; it is still grounded, and the
-  next turn uses the upgraded flags. A stalled chat stream is bounded on the
+  grace window is sent as `answer`, not `lesson`; it is still grounded, and the
+  next turn uses the upgraded flags. The web app never sends `auto`. A stalled
+  chat stream is bounded on the
   client: keep-alive pings do not reset the idle clock, and a timeout, a stream
   error, an empty non-abstained final or a clean close without a `final` fails
   visibly instead of leaving an endless placeholder. Transient failures offer
