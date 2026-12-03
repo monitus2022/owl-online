@@ -736,12 +736,6 @@ def classify(
     subject: str = "dada",
     teaching_terms: set[str] | None = None,
 ) -> Mode:
-    auto = _auto_mode(
-        question,
-        student_answer=student_answer,
-        persona=persona,
-        subject=subject,
-    )
     decision = contract_decision(
         question,
         subject=subject,
@@ -750,6 +744,21 @@ def classify(
     )
     if decision.contract == "policy":
         return "policy"
+    # Practice and feedback are explicit contracts: only policy overrides them.
+    # Meta, lore and clarify do not steal the task the student selected.
+    if requested_mode in ("practice", "feedback"):
+        return requested_mode
+    # Auto infers the task. An explicit mode never asks it to.
+    auto = (
+        _auto_mode(
+            question,
+            student_answer=student_answer,
+            persona=persona,
+            subject=subject,
+        )
+        if requested_mode == "auto"
+        else None
+    )
     if decision.contract == "persona":
         if persona and decision.fact_ids == ("persona:professor.education",):
             return "fact"
@@ -759,12 +768,13 @@ def classify(
         return "fact"
     if decision.contract == "clarify":
         return "clarify"
-    if requested_mode in ("answer", "practice", "feedback"):
-        return requested_mode
-    if auto in ("practice", "feedback", "personal"):
-        return auto
-    if persona and auto == "meta":
-        return "meta"
+    if requested_mode == "answer":
+        return "answer"
+    if auto is not None:
+        if auto in ("practice", "feedback", "personal"):
+            return auto
+        if persona and auto == "meta":
+            return "meta"
     if decision.contract == "abstain":
         return "abstain"
     if requested_mode == "lesson":

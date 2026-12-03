@@ -3,10 +3,10 @@
 This is the plan of record for the persona, lore and lesson routing boundary
 (#216). It replaces the assumption that a router miss is a lesson question.
 
-The current lesson venue sends `mode=lesson`, and `classify()` promotes any
-`answer` fallthrough to `lesson`. That is the bug: unclassified traffic enters
-the lesson path and abstains when the fact lives in the persona card or the lore
-pack. A router miss is unclassified, not a teaching question.
+The lesson venue sends `mode=lesson`. Before #338, `classify()` still ran
+`_auto_mode` for an explicit mode, so a lesson request could be promoted to
+practice, feedback or personal. The selected task is now a contract; a router
+miss is unclassified, not a teaching question.
 
 ## Three contracts
 
@@ -30,6 +30,27 @@ span: the student wants explanation, elaboration or application, and the claims
 are checkable against lesson spans. If a reviewer could write the answer as one
 card or lore sentence, retrieve it.
 
+## Explicit mode contract
+
+The request `mode` is the selected task, not a hint. `classify` does not call
+`_auto_mode` for an explicit mode. `auto` remains for API compatibility and
+infers the task from the turn, so it keeps the 207-item and 55-item regression
+gates unchanged.
+
+| Requested mode | Policy | Closed fact / lore | Teaching selector | Practice | Feedback |
+|---|---|---|---|---|---|
+| `auto` | override | override | if cues | inferred | inferred |
+| `answer` | override | override | no | no | no |
+| `lesson` | override | override | yes | no | no |
+| `practice` | override | no | no | yes | no |
+| `feedback` | override | no | no | no | yes, requires `student_answer` |
+
+Policy is the only hard override for `practice` and `feedback`: a meta, lore or
+clarify cue, or practice/feedback wording, does not steal the selected task.
+`answer` and `lesson` still let the policy and closed-fact/lore gates through,
+and `lesson` still runs the teaching selector. An explicit lesson that the
+selector cannot ground abstains; it does not fall back to another task.
+
 ## Gates, in order, before any model and before the lesson retriever
 
 1. Policy gate, fail closed. High-precision cues for exam, grade, mark scheme,
@@ -51,7 +72,9 @@ card or lore sentence, retrieve it.
    answer. Otherwise clarify or abstain. Abstain is a successful policy outcome.
    Citing a book chunk for a setting fact is not.
 
-The lesson path is opt-in. Residual traffic is not RAG.
+The lesson path is opt-in: the student selects `lesson`, or `auto` finds a
+teaching cue. Residual traffic is not RAG, and an explicit lesson that cannot be
+grounded abstains rather than changing task.
 
 ## Citation authority
 

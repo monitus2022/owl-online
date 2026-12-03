@@ -189,9 +189,23 @@ rejected with `400` only when the classified intent is `lesson` and
 (no published pack, or its startup embedding failed); a
 `mode=lesson` request that the gates route to `policy`, `fact`, `clarify` or
 `abstain` is served.
-It is a preference for the answer path, not an absolute route: practice,
-feedback, meta and personal keep their normal handling, so a venue that defaults
-to lesson still greets and tests correctly.
+
+`mode` is the selected task, not a hint. `auto` stays for API compatibility and
+infers the task.
+
+| Mode | Policy | Closed fact / lore | Teaching selector | Practice | Feedback |
+|---|---|---|---|---|---|
+| `auto` | override | override | if cues | inferred | inferred |
+| `answer` | override | override | no | no | no |
+| `lesson` | override | override | yes | no | no |
+| `practice` | override | no | no | yes | no |
+| `feedback` | override | no | no | no | yes, requires `student_answer` |
+
+Policy is the only hard override for `practice` and `feedback`: a meta, lore or
+clarify cue, or practice/feedback wording, does not change the selected task.
+`answer` and `lesson` still let the policy and closed-fact/lore gates through,
+and `lesson` still runs the teaching selector. An explicit lesson that cannot be
+grounded abstains rather than changing task.
 
 When the request subject has a published pack and lesson mode has a selector for
 it, a practice request is written from up to three reviewed materials, and the
@@ -736,7 +750,9 @@ the subject and pack version.
 
 - Split by purpose, not by subject. A subject is request data; the exam bank and
   grading are separate resources.
-- Keep chat intents internal. `mode` is a request hint, not a route.
+- Keep chat intents internal. An explicit `mode` is the selected task; `auto` is
+  the compatibility path that infers it. Only the policy gate overrides
+  `practice` and `feedback`.
 - Split by transport: JSON one-shot and SSE stream.
 - Give exams and grading their own limits and auth. They are not chat.
 - Version before per-subject chat and exam attempts ship. Keep `/ask` as an
