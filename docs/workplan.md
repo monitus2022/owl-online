@@ -666,6 +666,44 @@ Exit criteria:
 - #253 owns the referral contract and the structured payload; #195 L4 consumes
   it and does not redefine it.
 
+## Phase C.2: Explicit study modes
+
+Status: delivered in #337, #338, #339 and #353; #349 keeps the docs current.
+The web app sends an explicit mode on every chat request, and `auto` remains
+the API compatibility path.
+
+The single free-text agent used to infer the task. The room now has Ask,
+Practice and Feedback tabs. Ask sends `lesson` when the venue's pack is live and
+`answer` otherwise; Practice sends `practice`; Feedback sends `feedback` with the
+student's answer. The router treats the mode as a contract: policy is the only
+hard override for practice and feedback, while answer and lesson keep the
+closed-fact, lore and clarify gates. An explicit lesson reaches the lesson node,
+where the semantic selector and citation check are the teaching gate. The
+lexical `teaching_terms` veto is gone (#339).
+
+The frozen explicit-mode fixture and gate live in
+`eval/routing/fixtures/explicit.jsonl` and `scripts/measure_explicit_modes.py`;
+the fixture hash is pinned in `eval/routing/test_explicit.py`. The 207-item and
+55-item routing fixtures are byte-identical and still gate the `auto` path.
+
+| Ticket | Scope |
+|---|---|
+| #333 | Epic: explicit study modes and the single-agent split |
+| #337 | Delivered: Ask / Practice / Feedback tabs and explicit payload |
+| #338 | Delivered: explicit mode contract and policy-only override |
+| #339 | Delivered: lexical teaching veto removed; semantic selector is the gate |
+| #353 | Delivered: explicit-mode fixture, hash and gate |
+| #349 | Documentation: explicit modes and router reduction |
+
+Exit criteria:
+
+- every web chat request carries an explicit mode and the web app never sends
+  `auto`;
+- practice and feedback return the requested mode unless the policy gate hits;
+- an explicit lesson paraphrase with no lexical overlap reaches the lesson node;
+- the explicit-mode fixture is hash-frozen and gated in CI;
+- the 207-item and 55-item routing gates still pass.
+
 ## Phase D: V4 identity and long-term memory
 
 Status: optional, last phase. Start only if the exam bank and chat continuity are
@@ -700,15 +738,27 @@ flowchart LR
   B1 --> B2[Phase B2: exam bank]
   B2 --> C[Phase C: chat continuity]
   C --> C1[Phase C.1: RAG hardening]
-  C --> D[Phase D: auth and long-term memory]
+  C --> C2[Phase C.2: explicit study modes]
+  C2 --> D[Phase D: auth and long-term memory]
   B2 --> D
 ```
 
 Phase C does not require Phase D. Phase D depends on both B2 and C because it
 persists exam attempts and chat history. Phase C.1 is a quality gate inside
-Phase C; it does not block Phase D.
+Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 
 ## Ticket map
+
+### Now - explicit study modes
+
+| Ticket | Scope | Milestone |
+|---|---|---|
+| #333 | Epic: explicit study modes and the single-agent split | V3 - Product |
+| #337 | Delivered: Ask / Practice / Feedback tabs and explicit payload | V3 - Product |
+| #338 | Delivered: explicit mode contract and policy-only override | V3 - Product |
+| #339 | Delivered: lexical teaching veto removed; semantic selector is the gate | V3.1 - RAG hardening |
+| #353 | Delivered: explicit-mode fixture, hash and gate | V3 - Product |
+| #349 | Documentation: explicit modes and router reduction | V3 - Product |
 
 ### Now - stability
 
