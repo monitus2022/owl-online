@@ -195,7 +195,7 @@ infers the task.
 
 | Mode | Policy | Closed fact / lore | Teaching selector | Practice | Feedback |
 |---|---|---|---|---|---|
-| `auto` | override | override | if cues | inferred | inferred |
+| `auto` | override | override | no, except a lesson-thread follow-up | inferred | inferred |
 | `answer` | override | override | no | no | no |
 | `lesson` | override | override | yes | no | no |
 | `practice` | override | no | no | yes | no |
@@ -204,8 +204,8 @@ infers the task.
 Policy is the only hard override for `practice` and `feedback`: a meta, lore or
 clarify cue, or practice/feedback wording, does not change the selected task.
 `answer` and `lesson` still let the policy and closed-fact/lore gates through,
-and `lesson` still runs the teaching selector. An explicit lesson that cannot be
-grounded abstains rather than changing task.
+and `lesson` still runs the teaching selector. An explicit lesson that the
+teaching gate cannot ground abstains rather than changing task.
 
 When the request subject has a published pack and lesson mode has a selector for
 it, a practice request is written from up to three reviewed materials, and the

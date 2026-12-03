@@ -678,12 +678,13 @@ off.
 | `personal` | persona on; a personal message | reviewed acknowledgement and redirect, no model call | no | no |
 | `fact` | a closed lore fact matched by the contract gate | reviewed setting text from the lore pack, `[lore:<id>]` citations, no model call | no | no |
 | `clarify` | an ambiguous scope/assessment ask | one scripted disambiguation line, no model call | no | no |
-| `lesson` | explicit `mode=lesson`, or `auto` with a teaching cue; contract gates miss; `OWL_LESSON_MODE` on | hierarchy-first, persona-led teaching prose from selected pack materials, `[mat:<id>]` citations plus resolved book refs; labelled corpus fallback when the pack is thin (`scope`) | no | no |
+| `lesson` | explicit `mode=lesson`; contract gates miss; `OWL_LESSON_MODE` on | hierarchy-first, persona-led teaching prose from selected pack materials, `[mat:<id>]` citations plus resolved book refs; labelled corpus fallback when the pack is thin (`scope`) | no | no |
 
-The `practice`, `feedback` and `lesson` triggers describe the `auto` path. An
-explicit `mode` follows the precedence table in `docs/routing-contracts.md`:
-`answer` and `lesson` keep the closed-fact/lore gates, `lesson` keeps the
-teaching gate, and only policy overrides `practice` and `feedback`.
+The `practice` and `feedback` triggers describe the `auto` path; `lesson` is
+explicit, except a follow-up in a lesson thread. An explicit `mode` follows the
+precedence table in `docs/routing-contracts.md`: `answer` and `lesson` keep the
+closed-fact/lore gates, `lesson` keeps the teaching gate, and only policy
+overrides `practice` and `feedback`.
 
 Lesson mode is the teaching intent grounded in a subject pack first; the corpus
 is a labelled fallback when the pack is thin. The selector is derived at startup by

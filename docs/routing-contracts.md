@@ -34,12 +34,12 @@ card or lore sentence, retrieve it.
 
 The request `mode` is the selected task, not a hint. `classify` does not call
 `_auto_mode` for an explicit mode. `auto` remains for API compatibility and
-infers the task from the turn, so it keeps the 207-item and 55-item regression
-gates unchanged.
+infers the task from the turn. The 207-item and 55-item fixture JSONL and hash
+tests stay unchanged.
 
 | Requested mode | Policy | Closed fact / lore | Teaching selector | Practice | Feedback |
 |---|---|---|---|---|---|
-| `auto` | override | override | if cues | inferred | inferred |
+| `auto` | override | override | no, except a lesson-thread follow-up | inferred | inferred |
 | `answer` | override | override | no | no | no |
 | `lesson` | override | override | yes | no | no |
 | `practice` | override | no | no | yes | no |
@@ -49,7 +49,9 @@ Policy is the only hard override for `practice` and `feedback`: a meta, lore or
 clarify cue, or practice/feedback wording, does not steal the selected task.
 `answer` and `lesson` still let the policy and closed-fact/lore gates through,
 and `lesson` still runs the teaching selector. An explicit lesson that the
-selector cannot ground abstains; it does not fall back to another task.
+teaching gate cannot ground abstains; it does not fall back to another task.
+Until #339, that gate is the lexical teaching-term check; the lesson selector
+follows it.
 
 ## Gates, in order, before any model and before the lesson retriever
 
@@ -72,9 +74,10 @@ selector cannot ground abstains; it does not fall back to another task.
    answer. Otherwise clarify or abstain. Abstain is a successful policy outcome.
    Citing a book chunk for a setting fact is not.
 
-The lesson path is opt-in: the student selects `lesson`, or `auto` finds a
-teaching cue. Residual traffic is not RAG, and an explicit lesson that cannot be
-grounded abstains rather than changing task.
+The lesson path is opt-in: the student selects `lesson`, or an `auto` turn in a
+lesson thread keeps the follow-up hint. Residual traffic is not RAG, and an
+explicit lesson that the teaching gate cannot ground abstains rather than
+changing task.
 
 ## Citation authority
 

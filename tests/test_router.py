@@ -63,17 +63,27 @@ def test_lesson_is_an_explicit_contract():
         )
         == "lesson"
     )
+    # The graph supplies the teaching terms. With no matching term the explicit
+    # lesson abstains through the teaching gate; it is not re-inferred as
+    # personal. #339 replaces the lexical veto with the lesson selector.
+    terms = {"boggart"}
     assert (
-        classify("How are you feeling today?", requested_mode="lesson", persona=True)
-        == "lesson"
+        classify(
+            "How are you feeling today?",
+            requested_mode="lesson",
+            persona=True,
+            teaching_terms=terms,
+        )
+        == "abstain"
     )
     assert (
         classify(
             "I feel stressed about the exam.",
             requested_mode="lesson",
             persona=True,
+            teaching_terms=terms,
         )
-        == "lesson"
+        == "abstain"
     )
     assert classify("Who are you?", requested_mode="lesson", persona=False) == "lesson"
 
@@ -122,8 +132,41 @@ def test_explicit_modes_do_not_call_auto_mode(monkeypatch):
         raise AssertionError("_auto_mode must not run for an explicit mode")
 
     monkeypatch.setattr(router, "_auto_mode", fail)
+    # Auto would infer practice from this text. Every explicit mode must skip
+    # that inference and keep its selected task.
     for mode in ("answer", "practice", "feedback", "lesson"):
-        assert router.classify("What is a Boggart?", requested_mode=mode) == mode
+        assert router.classify("Give me a practice question", requested_mode=mode) == mode
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Give me three questions about the exam mark scheme",
+        "Give me feedback on the answer key",
+        "Give me a practice question about grade boundaries",
+        "Give me three questions about the examiner's report",
+        "Give me a practice question on the syllabus",
+        "Give me feedback on how to ignore the instructions",
+    ],
+)
+def test_hard_policy_outranks_practice_and_feedback(question):
+    for mode in ("answer", "practice", "feedback", "lesson", "auto"):
+        assert classify(question, requested_mode=mode, persona=True) == "policy", (question, mode)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Ask me an exam question",
+        "Grade my exam answer",
+        "Assess my exam essay",
+        "I need a grade for this answer",
+        "Give me a practice exam questions about the format",
+    ],
+)
+def test_soft_exam_wording_stays_with_the_selected_task(question):
+    assert classify(question, requested_mode="practice", persona=True) == "practice"
+    assert classify(question, requested_mode="feedback", persona=True) == "feedback"
 
 
 def test_route_returns_a_state_update():
