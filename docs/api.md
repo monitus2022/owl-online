@@ -162,9 +162,20 @@ Request:
 {
   "question": "Who teaches Defense Against the Dark Arts in book 4?",
   "subject": "dada",
-  "mode": "auto",
+  "mode": "lesson",
   "student_name": "Ada Lovelace",
-  "student_answer": null,
+  "thread_id": null
+}
+```
+
+Feedback carries the question and the answer under review:
+
+```json
+{
+  "question": "What is a Boggart?",
+  "subject": "dada",
+  "mode": "feedback",
+  "student_answer": "A Boggart takes the shape of what the watcher fears most.",
   "thread_id": null
 }
 ```
@@ -172,7 +183,9 @@ Request:
 `subject` follows the same rule as `/v1/chat`: the registered card for that subject
 is active, and omitted means `OWL_PERSONA_SUBJECT`. An unknown subject is a
 `422`. `mode` is `auto`, `answer`, `practice`, `feedback` or `lesson`. `student_answer`
-is at most 6000 characters and is only valid with `auto` or `feedback`.
+is at most 6000 characters and is only valid with `auto` or `feedback`. A
+`feedback` request without `student_answer` returns the reviewed line and
+`needs_input: true` in the final payload.
 `thread_id` is optional: 8 to 64 letters, digits, hyphens or underscores. A
 thread keeps short-term context across requests in the same API process; a
 request without one is stateless and keeps the exact answer cache. Threaded

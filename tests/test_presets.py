@@ -1,9 +1,9 @@
 """Starter-prompt routing contract (#163).
 
-The canonical strings live in `web/src/data/subjects.ts` (`startersFor`).
-This file mirrors them string-for-string; a wording change updates both in the
-same PR. The test runs the real deterministic router, with no model or
-retrieval.
+The canonical strings live in `web/src/data/subjects.ts` (`startersFor` and
+`practiceStartersFor`). This file mirrors them string-for-string; a wording
+change updates both in the same PR. The test runs the real deterministic
+router, with no model or retrieval.
 """
 
 from __future__ import annotations
@@ -25,19 +25,31 @@ STARTERS_ON = {
     subject: [
         "Who are you?",
         f"What is {name}?",
-        "Give me a practice question.",
         *(["What will be on the exam?"] if subject == "dada" else []),
     ]
     for subject, name in SUBJECT_NAMES.items()
 }
 STARTERS_OFF = {
-    subject: [f"What is {name}?", "Give me a practice question."]
+    subject: [f"What is {name}?"]
+    for subject, name in SUBJECT_NAMES.items()
+}
+PRACTICE_STARTERS = {
+    subject: [f"Give me a practice question on {name}."]
     for subject, name in SUBJECT_NAMES.items()
 }
 
 
-def _route(question: str, subject: str, *, persona: bool) -> dict[str, object]:
-    return route({"question": question, "subject": subject}, persona=persona)
+def _route(
+    question: str,
+    subject: str,
+    *,
+    persona: bool,
+    requested_mode: str = "auto",
+) -> dict[str, object]:
+    state: dict[str, str] = {"question": question, "subject": subject}
+    if requested_mode != "auto":
+        state["requested_mode"] = requested_mode
+    return route(state, persona=persona)
 
 
 @pytest.mark.parametrize("subject", SUBJECT_NAMES)
@@ -49,8 +61,6 @@ def test_persona_on_starters_route(subject):
             expected_mode, expected_topic = "meta", "identity"
         elif prompt == f"What is {name}?":
             expected_mode, expected_topic = "meta", "subject"
-        elif prompt == "Give me a practice question.":
-            expected_mode, expected_topic = "practice", None
         else:
             expected_mode, expected_topic = "policy", "exam"
         assert update["mode"] == expected_mode, (
@@ -62,18 +72,29 @@ def test_persona_on_starters_route(subject):
 
 
 @pytest.mark.parametrize("subject", SUBJECT_NAMES)
+def test_practice_starter_routes_to_practice(subject):
+    prompt = PRACTICE_STARTERS[subject][0]
+    inferred = _route(prompt, subject, persona=True)
+    assert inferred["mode"] == "practice", (
+        f"{prompt!r} in {subject} routed {inferred['mode']}; update "
+        "web/src/data/subjects.ts and tests/test_presets.py together"
+    )
+    explicit = _route(prompt, subject, persona=True, requested_mode="practice")
+    assert explicit["mode"] == "practice"
+    off = _route(prompt, subject, persona=False, requested_mode="practice")
+    assert off["mode"] == "practice"
+
+
+@pytest.mark.parametrize("subject", SUBJECT_NAMES)
 def test_persona_off_starters_route(subject):
     name = SUBJECT_NAMES[subject]
     for prompt in STARTERS_OFF[subject]:
         update = _route(prompt, subject, persona=False)
-        if prompt == f"What is {name}?":
-            expected_mode = "answer"
-        else:
-            expected_mode = "practice"
-        assert update["mode"] == expected_mode, (
+        assert update["mode"] == "answer", (
             f"{prompt!r} in {subject} routed {update['mode']}; update "
             "web/src/data/subjects.ts and tests/test_presets.py together"
         )
+        assert prompt == f"What is {name}?"
 
 
 @pytest.mark.parametrize("subject", SUBJECT_NAMES)

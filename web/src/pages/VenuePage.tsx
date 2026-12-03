@@ -207,7 +207,7 @@ export function VenuePage() {
         aria-labelledby="tab-chat"
         hidden={tab !== "chat"}
       >
-        {/* A question sent inside the grace window is routed as auto; it is
+        {/* A question sent inside the grace window is sent as answer; it is
             still grounded, and the room upgrades to lesson mode when the
             payload lands. Waiting longer would restore the frozen room. */}
         <ChatPanel

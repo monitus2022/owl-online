@@ -49,3 +49,13 @@ test("axe: the chat after a lesson answer has no critical violations", async ({
   const critical = results.violations.filter((v) => v.impact === "critical");
   expect(critical, JSON.stringify(critical, null, 2)).toEqual([]);
 });
+
+test("axe: the feedback mode has no critical violations", async ({ page }) => {
+  await page.goto("/venue/defence-against-the-dark-arts");
+  await page.getByRole("tab", { name: "Feedback" }).click();
+  await expect(page.getByLabel("Your answer")).toBeVisible();
+  await page.getByLabel("Practice question").fill("What is a Boggart?");
+  const results = await new AxeBuilder({ page }).analyze();
+  const critical = results.violations.filter((v) => v.impact === "critical");
+  expect(critical, JSON.stringify(critical, null, 2)).toEqual([]);
+});

@@ -27,6 +27,12 @@ LLM. It is a contract stub, not a model test.
 
 - gate -> cloister -> DADA venue;
 - a lesson question returns teaching prose and material/book citations;
+- Ask, Practice and Feedback send explicit modes, keep one thread across tab
+  switches, and support keyboard navigation;
+- a practice reply offers Mark my answer, which prefills the feedback question;
+  feedback sends `student_answer`, and a missing answer returns `needs_input`
+  and focuses the answer box;
+- Ask falls back to `answer` when the room has no live pack;
 - the identity answer is scripted;
 - an off-topic question abstains in world;
 - the exam room renders the no-papers state for a venue without a bank;
@@ -36,9 +42,10 @@ LLM. It is a contract stub, not a model test.
 ## Accessibility
 
 `tests/a11y.spec.ts` runs axe on the gate, cloister, venue, the chat after a
-lesson answer and the exam room. The current audit has no critical, serious or
-moderate findings. The test fails on any critical violation; minor and
-best-practice findings, if any, are triaged in the pull request.
+lesson answer, the feedback mode and the exam room. The current audit has no
+critical, serious or moderate findings. The test fails on any critical
+violation; minor and best-practice findings, if any, are triaged in the pull
+request.
 
 ## Load check
 

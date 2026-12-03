@@ -485,3 +485,139 @@ test("a meta question about the exam is refused", async ({ page }) => {
   await page.getByRole("button", { name: "Ask" }).click();
   await expect(page.getByText(/examination/)).toBeVisible();
 });
+
+test("the three chat modes send explicit modes and keep one thread", async ({
+  page,
+}) => {
+  await page.goto("/venue/defence-against-the-dark-arts");
+  await expect(
+    page.getByText(/I teach from the department's own notes/),
+  ).toBeVisible();
+
+  // Keyboard navigation across the mode tabs: arrows wrap, Home/End jump.
+  await page.getByRole("tab", { name: "Ask", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Practice", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("End");
+  await expect(page.getByRole("tab", { name: "Feedback", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Ask", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("tab", { name: "Feedback", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("tab", { name: "Ask", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.getByRole("tab", { name: "Ask", exact: true }).click();
+
+  // Ask uses the live lesson contract.
+  const askRequest = page.waitForRequest("**/v1/chat/stream");
+  await page.getByLabel("Your question").fill("What is a Boggart?");
+  await page.getByRole("button", { name: "Ask" }).click();
+  expect((await askRequest).postDataJSON()).toMatchObject({ mode: "lesson" });
+  await expect(
+    page.locator(".chat-text").filter({ hasText: "A Boggart is a shape-shifter" }),
+  ).toHaveCount(1);
+
+  // Practice is explicit and the transcript survives the switch.
+  await page.getByRole("tab", { name: "Practice", exact: true }).click();
+  await expect(
+    page.locator(".chat-text").filter({ hasText: "A Boggart is a shape-shifter" }),
+  ).toHaveCount(1);
+  const practiceQuestion = "Give me a practice question on Boggarts.";
+  const practiceRequest = page.waitForRequest("**/v1/chat/stream");
+  await page.getByLabel("Your question").fill(practiceQuestion);
+  await page.getByRole("button", { name: "Practise" }).click();
+  const practiceBody = (await practiceRequest).postDataJSON();
+  expect(practiceBody).toMatchObject({ mode: "practice" });
+  expect(practiceBody.student_answer).toBeUndefined();
+  await expect(
+    page.getByRole("button", { name: "Mark my answer" }),
+  ).toBeVisible();
+
+  // Feedback carries the practice question and the answer in the same thread.
+  await page.getByRole("button", { name: "Mark my answer" }).click();
+  await expect(page.getByLabel("Practice question")).toHaveValue(
+    "What is a Boggart?",
+  );
+  await expect(page.getByLabel("Your answer")).toBeFocused();
+  const feedbackRequest = page.waitForRequest("**/v1/chat/stream");
+  await page.getByLabel("Your answer").fill("A Boggart is a shape-shifter.");
+  await page.getByRole("button", { name: "Get feedback" }).click();
+  const feedbackBody = (await feedbackRequest).postDataJSON();
+  expect(feedbackBody).toMatchObject({
+    mode: "feedback",
+    question: "What is a Boggart?",
+    student_answer: "A Boggart is a shape-shifter.",
+  });
+  expect(feedbackBody.thread_id).toBe(practiceBody.thread_id);
+  await expect(
+    page.locator(".chat-text").filter({ hasText: "A Boggart is a shape-shifter" }),
+  ).toHaveCount(2);
+
+  // A feedback request without an answer asks for one and focuses the box.
+  const needsInputRequest = page.waitForRequest("**/v1/chat/stream");
+  await page.getByLabel("Practice question").fill("What is a Boggart?");
+  await page.getByRole("button", { name: "Get feedback" }).click();
+  const needsInputBody = (await needsInputRequest).postDataJSON();
+  expect(needsInputBody).toMatchObject({ mode: "feedback" });
+  expect(needsInputBody.student_answer).toBeUndefined();
+  await expect(
+    page
+      .locator(".chat-text")
+      .filter({ hasText: "I need the answer you want feedback on." }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Your answer")).toBeFocused();
+  // The question survives needs_input, so the student can answer without
+  // retyping it.
+  await expect(page.getByLabel("Practice question")).toHaveValue(
+    "What is a Boggart?",
+  );
+  const answerOnlyRequest = page.waitForRequest("**/v1/chat/stream");
+  await page.getByLabel("Your answer").fill("A Boggart is a shape-shifter.");
+  await page.getByRole("button", { name: "Get feedback" }).click();
+  const answerOnlyBody = (await answerOnlyRequest).postDataJSON();
+  expect(answerOnlyBody).toMatchObject({
+    mode: "feedback",
+    question: "What is a Boggart?",
+    student_answer: "A Boggart is a shape-shifter.",
+  });
+});
+
+test("Ask falls back to answer when the room has no live pack", async ({
+  page,
+}) => {
+  await page.goto("/venue/herbology");
+  await expect(page.getByLabel("Your question")).toBeEnabled();
+  const request = page.waitForRequest("**/v1/chat/stream");
+  await page.getByLabel("Your question").fill("What is a Boggart?");
+  await page.getByRole("button", { name: "Ask" }).click();
+  expect((await request).postDataJSON()).toMatchObject({ mode: "answer" });
+});
+
+test("Ask sends answer inside the subjects grace window", async ({ page }) => {
+  await page.route("**/v1/subjects", () => {
+    // Never answer: the room opens on the static data after the 2 s grace.
+  });
+  await page.goto("/venue/defence-against-the-dark-arts");
+  await expect(page.getByLabel("Your question")).toBeEnabled({
+    timeout: 3500,
+  });
+  const request = page.waitForRequest("**/v1/chat/stream");
+  await page.getByLabel("Your question").fill("What is a Boggart?");
+  await page.getByRole("button", { name: "Ask" }).click();
+  expect((await request).postDataJSON()).toMatchObject({ mode: "answer" });
+});

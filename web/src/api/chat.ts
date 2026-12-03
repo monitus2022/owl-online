@@ -2,10 +2,16 @@ import { chatErrorCopy } from "../copy/errors";
 import { apiBase } from "./base";
 import { clearCachedSubjects } from "./subjects";
 
-// Client for POST /v1/chat/stream, the SSE contract in docs/api.md. The server
-// routes answer/practice/feedback itself, so the UI sends one question and
-// reads the `mode` event to learn which route it took. Status copy
-// addresses the professor as the addressee in every state.
+// Client for POST /v1/chat/stream, the SSE contract in docs/api.md. The web app
+// sends an explicit mode on every request: Ask uses lesson or answer, Practice
+// uses practice, and Feedback uses feedback with the student's answer. The
+// server still emits the `mode` event; the UI reads it to label the turn.
+// Status copy addresses the professor as the addressee in every state.
+
+// The request modes the web app may send. Server-only modes (meta, personal,
+// fact, policy, abstain, clarify) are never request values. `auto` stays for
+// API clients; the web app does not send it.
+export type RequestMode = "answer" | "lesson" | "practice" | "feedback";
 
 export type ChatMode =
   | "answer"
@@ -90,9 +96,10 @@ const STREAM_IDLE_TIMEOUT_MS = 30_000;
 export async function* askStream(
   question: string,
   subject: string,
-  mode: "auto" | "lesson" = "auto",
+  mode: RequestMode,
   threadId?: string,
   studentName?: string | null,
+  studentAnswer?: string,
 ): AsyncGenerator<StreamEvent> {
   const controller = new AbortController();
   const firstResponse = window.setTimeout(
@@ -110,6 +117,9 @@ export async function* askStream(
         mode,
         subject,
         thread_id: threadId,
+        // Feedback carries the answer under review. The API rejects it with
+        // any other mode, so the web app sends it only for feedback.
+        ...(studentAnswer ? { student_answer: studentAnswer } : {}),
         // Only present once the welcome has a name; anonymous API callers
         // send the same body as before.
         ...(studentName ? { student_name: studentName } : {}),
