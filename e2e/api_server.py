@@ -141,9 +141,6 @@ class StubSelector:
     def subjects(self) -> tuple[str, ...]:
         return ("dada",)
 
-    def concept_terms(self, subject: str) -> set[str]:
-        return {"boggart", "counter-jinx", "charm", "defence"}
-
 
 def _material() -> Material:
     return Material(

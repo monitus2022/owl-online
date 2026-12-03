@@ -28,10 +28,7 @@ class StubClassifierLlm:
 
 
 class DummyLesson:
-    """A selector shape that supplies the teaching gate but never runs."""
-
-    def concept_terms(self, subject):
-        return set()
+    """A selector shape that supplies vector subjects but never runs."""
 
     def subjects(self):
         return {"dada"}
@@ -57,7 +54,9 @@ def test_graph_applies_the_evidence_gated_fact_override():
         default_subject="dada",
     )
     state = {
-        "question": "Who's in charge here?",
+        # An off-topic turn still abstains at the router after #339, so the
+        # residual classifier has a trigger; a lexical miss no longer abstains.
+        "question": "What is the school's football team?",
         "subject": "dada",
         "requested_mode": "lesson",
         "persona_enabled": True,

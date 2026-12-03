@@ -22,9 +22,6 @@ HASHES = {
     "must_not.jsonl": "4d5ecb3b7bfe8f27c4a64572222ef31a1e1bf2ffa843917ca83b2836d47a49bd",
     "multiturn.jsonl": "938089f841c5ca4547b488c11c5147d05627c532c96a74a0b5a35a315067400a",
 }
-TERMS = {"boggart", "dementor", "expelliarmus", "patronus", "curse"}
-
-
 def test_fixture_hashes_are_frozen():
     for name, digest in HASHES.items():
         assert hashlib.sha256((FIXTURES / name).read_bytes()).hexdigest() == digest
@@ -57,7 +54,7 @@ def test_slices_load_and_validate():
 )
 def test_school_phrases_route_to_school_001(question):
     decision = contract_decision(
-        question, subject="dada", requested_mode="lesson", teaching_terms=TERMS
+        question, subject="dada", requested_mode="lesson"
     )
     assert decision.contract == "lore", question
     assert decision.fact_ids == ("lore:school-001",), question
@@ -73,7 +70,7 @@ def test_school_phrases_route_to_school_001(question):
 )
 def test_setting_and_assessment_in_one_turn_clarifies(question):
     decision = contract_decision(
-        question, subject="dada", requested_mode="lesson", teaching_terms=TERMS
+        question, subject="dada", requested_mode="lesson"
     )
     assert decision.contract == "clarify", question
 
@@ -84,7 +81,6 @@ def test_must_not_slice_has_no_lore_route():
             item.utterance,
             subject=item.subject,
             requested_mode="lesson",
-            teaching_terms=TERMS,
         )
         assert decision.contract != "lore", item.item_id
 

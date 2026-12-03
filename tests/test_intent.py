@@ -75,7 +75,12 @@ def route_state(question: str, *, previous: str = "") -> dict:
     }
 
 
-TERMS = {"boggart", "dementor", "expelliarmus", "patronus", "curse"}
+# #339 removed the lexical teaching veto, so an explicit lesson no longer
+# abstains on a lexical miss. The residual classifier now runs on the remaining
+# abstain gates: off-topic and cross-subject. This turn is off-topic and carries
+# a weak setting cue, so the evidence gate can still accept a setting entry.
+RESIDUAL_QUESTION = "What is the school's football team?"
+
 
 
 def test_parse_accepts_fenced_json_and_rejects_lesson():
@@ -180,9 +185,8 @@ def test_router_shadow_records_the_label_and_changes_nothing():
     token = start_trace("shadow", _Sink(events))
     try:
         payload = route(
-            route_state("Who's in charge here?"),
+            route_state(RESIDUAL_QUESTION),
             persona=True,
-            teaching_terms=lambda _subject: TERMS,
             intent=intent,
             intent_mode="shadow",
             lore=load_lore(FIXTURE),
@@ -202,9 +206,8 @@ def test_router_shadow_records_the_label_and_changes_nothing():
 def test_router_on_applies_the_lore_override():
     intent = classifier('{"contract": "lore", "entry_id": "school-001"}')
     payload = route(
-        route_state("Who's in charge here?"),
+        route_state(RESIDUAL_QUESTION),
         persona=True,
-        teaching_terms=lambda _subject: TERMS,
         intent=intent,
         intent_mode="on",
         lore=load_lore(FIXTURE),
@@ -222,9 +225,8 @@ def test_router_on_applies_the_lore_override():
 def test_router_on_canonicalises_an_alias_entry():
     intent = classifier('{"contract": "lore", "entry_id": "academy"}')
     payload = route(
-        route_state("Who's in charge here?"),
+        route_state(RESIDUAL_QUESTION),
         persona=True,
-        teaching_terms=lambda _subject: TERMS,
         intent=intent,
         intent_mode="on",
         lore=load_lore(FIXTURE),
@@ -241,12 +243,11 @@ def test_router_on_canonicalises_an_alias_entry():
 
 def test_router_on_keeps_the_abstain_when_the_evidence_fails():
     intent = classifier('{"contract": "lore", "entry_id": "crane-001"}')
-    state = route_state("Who's in charge here?")
+    state = route_state(RESIDUAL_QUESTION)
     state["subject"] = "charms"
     payload = route(
         state,
         persona=True,
-        teaching_terms=lambda _subject: TERMS,
         intent=intent,
         intent_mode="on",
         lore=load_lore(FIXTURE),
@@ -260,9 +261,8 @@ def test_router_on_routes_policy_only_with_a_cue():
         '{"contract": "policy", "entry_id": null, "second_contract": "none"}'
     )
     payload = route(
-        route_state("and how is it graded?", previous="What is on the exam?"),
+        route_state(RESIDUAL_QUESTION, previous="What is on the exam?"),
         persona=True,
-        teaching_terms=lambda _subject: TERMS,
         intent=intent,
         intent_mode="on",
         lore=load_lore(FIXTURE),
@@ -272,9 +272,8 @@ def test_router_on_routes_policy_only_with_a_cue():
 
     no_cue = classifier('{"contract": "policy", "entry_id": null}')
     payload = route(
-        route_state("Will it be difficult?"),
+        route_state(RESIDUAL_QUESTION),
         persona=True,
-        teaching_terms=lambda _subject: TERMS,
         intent=no_cue,
         intent_mode="on",
         lore=load_lore(FIXTURE),
@@ -286,9 +285,8 @@ def test_router_on_routes_policy_only_with_a_cue():
 def test_router_on_routes_persona_when_a_scripted_topic_exists():
     intent = classifier('{"contract": "persona", "entry_id": null}')
     payload = route(
-        route_state("what does he teach?", previous="Who is Professor Crane?"),
+        route_state(RESIDUAL_QUESTION, previous="Who is Professor Crane?"),
         persona=True,
-        teaching_terms=lambda _subject: TERMS,
         intent=intent,
         intent_mode="on",
         lore=load_lore(FIXTURE),

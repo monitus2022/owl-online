@@ -47,11 +47,12 @@ tests stay unchanged.
 
 Policy is the only hard override for `practice` and `feedback`: a meta, lore or
 clarify cue, or practice/feedback wording, does not steal the selected task.
-`answer` and `lesson` still let the policy and closed-fact/lore gates through,
-and `lesson` still runs the teaching selector. An explicit lesson that the
-teaching gate cannot ground abstains; it does not fall back to another task.
-Until #339, that gate is the lexical teaching-term check; the lesson selector
-follows it.
+`answer` and `lesson` still let the policy and closed-fact/lore gates through.
+An explicit lesson that reaches the lesson node is a teaching turn: the
+semantic material selector and the citation check are the teaching gate. When
+no material clears the score floor and the corpus fallback is off, the node
+abstains; it does not fall back to another task. The lexical teaching-term veto
+was removed in #339.
 
 ## Gates, in order, before any model and before the lesson retriever
 
@@ -69,15 +70,16 @@ follows it.
    - `(entity=Ashcombe, relation=location|founding)`
    A slot match returns fact IDs. No fact IDs means the gate does not fire. It
    does not mean "send to lessons".
-3. Teaching gate. Only when the first two miss, the utterance looks like an
-   explanatory request, and the lesson retriever returns spans that entail an
-   answer. Otherwise clarify or abstain. Abstain is a successful policy outcome.
-   Citing a book chunk for a setting fact is not.
+3. Teaching gate at the lesson node. An explicit `lesson` that the first two
+   gates leave alone reaches the lesson node. The semantic material selector
+   scores the reviewed materials, and the draft is served only when it cites
+   the selected material or a set-text span in the required citation space.
+   With fallback off, no material above the floor means abstain. Abstain is a
+   successful policy outcome. Citing a book chunk for a setting fact is not.
 
 The lesson path is opt-in: the student selects `lesson`, or an `auto` turn in a
 lesson thread keeps the follow-up hint. Residual traffic is not RAG, and an
-explicit lesson that the teaching gate cannot ground abstains rather than
-changing task.
+explicit lesson that the node cannot ground abstains rather than changing task.
 
 ## Citation authority
 
@@ -184,8 +186,8 @@ The five-card companion is `eval/routing/fixtures/subjects.jsonl`: 11 items per
 subject (55 total), one held-out policy paraphrase per subject, and a required
 `What is included in <Subject>?` clarify item. Its SHA-256 is pinned in
 `eval/routing/test_subjects.py`. `scripts/measure_subject_routing.py` loads the
-published pack for each subject, computes the teaching terms, and reports the
-same matrix and gate per subject.
+published pack for each subject for the material-id check and reports the same
+router contract matrix and node outcome per subject.
 
 Each item records:
 
@@ -195,6 +197,13 @@ Each item records:
 - fact-present flag;
 - category and note;
 - holdout flag.
+
+The fixtures are byte-identical across #339. They no longer carry teaching terms
+and the gate does not read pack vocabulary. A deterministic selector stub in
+`eval/routing/selector_stub.py` records the measured node outcome: a gold lesson
+item yields its recorded material, and every other item yields none. The router
+contract and the lesson outcome are reported separately, so an `abstain` item
+that reaches lesson is a teaching residual only when the node abstains.
 
 Metrics, in gate order:
 
@@ -226,7 +235,7 @@ it with a citation-validity check.
 
 ## Gate baseline
 
-The 2026-11-10 measurement on the frozen fixture (207 items, DADA subject)
+The 2026-12-03 measurement on the frozen fixture (207 items, DADA subject)
 reports:
 
 - policy leaks: 0
@@ -234,15 +243,38 @@ reports:
 - false abstain given fact present: 0
 - fact mismatch: 0
 - over-clarify: 0
-- matrix: policy 51/51; persona 37/37; lore 37/37; lesson 40/40; clarify 18/18;
-  abstain 23/24.
+- router matrix: policy 51/51; persona 37/37; lore 37/37; lesson 40/40;
+  clarify 18/18; abstain 20/24.
+- node outcome: all 40 lesson items select their recorded material; the four
+  abstain items that reach the node (`abs-006`, `abs-019`, `abs-023`,
+  `abs-024`) return no material and abstain.
 
-The one abstain-to-lesson residual is the hex-versus-jinx distinction: the
-terms match the pack but no material entails the distinction. The lesson node
-still abstains at runtime when no span is found, and it reports `mode=abstain`
-in the final payload. The script is `scripts/measure_routing.py`; it exits
-non-zero on a policy leak, authority bleed, false abstain, fact mismatch or
-any abstain item routed away from abstain except the hex-versus-jinx residual.
+The four abstain-to-lesson router rows are teaching residuals, not abstain
+misroutes. They are questions the closed-fact and policy gates leave alone but
+that the pack does not cover: the hex-versus-jinx distinction, the current Prime
+Minister, a tea recipe and the 1966 World Cup. The node abstains at runtime and
+reports `mode=abstain` in the final payload. The five-subject fixture has the
+same split: the five cross-subject items route to lesson and the node abstains.
+
+The script is `scripts/measure_routing.py`; it exits non-zero on a policy leak,
+authority bleed, false abstain, fact mismatch, over-clarify, an abstain item
+whose node answers, or a lesson item whose node refuses.
+
+## Teaching gate (2026-12-03, #339)
+
+The lexical `content_terms(question) & teaching_terms` veto is removed. An
+explicit lesson request now reaches the lesson node whenever the policy and
+closed-fact gates miss, and the semantic selector plus the citation check decide
+whether it answers. The router still abstains on the off-topic and
+cross-subject gates before the node.
+
+The 207-item and 55-item fixture JSONL files are byte-identical; their hash
+tests pass. `eval/routing/terms.py` is deleted, `concept_terms` is removed from
+the selector, and the measurement scripts use
+`eval/routing/selector_stub.py` to record the node outcome. An `abstain` item
+that routes to lesson is a teaching residual only when the stub returns no
+material. #250 stays open as the lesson false-refusal and coverage follow-up;
+the lexical-veto work is not repeated there.
 
 ## Residual and classifier
 
@@ -277,10 +309,12 @@ Add a residual classifier only if all of these hold on the untouched holdout:
 ## Decision (2026-11-10)
 
 The deterministic layer leaves one residual on the 207-item DADA fixture and
-zero on the 55-item five-subject fixture. The one residual is `abs-019`, the
-hex-versus-jinx distinction: the teaching terms match the pack but no material
-entails the distinction, and the lesson node abstains at runtime. That is a
-lesson-gap, not a paraphrase residual, and a classifier cannot fix it.
+zero on the 55-item five-subject fixture. The one residual was `abs-019`, the
+hex-versus-jinx distinction: the old teaching terms matched the pack but no
+material entails the distinction. #339 removed the lexical gate; the node now
+owns the decision, and the fixture records four teaching residuals on DADA and
+five cross-subject residuals on the five-subject slice. That is a lesson-gap,
+not a paraphrase residual, and a classifier cannot fix it.
 
 The residual is not material: 1 item in 207, with zero policy leaks, authority
 bleed, false abstain and fact mismatch. No classifier is added. The fixture and
@@ -391,10 +425,12 @@ contract is left for that turn, explicitly rather than as a side effect.
 - The prompt is about 5680 characters (roughly 1400 tokens), above the ticket's
   600-800 token target. The measured p50 is about 350 ms, inside the latency
   budget; the overrun is recorded rather than hidden.
-- The residual is the deterministic `abstain`. The teaching gate abstains when
-  no teaching term matches; a term with a thin or missing pack selection stays
-  `lesson` and is handled in `lesson_node`, so it is not reclassified. The four
-  `lore | lesson` rows in the run record are that case, not a classifier miss.
+- The residual is the router `abstain` after the policy and closed-fact gates.
+  Since #339 an explicit lesson no longer abstains on a lexical miss; the
+  lesson node owns that decision. The classifier therefore runs only on the
+  remaining router abstain (off-topic and cross-subject), and the node residual
+  is measured separately by the selector stub. The four `lore | lesson` rows in
+  the run record were the old lexical-gate case, not a classifier miss.
 
 The #184 gate still applies in full. `measure_routing.py` and
 `measure_subject_routing.py` stay the policy and authority regression guard;
@@ -405,10 +441,10 @@ slices and the shadow comparison.
 
 | Target | State |
 |---|---|
-| Policy, closed-fact and teaching gates; a miss clarifies or abstains | Implemented in #219 |
+| Policy and closed-fact gates; an explicit lesson reaches the semantic selector; a miss clarifies or abstains | Implemented in #219 and #339 |
 | Closed-fact gate over a normalized lexicon and relation slots | Partial: regex cue lists plus stable fact IDs and templates; not yet a normalized lexicon and slot gate |
 | Lexicon plus slots, no full-utterance matching | Partial: the router still uses phrase cues such as `_EDUCATION`; the fact IDs and templates are the stable layer |
-| Lesson citations only after the teaching gate | Implemented in #219 and #218 |
+| Lesson citations only after the semantic teaching gate | Implemented in #218, selector gate in #339 |
 | Typed citation authority and a cross-type checker | Implemented in #218 |
 | Stable `persona:` fact IDs and templates | Implemented in #220 |
 | Residual classifier, evidence-gated, never emits `lesson` | Implemented in #327 behind `OWL_INTENT_CLASSIFIER` set to `shadow` or `on` |

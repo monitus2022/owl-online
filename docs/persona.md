@@ -99,8 +99,9 @@ questions is planned in #184 and is not in the router today.
 
 The #216 target is the contract and authority model in
 `docs/routing-contracts.md`. Policy, closed facts and teaching are separate
-contracts. #219 landed the gates: a router miss is unclassified and abstains
-rather than entering the lesson path, and lesson is opt-in on a teaching term.
+contracts. #219 landed the gates: a router miss is unclassified rather than
+entering the lesson path. An explicit lesson reaches the lesson node, where the
+semantic material selector and citation check are the teaching gate (#339).
 
 ## Variant bank
 

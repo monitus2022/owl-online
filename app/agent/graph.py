@@ -66,12 +66,6 @@ def build_graph(
     if personas is None and persona is not None:
         personas = {default_subject: persona}
     persona_enabled = personas is not None
-    concept_terms = getattr(lesson, "concept_terms", None)
-    teaching_terms = (
-        (lambda subject: concept_terms(subject))
-        if callable(concept_terms)
-        else None
-    )
     graph = StateGraph(AgentState)
     graph.add_node(
         "resolve",
@@ -94,7 +88,6 @@ def build_graph(
         partial(
             route,
             persona=persona_enabled,
-            teaching_terms=teaching_terms,
             intent=intent_classifier,
             intent_mode=intent_mode,
             lore=lore,

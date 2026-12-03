@@ -28,14 +28,12 @@ def test_each_card_answers_its_own_routes():
             scenario.question,
             subject=scenario.subject,
             requested_mode="lesson",
-            teaching_terms=set(),
         )
         route = classify(
             scenario.question,
             requested_mode="lesson",
             persona=True,
             subject=scenario.subject,
-            teaching_terms=set(),
         )
         assert route == scenario.route, scenario.scenario_id
         expected_contract = "persona" if scenario.route == "meta" else "policy"

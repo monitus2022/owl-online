@@ -9,7 +9,6 @@ a separate offline pipeline with stored mark schemes and deterministic scoring.
 
 import re
 import time
-from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.agent.intent import Candidate, ResidualClassifier
@@ -17,7 +16,6 @@ from app.agent.persona import PERSONA, PERSONAS, Persona
 from app.agent.state import AgentState, Mode, RequestedMode
 from app.knowledge.lore import BOOK_CONTEXT as _BOOK_CONTEXT
 from app.knowledge.lore import LoreStore
-from app.knowledge.terms import content_terms
 from app.trace import current_tracer
 
 _FEEDBACK_ACTION = re.compile(
@@ -519,9 +517,13 @@ def contract_decision(
     *,
     subject: str = "dada",
     requested_mode: str = "auto",
-    teaching_terms: set[str] | None = None,
 ) -> ContractDecision:
-    """The policy, closed-fact and teaching gates, in that order."""
+    """The policy and closed-fact gates, in that order.
+
+    Explicit lesson mode is a task, not a lexical match: after the policy,
+    closed-fact and clarify gates miss, it reaches the lesson node. The node's
+    material selector and citation check are the teaching gate (#339).
+    """
     card = PERSONAS.get(subject) or PERSONA
     book_context = bool(_BOOK_CONTEXT.search(question))
     # Keep the setting-plus-assessment clarify boundary: a hard policy word in
@@ -734,10 +736,6 @@ def contract_decision(
         )
 
     if requested_mode == "lesson":
-        if teaching_terms is not None:
-            if content_terms(question) & teaching_terms:
-                return ContractDecision("lesson")
-            return ContractDecision("abstain", reason="no teaching term")
         return ContractDecision("lesson")
     return ContractDecision("answer")
 
@@ -779,13 +777,11 @@ def classify(
     student_answer: str | None = None,
     persona: bool = False,
     subject: str = "dada",
-    teaching_terms: set[str] | None = None,
 ) -> Mode:
     decision = contract_decision(
         question,
         subject=subject,
         requested_mode=requested_mode,
-        teaching_terms=teaching_terms,
     )
     if decision.contract == "policy":
         return "policy"
@@ -1001,7 +997,6 @@ def route(
     state: AgentState,
     *,
     persona: bool = False,
-    teaching_terms: Callable[[str], set[str]] | None = None,
     intent: ResidualClassifier | None = None,
     intent_mode: str = "off",
     lore: LoreStore | None = None,
@@ -1024,14 +1019,12 @@ def route(
         return payload
     subject = state.get("subject", "dada")
     requested = state.get("requested_mode", "auto")
-    terms = teaching_terms(subject) if teaching_terms is not None else None
     mode = classify(
         question,
         requested_mode=requested,
         student_answer=state.get("student_answer"),
         persona=persona and state.get("persona_enabled", True),
         subject=subject,
-        teaching_terms=terms,
     )
     # An elliptical follow-up in a lesson thread keeps the teaching contract,
     # but only after the policy, fact, clarify and abstain gates have run and
@@ -1044,7 +1037,6 @@ def route(
             question,
             subject=subject,
             requested_mode=requested,
-            teaching_terms=terms,
         )
         if mode in ("meta", "policy"):
             payload["meta_topic"] = (
