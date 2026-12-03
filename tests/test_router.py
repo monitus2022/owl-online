@@ -109,6 +109,34 @@ def test_practice_and_feedback_are_policy_only_overrides():
         )
 
 
+def test_explicit_mode_fixture_is_policy_only_for_practice_and_feedback():
+    from pathlib import Path
+
+    from eval.routing.fixtures import load_explicit_items, validate_explicit_fixture
+
+    items = load_explicit_items(
+        Path(__file__).resolve().parents[1]
+        / "eval"
+        / "routing"
+        / "fixtures"
+        / "explicit.jsonl"
+    )
+    validate_explicit_fixture(items)
+    for item in items:
+        actual = classify(
+            item.utterance,
+            requested_mode=item.requested_mode,
+            student_answer=item.student_answer,
+            persona=True,
+            subject=item.subject,
+        )
+        if item.requested_mode in {"practice", "feedback"}:
+            expected = "policy" if item.expected_mode == "policy" else item.requested_mode
+            assert actual == expected, item.item_id
+        else:
+            assert actual == item.expected_mode, item.item_id
+
+
 def test_answer_keeps_closed_fact_lore_and_clarify():
     assert classify("Who are you?", requested_mode="answer", persona=True) == "meta"
     assert classify("Where is Ashcombe?", requested_mode="answer") == "fact"
