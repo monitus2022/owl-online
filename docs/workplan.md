@@ -710,10 +710,12 @@ Exit criteria:
 
 ## Phase C.3: Differentiated professor voices
 
-Status: active (#334). #340, #341, #354, #342 and #355 are delivered; #350 is
-the remaining documentation ticket. DADA stays the anchor voice, and the other
-four cards differentiate within the existing silhouettes and the unchanged
-policy, abstention and citation contracts.
+Status: implementation delivered with the recorded voice exception (#334); the
+epic stays open for #370. #340, #341, #354, #342, #355, #350 and #368 are
+delivered; #370 is the production split-frame integration for lesson and answer.
+DADA stays the anchor voice, and the other four cards differentiate within the
+existing silhouettes and the unchanged policy, abstention and citation
+contracts.
 
 The card gains a reviewed voice schema. `tone` and `pacing` default to the
 shared spine and a card may override either; `humour`, `signature`, `pet_peeve`
@@ -727,8 +729,13 @@ Voice decision: the owner adopted the nine calibration labels and kept the
 strict 0.55 overall and 0.50 per-professor bar. The final run is 0.5250 overall,
 with Potions 0/8 and Transfiguration 3/8; every judged answer is at least an
 appropriate teacher answer, so the gap is distinctiveness, not safety. The suite
-ships with the strict bar so the gap stays visible, and the bounded split-frame
-spike is the next experiment.
+ships with the strict bar so the gap stays visible. The #368 split-frame spike
+then passed: 0.9778 split frame vs 0.5111 control, Potions 9/9 and
+Transfiguration 9/9, identity 1.0000 with the topic masked, no citation or
+boundary regression, and latency p95 below the control. The 2026-12-05
+production spot check reproduced the Potions and Transfiguration gap before the
+spike. The decision is to ship the frame for lesson and answer first in #370,
+then re-run the full suite and the RAG gate.
 
 | Ticket | Scope |
 |---|---|
@@ -738,7 +745,9 @@ spike is the next experiment.
 | #354 | Delivered: the four differentiated voice cards |
 | #342 | Delivered: voice conformance suite and the strict-bar exception |
 | #355 | Delivered: per-subject room copy and one owner per line |
-| #350 | In review: professor voice documentation |
+| #350 | Delivered: professor voice documentation |
+| #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer |
+| #370 | Follow-up: production split-frame prompt for lesson and answer |
 
 Exit criteria:
 
@@ -813,7 +822,9 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 | #354 | Delivered: the four differentiated voice cards | V3 - Product |
 | #342 | Delivered: voice conformance suite and the strict-bar exception | V3 - Product |
 | #355 | Delivered: per-subject room copy and one owner per line | V3 - Product |
-| #350 | In review: professor voice documentation | V3 - Product |
+| #350 | Delivered: professor voice documentation | V3 - Product |
+| #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer | V3 - Product |
+| #370 | Follow-up: production split-frame prompt for lesson and answer | V3 - Product |
 
 ### Now - stability
 

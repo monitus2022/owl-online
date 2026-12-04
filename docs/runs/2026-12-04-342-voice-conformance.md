@@ -84,8 +84,8 @@ failures).
 
 Owner decision: the labels are adopted and the strict bar stays. The owner also
 adopted the DADA voice fields and examples. The run fails overall, Potions and
-Transfiguration; the failure is recorded, and the split-frame spike is the next
-experiment. The suite keeps the strict bar so the gap stays visible.
+Transfiguration; the failure is recorded, and the #368 split-frame spike
+followed. The suite keeps the strict bar so the gap stays visible.
 
 ## RAG metrics
 
@@ -157,12 +157,26 @@ personal scenario exercises the personal reply.
 - The RAG gate passes and faithfulness rises from 4/30 to 7/30. Length rises:
   max words 338, nineteen at or over the limit. The voice block and examples add
   prompt weight; the length regression stays reported, not gated, and the
-  split-frame experiment can revisit the budget.
-- Potions and Transfiguration remain the gap. The next experiment is a bounded
-  split-frame spike: a neutral core with a persona opener and closer, compared
-  against the current integrated prompt and a reviewed frame bank, with a frame
-  fact-leak check and latency measurement. Do not change the response contract
-  until that wins.
+  #368 split-frame spike revisited the budget.
+- Potions and Transfiguration were the gap. #368 ran the bounded split-frame
+  spike: the control was the current integrated prompt, and the split-frame arm
+  was a neutral core with a reviewed persona opener and closer. The first pass
+  also ran a frame fact-leak check, a blind identification check, the
+  deterministic citation and source-hash checks, and latency measurement. The
+  split frame won on lesson and answer (`20261204T215621Z`: 0.9778 vs 0.5111,
+  Potions 9/9, Transfiguration 9/9), and #370 ships it for those routes without
+  changing the response contract.
+
+## Production spot check (2026-12-05)
+
+With the #355 room copy live, one lesson question was asked in each room on
+https://owl.monitus.org: "What is a Boggart?" (DADA), "What is Polyjuice
+Potion?" (Potions), "What is an Animagus?" (Transfiguration), "What is the
+Levitation Charm?" (Charms) and "What is a Mandrake?" (Herbology). DADA, Charms
+and Herbology answered in voice; Potions and Transfiguration returned a generic
+teacher lecture with no measure-first or form-first move. This is an
+observation, not an eval run, and it matches the Potions and Transfiguration
+result above. #370 owns the production follow-up.
 
 ## Reproduce
 

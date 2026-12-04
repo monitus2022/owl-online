@@ -238,8 +238,12 @@ calibration scores exact agreement with the bands (exact 1.0000, adjacent
 scored in-voice 2, generic 1 and wrong-voice 0, and a one-shot prompt-placement
 probe still scored 1; the probe changed the scope, so the cause is not proven.
 The owner adopted the labels and kept the strict bar; the gap is recorded and
-the split-frame spike was the follow-up experiment. The suite and its gate are in
-`eval/README.md`; the run record is
+#368 was the bounded split-frame spike. A 2026-12-05 production spot check on
+https://owl.monitus.org confirmed the same gap: DADA, Charms and Herbology
+answer in voice, while Potions and Transfiguration return a generic teacher
+lecture. The judge scores each answer against its own card rather than against
+the other cards, so #368 added a blind identification check before any voice fix
+is merged. The suite and its gate are in `eval/README.md`; the run record is
 `docs/runs/2026-12-04-342-voice-conformance.md`.
 
 ### Split-frame spike (#368)
