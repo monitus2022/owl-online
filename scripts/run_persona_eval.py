@@ -39,9 +39,11 @@ from eval.persona import (  # noqa: E402
     combine_reports,
     load_calibration,
     load_persona_scenarios,
+    load_voice_calibration,
     render_report,
     run_calibration,
     run_persona_eval,
+    run_voice_calibration,
 )
 from eval.results import timestamp_run_id  # noqa: E402
 
@@ -150,6 +152,13 @@ async def _voice_report(
     if missing:
         print(f"voice subjects missing from the selector: {', '.join(missing)}")
         return None
+    voice_calibration = None
+    if not args.no_calibration:
+        voice_calibration = await run_voice_calibration(
+            load_voice_calibration(args.voice_calibration),
+            judge,
+            personas=PERSONAS,
+        )
     reports = []
     for subject, group in sorted(groups.items()):
         stack = _stack(
@@ -180,6 +189,7 @@ async def _voice_report(
         judge_model=JUDGE_MODEL,
         judge_temperature=0.0,
         fixture_sha=_fixture_sha(args.voice_fixture),
+        voice_calibration=voice_calibration,
     )
 
 
@@ -267,6 +277,11 @@ def main() -> int:
         "--calibration",
         type=Path,
         default=REPO / "eval" / "persona" / "fixtures" / "calibration.jsonl",
+    )
+    parser.add_argument(
+        "--voice-calibration",
+        type=Path,
+        default=REPO / "eval" / "persona" / "fixtures" / "voice_calibration.jsonl",
     )
     parser.add_argument(
         "--voice",

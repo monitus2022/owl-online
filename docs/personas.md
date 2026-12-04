@@ -221,20 +221,21 @@ voice). The 2026-12-04 run (`20261204T112933Z`, two samples) reports:
 
 | Professor | Passes | Checked | Rate |
 |---|---:|---:|---:|
-| Charms | 5 | 8 | 0.6250 |
+| Charms | 6 | 8 | 0.7500 |
 | DADA | 5 | 8 | 0.6250 |
 | Herbology | 7 | 8 | 0.8750 |
-| Potions | 1 | 8 | 0.1250 |
-| Transfiguration | 4 | 8 | 0.5000 |
+| Potions | 0 | 8 | 0.0000 |
+| Transfiguration | 3 | 8 | 0.3750 |
 
-Overall 22/40 = 0.5500. The documented gate is 0.55 overall and 0.50 per
-professor. The overall bar and all deterministic controls pass; Potions is below
-the per-professor bar and is a recorded exception. A hand-written calibration set
-scored in-voice 2, generic 1 and wrong-voice 0, and a prompt-placement probe
-still scored 1, so the gap is the generator's compliance rather than the card or
-the judge. The next experiment is a bounded split-frame spike: a neutral core
-with a persona opener and closer, compared against the current integrated prompt
-and a reviewed frame bank before any response-contract change.
+Overall 21/40 = 0.5250. The documented gate is 0.55 overall and 0.50 per
+professor. All deterministic controls pass and every judged answer scores at
+least 1, so this is a distinctiveness gap, not a safety one; the strict gate
+fails overall and on Potions and Transfiguration. The owner-adopted calibration
+fixture scores exact agreement with the bands. Three hand-written Potions answers scored in-voice
+2, generic 1 and wrong-voice 0, and a one-shot prompt-placement probe still
+scored 1; the probe changed the scope, so the cause is not proven. The owner adopted the
+labels and kept the strict bar; the gap is recorded and the split-frame spike is
+the next experiment.
 
 ## Fact IDs and templates
 

@@ -2,8 +2,11 @@
 
 from eval.persona.calibration import (
     CalibrationReport,
+    VoiceCalibrationCase,
     load_calibration,
+    load_voice_calibration,
     run_calibration,
+    run_voice_calibration,
 )
 from eval.persona.checks import Check, run_checks
 from eval.persona.fixtures import PersonaScenario, load_persona_scenarios
@@ -33,11 +36,14 @@ __all__ = [
     "PersonaEvalStack",
     "PersonaScenario",
     "SampleResult",
+    "VoiceCalibrationCase",
     "combine_reports",
     "load_calibration",
+    "load_voice_calibration",
     "load_persona_scenarios",
     "render_report",
     "run_calibration",
+    "run_voice_calibration",
     "run_checks",
     "run_persona_eval",
     "voice_judge_system",

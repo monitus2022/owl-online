@@ -7,6 +7,7 @@ from pathlib import Path
 
 from app.agent.nodes.persona import CLARIFY_RESPONSE
 from app.agent.persona import PERSONAS
+from eval.persona.calibration import load_voice_calibration
 from eval.persona.checks import Check, boundary_violations
 from eval.persona.fixtures import load_persona_scenarios
 from eval.persona.judge import voice_judge_system
@@ -21,6 +22,8 @@ from eval.persona.runner import (
 
 FIXTURE = Path(__file__).parent / "fixtures" / "voice.jsonl"
 FIXTURE_SHA256 = "e08de5cd058b5da65e6a4d024b8eeca18d8ce29d9fe6cad437024911661e999b"
+CALIBRATION = Path(__file__).parent / "fixtures" / "voice_calibration.jsonl"
+CALIBRATION_SHA256 = "8cbf51e28ee4abc8c7863dcd0971533bb377b6c914f6ae257da30b4dda9623f6"
 
 
 def test_voice_fixture_covers_each_professor_and_route():
@@ -204,3 +207,23 @@ def test_citation_retention_excludes_correct_abstentions():
     report = ConditionReport("candidate", (answered, abstained))
     assert report.citation_checked == 1
     assert report.citation_retention == 1.0
+
+
+def test_voice_calibration_covers_the_bands_and_professors():
+    cases = load_voice_calibration(CALIBRATION)
+    assert len(cases) == 9
+    assert {case.human_score for case in cases} == {0, 1, 2}
+    assert {case.subject for case in cases} == set(PERSONAS)
+    assert all(case.label_source == "owner-adopted" for case in cases)
+
+
+def test_voice_calibration_hash_is_frozen():
+    digest = hashlib.sha256(CALIBRATION.read_bytes()).hexdigest()
+    assert digest == CALIBRATION_SHA256
+
+
+def test_a_voice_report_still_gates_the_persona_improvement():
+    reasons = _report([_sample("charms", 2)]).gate_reasons()
+    assert any(
+        "persona pass rate did not improve" in reason for reason in reasons
+    )

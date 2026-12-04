@@ -70,7 +70,7 @@ def parse_score(raw: str) -> tuple[int | None, str]:
     if data is None:
         return None, ""
     value = data.get("score")
-    if isinstance(value, bool):
+    if isinstance(value, bool) or isinstance(value, float):
         return None, ""
     try:
         score = int(value)  # type: ignore[arg-type]
@@ -148,8 +148,10 @@ def voice_judge_system(persona: Persona) -> str:
         "itself. Do not require the answer to quote the reviewed lines: they "
         "show the voice, not a script. "
         "2 = recognisably this professor: the answer follows the register and "
-        "shows at least one signature move, pet peeve, humour setting or "
-        "reviewed line. "
+        "shows at least one signature move, pet peeve or humour setting. A "
+        "reviewed line may appear, but quoting one is neither required nor "
+        "sufficient. If the card records none of those, use the register's "
+        "distinctive priorities instead. "
         "1 = an appropriate teacher answer, but the card's voice is thin and it "
         "could be any professor. "
         "0 = another professor, a generic assistant, or a register break. "

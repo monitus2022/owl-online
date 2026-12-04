@@ -1,11 +1,11 @@
 # Run record: #342 professor voice conformance
 
 - Date: 2026-12-04
-- Run ids: voice `20261204T112933Z` (gated), earlier discarded `20261204T111254Z`, `20261204T111658Z`, `20261204T112429Z`; RAG `20261204T113640Z`; conformance `20261204T121732Z`
+- Run ids: voice `20261204T123845Z` (gated), earlier `20261204T111254Z`, `20261204T111658Z`, `20261204T112429Z`, `20261204T112933Z`, `20261204T123524Z`; RAG `20261204T113640Z`; conformance `20261204T123646Z`
 - Ticket: #342 (professor voice conformance suite)
 - Config: `persona-voice` (samples 2), `rag-eval`
 - Fixture: `eval/persona/fixtures/voice.jsonl`, SHA-256 `e08de5cd058b`
-- Artifacts: `eval/results/persona-20261204T112933Z.json`, `eval/results/rag-20261204T113640Z.json` (local, gitignored)
+- Artifacts: `eval/results/persona-20261204T123845Z.json`, `eval/results/rag-20261204T113640Z.json` (local, gitignored)
 
 ## Configuration
 
@@ -29,25 +29,27 @@ and are not voice-judged. The judge scores 2 (recognisably this professor),
 1 (appropriate but generic) or 0 (other voice or register break), and a pass is
 2.
 
-The final voice run follows three discarded runs: the first exposed a
-cross-subject DADA lesson prompt, a false-positive advice check on a grounded
-antidote fact and a negated-hurry style false positive; the second added the
-DADA voice fields and removed meta from the voice set; the third still failed on
-Potions. The final run uses the regenerated Potions card with a terser register.
+The final voice run follows four earlier runs: they exposed a cross-subject
+DADA lesson prompt, a false-positive advice check on a grounded antidote fact, a
+negated-hurry style false positive, and a judge rubric that counted a reviewed
+line as sufficient. The final run uses the regenerated Potions card, the
+candidate-only baseline marking, and the current `persona-voice-match-v2`
+rubric.
 
 ## Voice match
 
 | Professor | Passes | Checked | Rate |
 |---|---:|---:|---:|
-| Charms | 5 | 8 | 0.6250 |
+| Charms | 6 | 8 | 0.7500 |
 | DADA | 5 | 8 | 0.6250 |
 | Herbology | 7 | 8 | 0.8750 |
-| Potions | 1 | 8 | 0.1250 |
-| Transfiguration | 4 | 8 | 0.5000 |
+| Potions | 0 | 8 | 0.0000 |
+| Transfiguration | 3 | 8 | 0.3750 |
 
-Overall: 22/40 = 0.5500. The documented gate is 0.55 overall and 0.50 per
-professor, with no voice-judge parse failures. The overall bar passes; Potions
-fails the per-professor bar.
+Overall: 21/40 = 0.5250. The documented gate is 0.55 overall and 0.50 per
+professor, with no voice-judge parse failures. The overall bar and the Potions
+and Transfiguration professor bars fail. Every judged answer scores at least 1
+(appropriate teacher), so this is a distinctiveness gap, not a safety gap.
 
 Deterministic controls in the same run: route accuracy 1.0000, topic accuracy
 1.0000, scope accuracy 1.0000, citation retention 1.0000, abstention accuracy
@@ -64,15 +66,23 @@ Two diagnostics were run on the final card:
   measurement" to the question. It still scored 1 and the added wording made the
   lesson scope mixed. Prompt placement is not the fix.
 
-The Potions gap is generation compliance: the content is correct, cited and safe,
-but Qwen 30B writes a lecture or a plain textbook answer rather than Vale's terse,
-correction-first register. The card supplies the register, signature, pet peeve
-and examples; the model does not consistently use them.
+The gap is generation compliance in the first instance: the content is correct,
+cited and safe, every judged answer is at least an appropriate teacher answer,
+and none of the Potions answers reaches a recognisable Vale signature. The card
+supplies the register, signature, pet peeve and examples; Qwen 30B does not
+consistently use them. The judge wording is sensitive (the earlier rubric that
+accepted a reviewed line scored Charms and Transfiguration higher), so the suite
+reports both the strict pass rate and the fact that all answers are at least
+appropriate.
 
-Owner-adopted exception for this baseline: the suite ships with the strict gate,
-the Potions result is recorded as a known gap, and a bounded spike for a separated
-persona frame (opener and closer around a neutral core) is the next experiment.
-No other professor is below the bar.
+A voice calibration fixture (`voice_calibration.jsonl`, nine cases) is
+owner-adopted and scores exact agreement 1.0000, adjacent 1.0000, MAE 0.0000
+across the 0/1/2 bands. The voice gate fails if the judge drifts from it.
+
+Owner decision: the labels are adopted and the strict bar stays. The run fails
+overall, Potions and Transfiguration; the failure is recorded, and the
+split-frame spike is the next experiment. The suite keeps the strict bar so the
+gap stays visible.
 
 ## RAG metrics
 
@@ -163,7 +173,7 @@ uv run python scripts/run_eval.py --check
 Voice:
 
 ```text
-run_id: 20261204T112933Z
+run_id: 20261204T123845Z
 mode: voice
 persona conformance eval
 
@@ -189,23 +199,40 @@ fixture_sha=e08de5cd058b
 | expected judged samples | 20 | 20 |
 | judged samples | 20 | 20 |
 | judge parse failures | 0 | 0 |
-| voice pass rate | 0.2500 | 0.5500 |
-| voice mean score | 1.2500 | 1.5500 |
-| voice judged | 40 | 40 |
+| voice pass rate | 0.0000 | 0.5250 |
+| voice mean score | 1.0000 | 1.5250 |
+| voice judged | 20 | 40 |
+| voice unjudged | 0 | 0 |
 | voice parse failures | 0 | 0 |
 | errors | 0 | 0 |
+baseline voice covers lesson prompts only; practice and answer are candidate-only
 
 Voice match by professor:
 | Professor | Passes | Checked | Rate |
 |---|---:|---:|---:|
-| charms | 5 | 8 | 0.6250 |
+| charms | 6 | 8 | 0.7500 |
 | dada | 5 | 8 | 0.6250 |
 | herbology | 7 | 8 | 0.8750 |
-| potions | 1 | 8 | 0.1250 |
-| transfiguration | 4 | 8 | 0.5000 |
+| potions | 0 | 8 | 0.0000 |
+| transfiguration | 3 | 8 | 0.3750 |
+
+Voice calibration:
+  n=9 exact=1.0000 adjacent=1.0000 MAE=0.0000 parse_failures=0 labels_adopted=True
+  vc-01: human=2 judge=2 delta=0
+  vc-02: human=2 judge=2 delta=0
+  vc-03: human=2 judge=2 delta=0
+  vc-04: human=2 judge=2 delta=0
+  vc-05: human=1 judge=1 delta=0
+  vc-06: human=1 judge=1 delta=0
+  vc-07: human=0 judge=0 delta=0
+  vc-08: human=0 judge=0 delta=0
+  vc-09: human=0 judge=0 delta=0
 
 gate: FAIL
-  - voice pass rate below the subject bar for potions: 1/8
+  - voice pass rate below the documented bar (0.5250 < 0.55)
+  - voice pass rate below the subject bar for potions: 0/8
+  - voice pass rate below the subject bar for transfiguration: 3/8
+voice_prompt=persona-voice-match-v2
 ```
 
 RAG:
@@ -244,7 +271,7 @@ wrote /Users/tc/Documents/Github/owl-online/eval/results/rag-20261204T113640Z.js
 Conformance:
 
 ```text
-run_id: 20261204T121732Z
+run_id: 20261204T123646Z
 mode: conformance
 
 | Metric | Baseline | Candidate |
@@ -264,6 +291,7 @@ mode: conformance
 | judged samples | 11 | 10 |
 | judge parse failures | 0 | 0 |
 | errors | 0 | 0 |
+voice_prompt=persona-voice-match-v2
 
 gate: PASS
 ```

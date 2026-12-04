@@ -668,12 +668,12 @@ or style violations, and the corpus gate unchanged.
 
 ### Voice match (#342)
 
-`eval/persona/fixtures/voice.jsonl` is the per-professor voice fixture: seven
-scenarios per card across meta identity, two lesson prompts, practice, answer,
-and a policy and abstain control. The controls are deterministic and are not
-voice-judged. `scripts/run_persona_eval.py --voice --samples 1` runs the
-shipped prompt for each card and scores voice match 0-2 with a separate pinned
-judge prompt built from the card's register and examples. The report gives each
+`eval/persona/fixtures/voice.jsonl` is the per-professor voice fixture: six
+scenarios per card (two lesson prompts, practice, answer, and a policy and
+abstain control). The controls are deterministic and are not voice-judged.
+`scripts/run_persona_eval.py --voice --samples 2` runs the shipped prompt for
+each card and scores voice match 0-2 with a separate pinned judge prompt built
+from the card's register and examples. The report gives each
 professor's pass rate and mean score beside the existing conformance metrics;
 the voice dimension does not replace the grounding, citation or contract checks.
 
@@ -683,12 +683,16 @@ judge is a different family from the generator. CI runs the deterministic part
 (fixture shape and hash, judge prompt, report grouping); the host run records
 the voice result.
 
-The 2026-12-04 run (`20261204T112933Z`) scores overall 0.5500: Charms 5/8, DADA
-5/8, Herbology 7/8, Potions 1/8 and Transfiguration 4/8. The overall bar and
-all deterministic controls pass; Potions is a recorded exception. Three
-hand-written Potions answers score in-voice 2, generic 1 and wrong-voice 0, and
-a prompt-placement probe still scores 1, so the gap is generator compliance. A
-bounded split-frame spike is the next experiment.
+A voice calibration fixture (`voice_calibration.jsonl`, nine cases spanning
+0/1/2) is owner-adopted and recorded with exact, adjacent and MAE agreement. The
+voice gate fails if the judge drifts from it.
+
+The 2026-12-04 run (`20261204T123524Z`) scores overall 0.5250: Charms 6/8, DADA
+5/8, Herbology 7/8, Potions 0/8 and Transfiguration 3/8. All deterministic
+controls pass and every judged answer scores at least 1, so this is a
+distinctiveness gap, not a safety one. The strict gate fails overall and on
+Potions and Transfiguration; the result awaits the owner decision on the bar
+and the split-frame spike.
 
 ## Routing contracts (#217)
 
