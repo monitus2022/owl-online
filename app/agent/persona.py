@@ -9,6 +9,7 @@ the prompts and the meta nodes read.
 from __future__ import annotations
 
 import random
+import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -396,6 +397,63 @@ def for_subject(subject: str) -> Persona:
         return PERSONAS[subject]
     except KeyError as error:
         raise KeyError(f"no persona card for subject {subject!r}") from error
+
+
+# The terms a room answers to in routing cues. DADA also answers to its full
+# name; the other rooms use their subject title.
+SUBJECT_ROUTE_TERMS: dict[str, tuple[str, ...]] = {
+    "dada": (
+        "dada",
+        "defence against the dark arts",
+        "defense against the dark arts",
+        "defence against dark arts",
+        "defense against dark arts",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class PersonaCues:
+    """The deterministic name and subject terms a card contributes to routing."""
+
+    first: str
+    last: str
+    title: str
+    subject_terms: tuple[str, ...]
+
+
+def _name_tokens(card: Persona) -> tuple[str, ...]:
+    tokens = tuple(
+        token.lower()
+        for token in re.findall(r"[A-Za-z][A-Za-z'\-]*", card.name)
+    )
+    if not tokens:
+        raise ValueError(f"persona card {card.address!r} has no usable name")
+    return tokens
+
+
+def persona_cues(card: Persona, *, subject: str | None = None) -> PersonaCues:
+    """The cue builder: one card's routing names and subject terms.
+
+    Without a subject the card's own registry key supplies the terms, so a
+    caller cannot silently get the DADA term set.
+    """
+    tokens = _name_tokens(card)
+    last = tokens[-1]
+    first = " ".join(tokens[:-1]) or last
+    key = subject
+    if key is None:
+        key = next(
+            (name for name, value in PERSONAS.items() if value is card), None
+        )
+    terms = SUBJECT_ROUTE_TERMS.get(key or "") or (card.subject.lower(),)
+    address = card.address.split()
+    return PersonaCues(
+        first=first,
+        last=last,
+        title=address[0].lower() if address else "professor",
+        subject_terms=terms,
+    )
 
 
 def active_persona(

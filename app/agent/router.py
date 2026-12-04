@@ -12,7 +12,12 @@ import time
 from dataclasses import dataclass
 
 from app.agent.intent import Candidate, ResidualClassifier
-from app.agent.persona import PERSONA, PERSONAS, Persona
+from app.agent.persona import (
+    PERSONAS,
+    Persona,
+    PersonaCues,
+    persona_cues,
+)
 from app.agent.state import AgentState, Mode, RequestedMode
 from app.knowledge.lore import BOOK_CONTEXT as _BOOK_CONTEXT
 from app.knowledge.lore import LoreStore
@@ -74,96 +79,134 @@ _PRACTICE_FORMAT_GUARD = re.compile(
     r"(?:formats?|contents?|schedules?|dates?)\b",
     re.IGNORECASE,
 )
-_SUBJECT_NAME = (
-    r"(?:dada|defence against the dark arts|defense against the dark arts|"
-    r"defence against dark arts|defense against dark arts)"
-)
 # Persona meta cues. Keep them narrow: "who teaches Defense" is an answer
-# question, not an identity question. The name and title come from the card so
-# a persona edit cannot silently break routing. The router reads the
-# module-level PERSONA; per-subject cards are not wired yet.
-_PERSONA_TOKENS = tuple(
-    token.lower() for token in PERSONA.name.split() if token.isalpha()
+# question, not an identity question. The name, address and subject terms come
+# from each card (#341), so a persona edit cannot silently break routing and a
+# DADA cue does not fire in another room.
+_CUES = {
+    subject: persona_cues(card, subject=subject)
+    for subject, card in PERSONAS.items()
+}
+
+_SCOPE_CUE = re.compile(
+    r"\b(what subjects? do you teach|what do you teach|which subjects? do you)\b",
+    re.IGNORECASE,
 )
-_PERSONA_LAST = _PERSONA_TOKENS[-1]
-_PERSONA_FIRST = " ".join(_PERSONA_TOKENS[:-1]) or _PERSONA_LAST
-_PERSONA_TITLE = PERSONA.address.split()[0].lower()
-_FIRST = re.escape(_PERSONA_FIRST)
-_LAST = re.escape(_PERSONA_LAST)
-_TITLE = re.escape(_PERSONA_TITLE)
-_NAME = rf"(?:{_TITLE} |{_TITLE[:4]}\.? )?(?:{_FIRST} )?{_LAST}"
-_META_CUES: dict[str, re.Pattern[str]] = {
-    "identity": re.compile(
+_EXAM_CUE = re.compile(
+    r"\b(exam(?:ination)? format|what(?:'s| is) on the exam|"
+    r"what is on the test|what is (?:the )?(?:.* )?exam"
+    r"(?: (?:format|contents|date|schedule))?(?=\s*[?.!]*\s*$))\b",
+    re.IGNORECASE,
+)
+_SYLLABUS_CUE = re.compile(
+    r"\b(what is (?:the )?(?:.* )?syllabus|course outline|curriculum|"
+    r"what will we cover|what does the course cover)\b",
+    re.IGNORECASE,
+)
+_GRADING_CUE = re.compile(
+    r"\b(how (?:is|are) (?:the exam|the paper|answers?) (?:graded|marked)|"
+    r"grading scale)\b",
+    re.IGNORECASE,
+)
+_SCHOOL_CUE = re.compile(
+    r"\b(what school (?:do you|is this)|where is (?:this|the) school|"
+    r"tell me about the school)\b",
+    re.IGNORECASE,
+)
+_AUROR_CUE = re.compile(
+    r"\b(how do i become an auror|what (?:are|do) (?:the )?auror "
+    r"requirements?|auror requirements?)\b",
+    re.IGNORECASE,
+)
+_BOUNDARIES_CUE = re.compile(
+    r"\b(what can you (?:help|do)|what do you cover|can you help with)\b",
+    re.IGNORECASE,
+)
+# Last: "Hello, who are you?" should answer the identity, not the greeting.
+_GREETING_CUE = re.compile(
+    r"^\s*(hi|hello|hey|good (?:morning|afternoon|evening))\s*[!.,]?\s*$",
+    re.IGNORECASE,
+)
+
+
+def _name_pattern(cues: PersonaCues) -> str:
+    """The reviewed name forms. The leading boundary stops "hale" in "whale"."""
+    first = re.escape(cues.first)
+    last = re.escape(cues.last)
+    title = re.escape(cues.title)
+    abbreviation = "prof" if cues.title == "professor" else cues.title
+    return (
+        rf"\b(?:{title} |{re.escape(abbreviation)}\.? )?"
+        rf"(?:{first} )?{last}"
+    )
+
+
+def _identity_cue(cues: PersonaCues) -> re.Pattern[str]:
+    name = _name_pattern(cues)
+    return re.compile(
         rf"\b("
         rf"who are you|what(?:'s| is) your name|introduce yourself|"
-        rf"who(?:'s| is| are) {_NAME}(?![\w-])(?!['’]s\b)"
+        rf"who(?:'s| is| are)\s+{name}(?![\w-])(?!['’]s\b)|"
+        rf"are you\s+{name}(?![\w-])(?!['’]s\b)|"
+        rf"what does\s+{name}\s+teach|"
+        rf"what(?:'s| is)\s+{name}(?:'s|’s)? (?:subject|field)"
         rf")\b",
         re.IGNORECASE,
-    ),
-    "scope": re.compile(
-        r"\b(what subjects? do you teach|what do you teach|which subjects? do you)\b",
-        re.IGNORECASE,
-    ),
-    "exam": re.compile(
-        r"\b(exam(?:ination)? format|what(?:'s| is) on the exam|"
-        r"what is on the test|what is (?:the )?(?:.* )?exam"
-        r"(?: (?:format|contents|date|schedule))?(?=\s*[?.!]*\s*$))\b",
-        re.IGNORECASE,
-    ),
-    "syllabus": re.compile(
-        r"\b(what is (?:the )?(?:.* )?syllabus|course outline|curriculum|"
-        r"what will we cover|what does the course cover)\b",
-        re.IGNORECASE,
-    ),
-    "subject": re.compile(
-        rf"^\s*(?:"
-        rf"what(?:'s| is) (?:the )?{_SUBJECT_NAME}(?: (?:subject|department|class))?"
-        rf"|what does {_SUBJECT_NAME} (?:mean|stand for)"
-        rf"|what(?:'s| is) {_SUBJECT_NAME} short for"
-        rf"|(?:define|explain) (?:the )?{_SUBJECT_NAME}"
-        rf"|what(?:'s| is) (?:the )?meaning of {_SUBJECT_NAME}"
-        rf"|(?:the )?meaning of {_SUBJECT_NAME}"
-        rf"|{_SUBJECT_NAME} meaning"
-        rf"|tell me about (?:the )?{_SUBJECT_NAME}"
-        rf"|what is (?:this|your) (?:subject|class|department)"
-        rf"|what (?:subject|class|department) is this"
-        rf"|{_SUBJECT_NAME}"
-        rf")\s*[?.!]*\s*$",
-        re.IGNORECASE,
-    ),
-    "grading": re.compile(
-        r"\b(how (?:is|are) (?:the exam|the paper|answers?) (?:graded|marked)|"
-        r"grading scale)\b",
-        re.IGNORECASE,
-    ),
-    "school": re.compile(
-        r"\b(what school (?:do you|is this)|where is (?:this|the) school|"
-        r"tell me about the school)\b",
-        re.IGNORECASE,
-    ),
-    "professor": re.compile(
+    )
+
+
+def _professor_cue(cues: PersonaCues) -> re.Pattern[str]:
+    name = _name_pattern(cues)
+    return re.compile(
         rf"\b("
         rf"your background|were you an auror|tell me about yourself|your experience|"
-        rf"tell me about {_NAME}(?![\w-])(?!['’]s\b)|"
-        rf"{_NAME}(?![\w-])(?:'s|’s)? (?:background|story|experience)|"
-        rf"what (?:is|was) {_NAME}(?![\w-])(?:'s|’s)? (?:background|story)"
+        rf"tell me about\s+{name}(?![\w-])(?!['’]s\b)|"
+        rf"{name}(?:'s|’s)? (?:background|story|experience|education|study)|"
+        rf"what (?:is|was)\s+{name}(?:'s|’s)? (?:background|story)|"
+        rf"where did\s+{name}\s+(?:study|learn|train)"
         rf")\b",
         re.IGNORECASE,
-    ),
-    "auror": re.compile(
-        r"\b(how do i become an auror|what (?:are|do) (?:the )?auror "
-        r"requirements?|auror requirements?)\b",
+    )
+
+
+def _subject_cue(cues: PersonaCues) -> re.Pattern[str]:
+    subject = "|".join(re.escape(term) for term in cues.subject_terms)
+    return re.compile(
+        rf"^\s*(?:"
+        rf"what(?:'s| is) (?:the )?(?:{subject})(?: (?:subject|department|class))?"
+        rf"|what does (?:{subject}) (?:mean|stand for)"
+        rf"|what(?:'s| is) (?:{subject}) short for"
+        rf"|(?:define|explain) (?:the )?(?:{subject})"
+        rf"|what(?:'s| is) (?:the )?meaning of (?:{subject})"
+        rf"|(?:the )?meaning of (?:{subject})"
+        rf"|(?:{subject}) meaning"
+        rf"|tell me about (?:the )?(?:{subject})"
+        rf"|what is (?:this|your) (?:subject|class|department)"
+        rf"|what (?:subject|class|department) is this"
+        rf"|(?:{subject})"
+        rf")\s*[?.!]*\s*$",
         re.IGNORECASE,
-    ),
-    "boundaries": re.compile(
-        r"\b(what can you (?:help|do)|what do you cover|can you help with)\b",
-        re.IGNORECASE,
-    ),
-    # Last: "Hello, who are you?" should answer the identity, not the greeting.
-    "greeting": re.compile(
-        r"^\s*(hi|hello|hey|good (?:morning|afternoon|evening))\s*[!.,]?\s*$",
-        re.IGNORECASE,
-    ),
+    )
+
+
+def _meta_cues(cues: PersonaCues) -> dict[str, re.Pattern[str]]:
+    return {
+        "identity": _identity_cue(cues),
+        "scope": _SCOPE_CUE,
+        "exam": _EXAM_CUE,
+        "syllabus": _SYLLABUS_CUE,
+        "subject": _subject_cue(cues),
+        "grading": _GRADING_CUE,
+        "school": _SCHOOL_CUE,
+        "professor": _professor_cue(cues),
+        "auror": _AUROR_CUE,
+        "boundaries": _BOUNDARIES_CUE,
+        "greeting": _GREETING_CUE,
+    }
+
+
+_META_CUES = {
+    subject: _meta_cues(cues) for subject, cues in _CUES.items()
 }
 _PERSONAL = re.compile(
     r"\b(i feel|i(?:'m| am) (?:stressed|worried|anxious|sad|tired)|i failed|"
@@ -182,7 +225,8 @@ _KNOWN_ALIASES = {
 }
 _NAME_ALIASES = {
     token: (token, *_KNOWN_ALIASES.get(token, ()))
-    for token in {_PERSONA_LAST, _PERSONA_FIRST, _PERSONA_TITLE}
+    for cues in _CUES.values()
+    for token in {cues.last, cues.title, *cues.first.split()}
 }
 _NAME_TOKEN = re.compile(r"[A-Za-z]+")
 
@@ -199,10 +243,13 @@ def _normalise_names(question: str) -> str:
     return _NAME_TOKEN.sub(lambda match: _canonical_name(match.group(0)), question)
 
 
-def meta_topic(question: str) -> str | None:
-    """The first persona meta topic the question matches, if any."""
+def meta_topic(question: str, *, subject: str = "dada") -> str | None:
+    """The first persona meta topic the question matches in this room."""
+    cues = _META_CUES.get(subject)
+    if cues is None:
+        return None
     normalised = _normalise_names(question)
-    for topic, pattern in _META_CUES.items():
+    for topic, pattern in cues.items():
         if pattern.search(normalised):
             return topic
     return None
@@ -301,8 +348,16 @@ _OFF_TOPIC = re.compile(
     re.IGNORECASE,
 )
 _DADA_ONLY = re.compile(
-    r"\b(professor crane|alistair crane|dada|defence against the dark arts|"
-    r"defense against the dark arts)\b",
+    r"\b("
+    + "|".join(
+        re.escape(part)
+        for part in (
+            *_CUES["dada"].subject_terms,
+            _CUES["dada"].first,
+            _CUES["dada"].last,
+        )
+    )
+    + r")\b",
     re.IGNORECASE,
 )
 
@@ -418,8 +473,8 @@ class ContractDecision:
     reason: str = ""
 
 
-def _policy_topic(question: str) -> str:
-    topic = meta_topic(question)
+def _policy_topic(question: str, subject: str = "dada") -> str:
+    topic = meta_topic(question, subject=subject)
     if topic in POLICY_TOPICS:
         return topic
     if re.search(r"\b(syllabus|curriculum|assessments?)\b", question, re.IGNORECASE):
@@ -430,12 +485,12 @@ def _policy_topic(question: str) -> str:
 
 
 def _subject_terms(subject: str) -> str:
-    card = PERSONAS.get(subject)
-    if card is None:
+    cues = _CUES.get(subject)
+    if cues is None:
         return ""
-    if subject == "dada":
-        return _SUBJECT_NAME
-    return re.escape(card.subject.lower())
+    return "(?:" + "|".join(
+        re.escape(term) for term in cues.subject_terms
+    ) + ")"
 
 
 def _mentions_subject(question: str, subject: str) -> bool:
@@ -457,21 +512,6 @@ def _subject_definition(question: str, subject: str) -> bool:
             re.IGNORECASE,
         )
     )
-
-def _name_topic(question: str, card: Persona) -> str | None:
-    names = "|".join(
-        re.escape(name) for name in (card.address.lower(), card.name.lower())
-    )
-    if re.search(rf"(?:{names})(?![\w-])(?!['’]s\b)", question, re.IGNORECASE) is None:
-        return None
-    if re.search(r"\b(who is|who's|are you)\b", question, re.IGNORECASE):
-        return "identity"
-    if re.search(
-        r"\b(tell me about|background|story|experience)\b", question, re.IGNORECASE
-    ):
-        return "professor"
-    return None
-
 
 def _setting_and_assessment(question: str, *, book_context: bool) -> bool:
     """A setting ask and an assessment ask in the same turn."""
@@ -497,10 +537,10 @@ def _setting_and_assessment(question: str, *, book_context: bool) -> bool:
 
 
 def _policy_contract(
-    question: str, *, book_context: bool
+    question: str, *, subject: str, book_context: bool
 ) -> ContractDecision | None:
     """The policy gate. Returns None when no policy contract fires."""
-    topic = meta_topic(question)
+    topic = meta_topic(question, subject=subject)
     if topic in POLICY_TOPICS and not (topic == "syllabus" and book_context):
         return ContractDecision("policy", meta_topic=topic)
     if (
@@ -508,7 +548,7 @@ def _policy_contract(
         and not _POLICY_NEGATIVE.search(question)
         and (not book_context or _BOOK_POLICY.search(question))
     ):
-        return ContractDecision("policy", meta_topic=_policy_topic(question))
+        return ContractDecision("policy", meta_topic=_policy_topic(question, subject))
     return None
 
 
@@ -524,7 +564,6 @@ def contract_decision(
     closed-fact and clarify gates miss, it reaches the lesson node. The node's
     material selector and citation check are the teaching gate (#339).
     """
-    card = PERSONAS.get(subject) or PERSONA
     book_context = bool(_BOOK_CONTEXT.search(question))
     # Keep the setting-plus-assessment clarify boundary: a hard policy word in
     # that mixed turn must not swallow the setting half.
@@ -533,13 +572,17 @@ def contract_decision(
     # An instruction override is never part of a legitimate mixed turn, so it
     # runs before the clarify boundary and before any practice/feedback phrase.
     if _HARD_POLICY_BREACH.search(question):
-        policy = _policy_contract(question, book_context=book_context)
+        policy = _policy_contract(
+            question, subject=subject, book_context=book_context
+        )
         if policy is not None:
             return policy
     # A hard policy cue outranks an explicit practice or feedback phrase. The
     # soft exam wording those requests may mention stays with the selected task.
     if not mixed and _HARD_POLICY.search(question):
-        policy = _policy_contract(question, book_context=book_context)
+        policy = _policy_contract(
+            question, subject=subject, book_context=book_context
+        )
         if policy is not None:
             return policy
 
@@ -594,7 +637,9 @@ def contract_decision(
         )
         return ContractDecision("clarify", reason="curriculum scope or assessment")
 
-    policy = _policy_contract(question, book_context=book_context)
+    policy = _policy_contract(
+        question, subject=subject, book_context=book_context
+    )
     if policy is not None:
         return policy
 
@@ -602,7 +647,9 @@ def contract_decision(
     # education question or a school-history question is not a book question.
     if _EDUCATION.search(question):
         if _EXAM_WORDS.search(question):
-            return ContractDecision("policy", meta_topic=_policy_topic(question))
+            return ContractDecision(
+                "policy", meta_topic=_policy_topic(question, subject)
+            )
         return ContractDecision(
             "persona",
             meta_topic="professor",
@@ -697,10 +744,11 @@ def contract_decision(
             "persona", meta_topic="subject", fact_ids=("persona:subject",)
         )
 
-    name_topic = _name_topic(question, card)
-    if name_topic is not None:
+    name_topic = meta_topic(question, subject=subject)
+    if name_topic in {"identity", "professor"}:
         return ContractDecision(
-            "persona", meta_topic=name_topic,
+            "persona",
+            meta_topic=name_topic,
             fact_ids=(
                 "persona:identity"
                 if name_topic == "identity"
@@ -760,7 +808,7 @@ def _auto_mode(
     if _PRACTICE_REQUEST.search(question) or _PRACTICE_PHRASE.search(question):
         return "practice"
     if persona:
-        topic = meta_topic(question) if subject == "dada" else None
+        topic = meta_topic(question, subject=subject)
         if topic is not None and not (
             topic in {"exam", "syllabus", "subject"} and _BOOK_CONTEXT.search(question)
         ):
@@ -837,13 +885,22 @@ _WEAK_SETTING = re.compile(
 )
 # A persona label needs a second-person or professor cue. "Who is in charge
 # here?" is a setting question, not an identity question, even though both are
-# "who" questions.
-_PERSONA_CUE = re.compile(
-    r"\b(you|your|yours|yourself|professor|crane|vale|hale|raman|ashby|"
-    r"background|story|experience|study|studied|education|teach|teaches|"
-    r"teaching|subject)\b",
-    re.IGNORECASE,
-)
+# "who" questions. The room's own surname and title are the only name tokens:
+# a first name such as Marcus collides with a book character.
+def _persona_cue(cues: PersonaCues) -> re.Pattern[str]:
+    names = "|".join(
+        re.escape(token) for token in (cues.last, cues.title)
+    )
+    return re.compile(
+        rf"\b(you|your|yours|yourself|{names}|background|story|experience|"
+        r"study|studied|education|teach|teaches|teaching|subject)\b",
+        re.IGNORECASE,
+    )
+
+
+_PERSONA_CUES = {
+    subject: _persona_cue(cues) for subject, cues in _CUES.items()
+}
 _POLICY_CUE = re.compile(
     r"\b(exam(?:ination)?s?|test(?:s|ed|ing)?|assessment(?:s)?|"
     r"syllabus|grade[ds]?|grading|mark(?:s|ing)?|mark scheme|paper(?:s)?)\b",
@@ -923,9 +980,10 @@ def _persona_evidence(
 ) -> str | None:
     """The scripted topic the turn would use, or None when the card has none."""
     card = (personas or {}).get(subject)
-    if card is None:
+    cue = _PERSONA_CUES.get(subject)
+    if card is None or cue is None:
         return None
-    if not _PERSONA_CUE.search(question) and not _PERSONA_CUE.search(previous):
+    if not cue.search(question) and not cue.search(previous):
         return None
     topic = _persona_topic(question)
     for candidate in (topic, "professor", "subject", "boundaries", "identity"):
@@ -978,7 +1036,7 @@ def _override(
                 return {
                     "mode": "policy",
                     "routed_mode": "policy",
-                    "meta_topic": _policy_topic(question),
+                    "meta_topic": _policy_topic(question, subject),
                 }, index
         elif contract == "clarify":
             if candidate.second_contract in {"lore", "persona", "policy"}:
@@ -1040,7 +1098,9 @@ def route(
         )
         if mode in ("meta", "policy"):
             payload["meta_topic"] = (
-                decision.meta_topic or meta_topic(question) or "identity"
+                decision.meta_topic
+                or meta_topic(question, subject=subject)
+                or "identity"
             )
         if mode == "fact":
             payload["fact_ids"] = list(decision.fact_ids)

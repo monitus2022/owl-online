@@ -26,7 +26,7 @@ from eval.routing.selector_stub import (
 )
 
 FIXTURE = Path(__file__).parent / "fixtures" / "subjects.jsonl"
-FIXTURE_SHA256 = "b15489c8ec06da7b71d89074672572dceb9afc56bde1f470059f0979ac2fd094"
+FIXTURE_SHA256 = "cac121cf8a8e76e6637c70f793f824097f920912b1056dc4081a8ca1093b2f2b"
 
 # The material IDs the published packs carry for the fixture's lesson items.
 # The host measurement checks these against the packs; this map keeps the CI

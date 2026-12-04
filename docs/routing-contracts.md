@@ -172,6 +172,17 @@ low-confidence classifier, the pack is empty, the draft uses a lesson span, the
 same utterance tripped a policy near-hit, or a sentence cannot be attributed to
 a fact ID in shadow eval.
 
+## Per-subject cues
+
+The closed-fact gate reads the request room's card, not the module-level DADA
+seed (#341). `PersonaCues` supplies the address, full name, last name and the
+room's subject terms, and `meta_topic(question, subject=...)` compiles the
+identity, subject and professor cues from them. A name cue from one room never
+fires in another. A possessive counts only when the noun after it is a meta noun
+("Professor Vale's background"); "Professor Vale's assistant" stays on the
+answer path. The shared scope, school, auror, boundaries, policy and greeting
+cues are the same in every room.
+
 ## Measurement
 
 The policy and closed-fact gates are subject-parameterized through the persona
@@ -198,8 +209,9 @@ Each item records:
 - category and note;
 - holdout flag.
 
-The fixtures are byte-identical across #339. They no longer carry teaching terms
-and the gate does not read pack vocabulary. A deterministic selector stub in
+The 207-item DADA fixture is byte-identical since #339. The 55-item five-subject
+fixture was re-pinned in #341 for the per-subject name cue. Neither fixture
+carries teaching terms and the gate does not read pack vocabulary. A deterministic selector stub in
 `eval/routing/selector_stub.py` runs the real node with fallback off and a
 deterministic citing model: a gold lesson item yields its recorded material, and
 every other item yields none. The router contract and the lesson outcome are

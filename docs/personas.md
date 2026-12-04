@@ -32,6 +32,22 @@ scope never contradicts the task. A card cannot override the shared boundaries,
 school facts or scripted policy copy. DADA is the anchor; the four cards still
 inherit the shared tone and pacing until #354 writes their voice cards.
 
+## Routing cues
+
+The router builds each room's meta cues from that room's card (#341).
+`app/agent/persona.py` exposes `persona_cues(card, subject=...)`, which returns
+the professor's first name, last name, title and the subject terms. DADA also
+answers to its full name; the other rooms answer to their subject title.
+
+`meta_topic(question, subject=...)` returns the first matching topic for the
+room's own card: identity, scope, subject, professor, and the shared school,
+auror, boundaries, policy and greeting cues. The identity and professor cues
+accept the address ("Professor Vale"), the full name ("Edith Vale") and the last
+name ("Vale"), with the same light typo table as the DADA card (only the DADA
+name tokens carry spelling variants). A possessive is claimed only when the
+next noun is a meta noun ("Professor Vale's background"); "Professor Vale's
+assistant" stays on the answer path. A DADA name in another room does not fire.
+
 ## Potions: Professor Vale
 
 The second card migrated to the brief-driven pipeline (#312). Its copy comes

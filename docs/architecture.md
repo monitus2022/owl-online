@@ -768,8 +768,9 @@ Charms and Herbology. The four non-DADA cards are merged over a shared policy
 spine, and DADA remains the standalone seed. The API and graph select
 the request subject's card from the registry, so a Charms request uses Professor
 Raman and a DADA request uses Professor Crane. The contract gates resolve the
-request subject's card (#219/#222); the legacy `meta_topic` cue table stays
-DADA-only and is consulted only for DADA. An unknown subject is a `422`. The flag
+request subject's card (#219/#222), and each room's name, address and subject
+cues are built from its own card (#341), so a DADA-only cue does not fire in
+another room. An unknown subject is a `422`. The flag
 stays site-wide, and `GET /v1/subjects` reports `persona_subjects` and
 `lesson_subjects`. The card and the doc change together;
 `tests/test_personas.py` asserts every card has every meta topic and the shared
