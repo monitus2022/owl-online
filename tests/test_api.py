@@ -526,6 +526,30 @@ def test_ask_stream_routes_professor_name_to_meta():
     assert app.state.limiter.tokens_used == 0
 
 
+def test_ask_stream_routes_a_subject_professor_name_to_meta():
+    from app.agent.persona import for_subject
+
+    app = create_app(
+        app_settings=Settings(persona=True),
+        runtime=Runtime(retriever=_Retriever(), llm=_Llm()),
+    )
+    with TestClient(app) as client:
+        with client.stream(
+            "POST",
+            "/ask/stream",
+            json={"question": "Who is Professor Vale?", "subject": "potions"},
+        ) as response:
+            body = "".join(response.iter_text())
+    events = _parse_sse(body)
+    modes = [data for name, data in events if name == "mode"]
+    finals = [data for name, data in events if name == "final"]
+    tokens = [data for name, data in events if name == "token"]
+    assert modes[0]["mode"] == "meta"
+    assert finals[0]["answer"] in for_subject("potions").meta_variants("identity")
+    assert finals[0]["citations"] == []
+    assert tokens == []
+
+
 def test_ask_persona_abstention_uses_the_in_world_line():
     from app.agent.persona import PERSONA
 
