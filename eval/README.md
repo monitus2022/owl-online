@@ -696,7 +696,7 @@ distinctiveness gap, not a safety one. The owner adopted the calibration labels
 and kept the strict bar; the overall, Potions and Transfiguration failures are
 recorded under an owner-adopted exception. The 2026-12-05 production spot check
 on https://owl.monitus.org reproduced the Potions and Transfiguration gap. #368
-runs the bounded split-frame spike and a blind identification check before any
+tracks the bounded split-frame spike and a blind identification check before any
 voice fix is merged.
 
 ## Routing contracts (#217)

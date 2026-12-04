@@ -710,11 +710,12 @@ Exit criteria:
 
 ## Phase C.3: Differentiated professor voices
 
-Status: delivered with the recorded voice exception (#334). #340, #341, #354,
-#342, #355 and #350 are delivered; #368 is the bounded follow-up spike for the
-Potions and Transfiguration gap. DADA stays the anchor voice, and the other four
-cards differentiate within the existing silhouettes and the unchanged policy,
-abstention and citation contracts.
+Status: implementation delivered with the recorded voice exception (#334); the
+epic stays open for #368. #340, #341, #354, #342, #355 and #350 are delivered;
+#368 is the bounded follow-up spike for the Potions and Transfiguration gap.
+DADA stays the anchor voice, and the other four cards differentiate within the
+existing silhouettes and the unchanged policy, abstention and citation
+contracts.
 
 The card gains a reviewed voice schema. `tone` and `pacing` default to the
 shared spine and a card may override either; `humour`, `signature`, `pet_peeve`
@@ -728,8 +729,8 @@ Voice decision: the owner adopted the nine calibration labels and kept the
 strict 0.55 overall and 0.50 per-professor bar. The final run is 0.5250 overall,
 with Potions 0/8 and Transfiguration 3/8; every judged answer is at least an
 appropriate teacher answer, so the gap is distinctiveness, not safety. The suite
-ships with the strict bar so the gap stays visible, and #368 runs the bounded
-split-frame spike and the blind identification check. The 2026-12-05 production
+ships with the strict bar so the gap stays visible, and #368 tracks the
+bounded split-frame spike and the blind identification check. The 2026-12-05 production
 spot check reproduced the Potions and Transfiguration gap.
 
 | Ticket | Scope |
