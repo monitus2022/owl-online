@@ -34,16 +34,23 @@ from app.pipeline.index.builder import load_chunks  # noqa: E402
 from app.providers.factory import make_llm  # noqa: E402
 from eval.harness import JUDGE_MODEL, CachedLlm  # noqa: E402
 from eval.persona import (  # noqa: E402
+    FRAMES_PATH,
     PersonaEvalReport,
     PersonaEvalStack,
+    VoiceSpikeReport,
     combine_reports,
+    combine_spike_reports,
+    frame_fact_leaks,
     load_calibration,
+    load_frames,
     load_persona_scenarios,
     load_voice_calibration,
     render_report,
+    render_spike_report,
     run_calibration,
     run_persona_eval,
     run_voice_calibration,
+    run_voice_spike,
 )
 from eval.results import timestamp_run_id  # noqa: E402
 
@@ -63,6 +70,7 @@ def _stack(
     persona: object,
     cache_dir: Path,
     variant: str,
+    frames: object | None = None,
 ) -> PersonaEvalStack:
     pack = runtime.pack_store.get(subject) if runtime.pack_store else None
     if pack is None:
@@ -88,6 +96,7 @@ def _stack(
         lesson_min_score=settings.lesson_min_score,
         lesson_fallback=settings.lesson_fallback,
         max_retries=settings.retry_budget,
+        frames=frames,
     )
 
 
@@ -193,6 +202,68 @@ async def _voice_report(
     )
 
 
+async def _spike_report(
+    args: argparse.Namespace,
+    settings: Settings,
+    runtime: Runtime,
+    generator: object,
+    judge: object,
+    chunks_by_id: dict[str, object],
+    cache_dir: Path,
+) -> VoiceSpikeReport | None:
+    scenarios = load_persona_scenarios(args.voice_fixture)
+    groups: dict[str, list[object]] = {}
+    for scenario in scenarios:
+        groups.setdefault(scenario.subject, []).append(scenario)
+    missing = sorted(set(groups) - set(runtime.lesson.subjects()))
+    if missing:
+        print(f"spike subjects missing from the selector: {', '.join(missing)}")
+        return None
+    frames = load_frames(args.frames)
+    packs = {
+        subject: runtime.pack_store.get(subject)
+        for subject in groups
+        if runtime.pack_store is not None
+    }
+    leaks = tuple(
+        frame_fact_leaks(frames, packs=packs, personas=PERSONAS)
+    )
+    reports = []
+    for subject, group in sorted(groups.items()):
+        stack = _stack(
+            runtime=runtime,
+            settings=settings,
+            generator=generator,
+            judge=judge,
+            chunks_by_id=chunks_by_id,
+            subject=subject,
+            persona=PERSONAS[subject],
+            cache_dir=cache_dir,
+            variant=f"persona-spike-{subject}",
+            frames=frames,
+        )
+        reports.append(
+            await run_voice_spike(
+                group,
+                stack,
+                samples=args.samples,
+                generator_model=generator.name,
+                judge_model=JUDGE_MODEL,
+                judge_temperature=0.0,
+                fixture_sha=_fixture_sha(args.voice_fixture),
+                frame_leaks=leaks,
+            )
+        )
+    return combine_spike_reports(
+        reports,
+        generator_model=generator.name,
+        judge_model=JUDGE_MODEL,
+        judge_temperature=0.0,
+        fixture_sha=_fixture_sha(args.voice_fixture),
+        frame_leaks=leaks,
+    )
+
+
 async def _run(args: argparse.Namespace) -> int:
     settings = Settings(persona=True, lesson_mode=True, lesson_fallback=True)
     runtime = await build_runtime(settings)
@@ -214,7 +285,17 @@ async def _run(args: argparse.Namespace) -> int:
             cache_dir,
             variant="persona-judge-temperature=0",
         )
-        if args.voice:
+        if args.voice_spike:
+            report = await _spike_report(
+                args,
+                settings,
+                runtime,
+                generator,
+                judge,
+                chunks_by_id,
+                cache_dir,
+            )
+        elif args.voice:
             report = await _voice_report(
                 args,
                 settings,
@@ -237,14 +318,21 @@ async def _run(args: argparse.Namespace) -> int:
         if report is None:
             return 2
         run_id = timestamp_run_id()
+        mode = (
+            "voice-spike"
+            if args.voice_spike
+            else "voice"
+            if args.voice
+            else "conformance"
+        )
         print(f"run_id: {run_id}")
-        print(f"mode: {'voice' if args.voice else 'conformance'}")
-        print(render_report(report))
+        print(f"mode: {mode}")
+        print(render_spike_report(report) if args.voice_spike else render_report(report))
         out = args.json or REPO / "eval" / "results" / f"persona-{run_id}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             "run_id": run_id,
-            "mode": "voice" if args.voice else "conformance",
+            "mode": mode,
             "report": dataclasses.asdict(report),
         }
         out.write_text(
@@ -288,6 +376,17 @@ def main() -> int:
         action="store_true",
         help="run the per-professor voice-match suite instead of conformance",
     )
+    parser.add_argument(
+        "--voice-spike",
+        action="store_true",
+        help="run the #368 control and split-frame arms on lesson and answer",
+    )
+    parser.add_argument(
+        "--frames",
+        type=Path,
+        default=FRAMES_PATH,
+        help="reviewed split-frame bank for --voice-spike",
+    )
     parser.add_argument("--samples", type=int, default=3)
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--cache-dir", type=Path, default=None)
@@ -296,6 +395,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.samples < 1:
         parser.error("--samples must be at least 1")
+    if args.voice and args.voice_spike:
+        parser.error("choose either --voice or --voice-spike")
     return asyncio.run(_run(args))
 
 

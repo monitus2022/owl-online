@@ -304,6 +304,14 @@ def ground_answer(
     )
 
 
+def _after_hierarchy(system: str, prefix: str) -> str:
+    """Insert a voice opener after the instruction hierarchy, never before it."""
+    marker = f"{INSTRUCTION_HIERARCHY}\n\n"
+    if system.startswith(marker):
+        return f"{marker}{prefix}\n\n{system[len(marker):]}"
+    return f"{prefix}\n\n{system}"
+
+
 async def ask(
     question: str,
     *,
@@ -319,6 +327,7 @@ async def ask(
     multi_book_per_book_k: int | None = None,
     multi_book_selection: str | None = None,
     multi_book_selection_floor: float | None = None,
+    persona_prefix: str | None = None,
     persona_suffix: str | None = None,
     student_name: str | None = None,
     lore: LoreStore | None = None,
@@ -338,9 +347,11 @@ async def ask(
     draft. The grounding check still runs on the complete answer, so a streamed
     draft can still end in abstention.
 
-    `persona_suffix` adds a reviewed tone instruction after the grounding rules.
-    It never replaces them: the suffix is appended, so citations and abstention
-    still apply.
+    `persona_prefix` adds a reviewed voice opener after the instruction
+    hierarchy and before the grounding rules. It is for the #368 split-frame
+    experiment; the default path leaves it unset. `persona_suffix` adds a
+    reviewed tone instruction after the grounding rules. Neither replaces the
+    rules: the suffix is appended, so citations and abstention still apply.
 
     `multi_book_per_book_k`, `multi_book_selection` and
     `multi_book_selection_floor` tune the multi-book extraction path. Their
@@ -478,6 +489,9 @@ async def ask(
     if persona_suffix:
         system = f"{system}\n\n{persona_suffix}"
         retry_system = f"{retry_system}\n\n{persona_suffix}"
+    if persona_prefix:
+        system = _after_hierarchy(system, persona_prefix)
+        retry_system = _after_hierarchy(retry_system, persona_prefix)
     note = student_note(student_name)
     if note:
         system = f"{system}\n\n{note}"

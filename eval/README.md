@@ -694,8 +694,34 @@ The 2026-12-04 run (`20261204T123845Z`) scores overall 0.5250: Charms 6/8, DADA
 controls pass and every judged answer scores at least 1, so this is a
 distinctiveness gap, not a safety one. The owner adopted the calibration labels
 and kept the strict bar; the overall, Potions and Transfiguration failures are
-recorded under an owner-adopted exception, and the bounded split-frame spike is
-the next experiment.
+recorded under an owner-adopted exception, and the split-frame spike is the
+follow-up experiment.
+
+### Split-frame voice spike (#368)
+
+`scripts/run_persona_eval.py --voice-spike --samples 3` runs the control and the
+split-frame arm on the lesson and answer routes. The control is the current
+integrated prompt. The split-frame arm keeps the neutral grounded core and wraps
+it in a reviewed opener and closer from `eval/persona/frames.json`, asking the
+model to use both exactly. The frame bank is versioned and shape-checked, and a
+deterministic scan fails a frame that carries a number, a citation marker, a
+professor name or a pack concept title.
+
+The run also makes one blind identification call per judged answer. The judge
+sees the answer only, with citations, professor names and pack concept titles
+and aliases masked, so it has to identify the register rather than the topic.
+Five-way chance is 0.20. The gate requires the split frame to clear the voice
+bar, keep citation retention and the boundary/style checks, stay above chance on
+identification without losing more than the noise band against the control, and
+keep latency p95 within 20 percent of the control.
+
+The 2026-12-04 recorded run (`20261204T215621Z`, frames `voice-frames-v2`) passes:
+voice 0.9778 split frame vs 0.5111 control; Potions 9/9 and Transfiguration 9/9;
+Charms 8/9; DADA 9/9; Herbology 9/9; identity 1.0000 vs 0.9778; citation
+retention 1.0000; boundary 0; style 0; length 0; frame leaks 0; latency p95
+19,998 ms vs 42,046 ms. The decision is to ship the frame for lesson and answer
+first in #370, then re-run the full suite and the RAG gate. The run record is
+`docs/runs/2026-12-04-368-split-frame-voice-spike.md`.
 
 ## Routing contracts (#217)
 
