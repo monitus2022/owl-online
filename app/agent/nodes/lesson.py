@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from langgraph.config import get_stream_writer
 
-from app.agent.persona import Persona, active_persona
+from app.agent.persona import Persona, resolve_card
 from app.agent.state import AgentState
 from app.knowledge.lesson import LessonSelector
 from app.pipeline.generate.lesson import ask_lesson
@@ -36,14 +36,12 @@ async def lesson_node(
         writer({"type": "reset", "reason": "retry"})
 
     active_subject = state.get("subject") or default_subject or subject
-    cards = personas
-    if cards is None and persona is not None:
-        cards = {default_subject or active_subject: persona}
-    active = active_persona(
+    active = resolve_card(
         active_subject,
         enabled=state.get("persona_enabled", True),
-        personas=cards,
-        default_subject=active_subject,
+        persona=persona,
+        personas=personas,
+        default_subject=default_subject or active_subject,
     )
     question = state.get("standalone_question") or state["question"]
     result = await ask_lesson(

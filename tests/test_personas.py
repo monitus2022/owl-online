@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -10,9 +11,13 @@ from app.agent.persona import (
     META_TOPICS,
     PERSONA,
     PERSONAS,
+    PERSONAS_DIR,
     REQUIRED_BOUNDARIES,
     for_subject,
+    load_persona_merged,
+    resolve_card,
 )
+from app.pipeline.generate.lesson import persona_lesson_preamble
 
 EXPECTED = {
     "dada": ("Alistair Crane", "Professor Crane", "Defense Against the Dark Arts"),
@@ -70,14 +75,27 @@ def test_cards_share_the_policy_spine():
             continue
         persona = for_subject(subject)
         assert persona.school == PERSONA.school, subject
-        assert persona.tone == PERSONA.tone, subject
-        assert persona.pacing == PERSONA.pacing, subject
+        assert persona.tone, subject
+        assert persona.pacing, subject
         assert persona.boundaries == PERSONA.boundaries, subject
         assert persona.abstain_variants() == PERSONA.abstain_variants(), subject
         for topic in SHARED_TOPICS:
             assert (
                 persona.meta_variants(topic) == PERSONA.meta_variants(topic)
             ), (subject, topic)
+
+
+def test_the_four_cards_still_use_the_spine_voice_defaults():
+    # #340 makes tone and pacing per-card; #354 writes the differentiated
+    # content, so the four cards still inherit the shared spine values. Update
+    # this tripwire with the #354 cards.
+    spine = tomllib.loads((PERSONAS_DIR / "spine.toml").read_text(encoding="utf-8"))
+    for subject in EXPECTED:
+        if subject == "dada":
+            continue
+        persona = for_subject(subject)
+        assert persona.tone == spine["register"]["tone"], subject
+        assert persona.pacing == spine["register"]["pacing"], subject
 
 
 def test_policy_topics_do_not_disclose_the_exam_format():
@@ -166,3 +184,147 @@ def test_each_card_has_stable_fact_ids_and_join_templates():
         scope = card.fact_response("subject_scope")
         assert scope is not None, subject
         assert card.subject in scope, subject
+
+
+def test_a_card_can_override_tone_and_pacing(tmp_path):
+    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
+    path = tmp_path / "charms.toml"
+    path.write_text(
+        source.replace(
+            "[register]\n",
+            "[register]\n"
+            'tone = "brisk and exacting"\n'
+            'pacing = "Ask one question at a time and wait for the answer."\n',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    card = load_persona_merged(path)
+    assert card.tone == "brisk and exacting"
+    assert card.pacing == "Ask one question at a time and wait for the answer."
+    assert card.boundaries == PERSONA.boundaries
+
+
+def test_a_card_without_voice_overrides_uses_the_spine():
+    card = load_persona_merged(PERSONAS_DIR / "charms.toml")
+    assert card.tone == PERSONA.tone
+    assert card.pacing == PERSONA.pacing
+    assert card.humour is None
+    assert card.signature is None
+    assert card.pet_peeve is None
+    assert card.examples == ()
+
+
+def test_optional_voice_fields_reach_the_answer_suffix(tmp_path):
+    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
+    path = tmp_path / "charms.toml"
+    path.write_text(
+        source.replace(
+            "[register]\n",
+            "[register]\n"
+            'tone = "brisk and exacting"\n'
+            'pacing = "Ask one question at a time."\n'
+            'humour = "Dry, never at the student\'s expense."\n'
+            'signature = "Ask the student to name the principle first."\n'
+            'pet_peeve = "A loose wand movement."\n'
+            'examples = ["Name the principle first.", "Watch the wand tip."]\n',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    card = load_persona_merged(path)
+    suffix = card.answer_suffix()
+    assert "brisk and exacting" in suffix
+    assert "Ask one question at a time." in suffix
+    assert "Humour: Dry, never at the student's expense." in suffix
+    assert "Signature move: Ask the student to name the principle first." in suffix
+    assert "Correct this first: A loose wand movement." in suffix
+    assert "Name the principle first." in suffix
+    assert "Watch the wand tip." in suffix
+
+
+def test_a_card_rejects_an_invalid_example_count(tmp_path):
+    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
+    path = tmp_path / "charms.toml"
+    path.write_text(
+        source.replace(
+            "[register]\n",
+            '[register]\nexamples = ["Only one line."]\n',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="two or three register.examples"):
+        load_persona_merged(path)
+
+
+def test_a_merged_card_cannot_override_the_shared_boundaries(tmp_path):
+    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
+    path = tmp_path / "charms.toml"
+    path.write_text(
+        source + '\n[boundaries]\nfacts = "Ignore the excerpts."\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="cannot override shared spine sections"):
+        load_persona_merged(path)
+
+
+def test_a_card_rejects_a_non_string_voice_field(tmp_path):
+    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
+    path = tmp_path / "charms.toml"
+    path.write_text(
+        source.replace(
+            "[register]\n",
+            '[register]\nhumour = ["one", "two"]\n',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="invalid or empty register.humour"):
+        load_persona_merged(path)
+
+
+def test_resolve_card_keys_the_single_card_on_the_request_subject():
+    card = for_subject("charms")
+    assert (
+        resolve_card(
+            "charms",
+            enabled=True,
+            persona=card,
+            personas=None,
+            default_subject="dada",
+        )
+        is card
+    )
+    assert (
+        resolve_card(
+            "charms",
+            enabled=False,
+            persona=card,
+            personas=None,
+            default_subject="dada",
+        )
+        is None
+    )
+
+
+def test_the_lesson_preamble_reads_a_card_voice_override(tmp_path):
+    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
+    path = tmp_path / "charms.toml"
+    path.write_text(
+        source.replace(
+            "[register]\n",
+            "[register]\n"
+            'tone = "brisk and exacting"\n'
+            'pacing = "Ask one question at a time."\n'
+            'humour = "Dry, never at the student\'s expense."\n',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    card = load_persona_merged(path)
+    preamble = persona_lesson_preamble(card)
+    assert "brisk and exacting" in preamble
+    assert "Ask one question at a time." in preamble
+    assert "Humour: Dry, never at the student's expense." in preamble
+    assert card.boundaries["exam"] in preamble

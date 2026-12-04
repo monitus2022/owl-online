@@ -47,10 +47,12 @@ complete file.
 | `name`, `address`, `role`, `subject_title` | The fixed identity; copied into the card |
 | `background` | Three to five original facts about the professor |
 | `voice` | Voice direction for the generated meta lines; personal, abstain and greeting are copied from the spine |
+| `tone`, `pacing` | Optional per-card overrides; omitted, the card inherits the shared spine values |
+| `humour`, `signature`, `pet_peeve` | Optional voice settings; copied into the card register when supplied |
 | `stance` | The fixed teaching stance; copied into the card |
 | `teaching` | How the professor teaches, corrects and sets practice |
 | `relationships` | Original relationships to the other founders |
-| `examples` | Two to six example lines that show the voice |
+| `examples` | Two to six example lines that show the voice; when voice fields are supplied, the card copies two or three into `register.examples` |
 | `avoid` | Things the generated copy must not do |
 | `facts` | Fixed fact ids and values; the model copies them |
 | `templates` | Fixed templates; every placeholder must resolve to a fact |
@@ -60,6 +62,17 @@ template at a missing fact is rejected before generation. The shared spine also
 contributes a `subject_scope` template, so a merged card's facts must include
 `subject` and `subject_scope` (the live cards do) as well as the professor's own
 facts.
+
+## Card register
+
+The generated `[register]` table carries `stance` and, when the brief supplies
+voice fields, `tone`, `pacing`, `humour`, `signature`, `pet_peeve` and
+`examples`. The generator copies the voice fields character-for-character; the
+validator rejects a field the brief omits, a mismatched value, or an example line
+the brief does not contain. `tone` and `pacing` override the shared spine
+defaults at merge time; the boundaries, school facts, exam refusals and scripted
+policy copy stay with the spine and cannot be overridden. `Persona.voice_lines()`
+reads the merged values into the answer, lesson, practice and feedback prompts.
 
 ## Commands
 

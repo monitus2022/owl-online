@@ -7,7 +7,7 @@
   "card_sha256": "358c66d2c2f243355b5ffa8a10bc0b7d223c2b8502d7b888b711e31ad3afadf1",
   "provider": "openrouter",
   "model": "deepseek/deepseek-v4.1-flash",
-  "prompt_version": "authoring-v2",
+  "prompt_version": "authoring-v3",
   "prompt_sha256": "6a0b114c1c3c9a044ad5e0e7770278fdf507b8f28ad26aa091cf09b7ccb59d02",
   "spine_sha256": "68f9e1b33f211260945f007b3dea3a2141876b2a321d5e4b70bec749205ad4ac",
   "temperature": 0.2,

@@ -246,3 +246,78 @@ def test_grading_cue_is_reachable():
 
     assert meta_topic("How is the exam graded?") == "grading"
     assert meta_topic("What is the exam format?") == "exam"
+
+
+async def test_practice_prompt_reads_the_active_persona():
+    llm = _Llm("Rowan trims the wick [b1-c01-0000].")
+    graph = build_graph(_Retriever(), llm, persona=PERSONA)
+    state = await graph.ainvoke(
+        {
+            "question": "Give me a practice question.",
+            "requested_mode": "practice",
+            "student_answer": None,
+            "top_k": 5,
+        }
+    )
+    assert state["mode"] == "practice"
+    assert "Professor Crane" in llm.systems[0]
+    assert "revision coach" not in llm.systems[0]
+
+
+async def test_feedback_prompt_reads_the_active_persona():
+    llm = _Llm("Rowan trims the wick [b1-c01-0000].")
+    graph = build_graph(_Retriever(), llm, persona=PERSONA)
+    state = await graph.ainvoke(
+        {
+            "question": "Who trims the wick?",
+            "requested_mode": "feedback",
+            "student_answer": "Rowan does.",
+            "top_k": 5,
+        }
+    )
+    assert state["mode"] == "feedback"
+    assert "Professor Crane" in llm.systems[0]
+    assert "revision coach" not in llm.systems[0]
+
+
+async def test_practice_without_persona_keeps_the_generic_coach():
+    llm = _Llm("Rowan trims the wick [b1-c01-0000].")
+    graph = build_graph(_Retriever(), llm, persona=None)
+    state = await graph.ainvoke(
+        {
+            "question": "Give me a practice question.",
+            "requested_mode": "practice",
+            "student_answer": None,
+            "top_k": 5,
+        }
+    )
+    assert state["mode"] == "practice"
+    assert "revision coach" in llm.systems[0]
+    assert "Professor Crane" not in llm.systems[0]
+
+
+def test_pack_practice_grounds_the_voice_on_lesson_notes():
+    from app.agent.nodes.common import COACH_IDENTITY, coach_system
+    from app.agent.nodes.practice import PACK_SYSTEM
+    from app.pipeline.generate import INSTRUCTION_HIERARCHY
+
+    assert (
+        coach_system(PACK_SYSTEM, None, notes=True)
+        == f"{INSTRUCTION_HIERARCHY}\n\n{COACH_IDENTITY} {PACK_SYSTEM}"
+    )
+
+    with_persona = coach_system(PACK_SYSTEM, PERSONA, notes=True)
+    assert "Professor Crane" in with_persona
+    assert "revision coach" not in with_persona
+    assert "as it appears in the lesson notes" in with_persona
+    assert "retrieved book excerpts" not in with_persona
+    assert "medical, legal or financial advice" in with_persona
+    assert PERSONA.boundaries["exam"] in with_persona
+
+
+def test_pack_practice_omits_the_answer_path_facts_boundary():
+    from app.agent.nodes.common import coach_system
+    from app.agent.nodes.practice import PACK_SYSTEM
+
+    persona_system = coach_system(PACK_SYSTEM, PERSONA, notes=True)
+    assert PERSONA.boundaries["facts"] not in persona_system

@@ -15,7 +15,10 @@ router applies policy and closed-fact gates before retrieval, and an explicit
 lesson reaches the lesson node's semantic selector; the web room sends explicit
 Ask, Practice or Feedback on every chat request, and practice and feedback are
 policy-only overrides (#337-#339), with the explicit-mode fixture and gate
-committed (#353); a
+committed (#353); the persona card carries a reviewed voice schema, with
+`tone`/`pacing` overridable per card and optional `humour`, `signature`,
+`pet_peeve` and `examples`, and the answer, lesson, practice and feedback
+prompts all read it (#340); a
 residual, evidence-gated small-model classifier behind `OWL_INTENT_CLASSIFIER`
 handles only what those gates leave at abstain (#327); and
 answers carry typed `policy:script:`, `persona:`, `lore:` and `lesson:`

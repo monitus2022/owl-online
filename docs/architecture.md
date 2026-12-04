@@ -719,8 +719,9 @@ abstains at the router, and the measured lesson residuals are the gaps where no
 material entails the answer.
 
 With the persona on, the lesson system prompt opens with the instruction
-hierarchy, then the persona preamble: identity, register and stance, then the
-grounding rules, and a short voice reminder closes. The teaching shape is a
+hierarchy, then the persona preamble: identity, register, stance and pacing plus
+the optional voice lines from `Persona.voice_lines()`, then the grounding rules,
+and a short voice reminder closes. The teaching shape is a
 direct answer, why it matters, an example only when the notes support it, a
 caution only when the notes support it, and a short
 check, under 220 words. Every substantive paragraph carries a citation, and a
@@ -734,12 +735,25 @@ only. The 2026-11-09 record is `docs/runs/2026-11-09-176-persona-lesson-voice.md
 
 ## Persona layer
 
-`OWL_PERSONA` (default false) adds the reviewed professor card in
-`config/persona.toml` to the answer prompt and enables the two scripted intents.
-The card is the source of truth; `docs/persona.md` is the human copy.
+`OWL_PERSONA` (default false) enables the reviewed professor registry and the
+two scripted intents. The answer, lesson, practice and feedback prompts read the
+request subject's card; DADA is the standalone seed in `config/persona.toml` and
+the other four cards merge over `config/personas/spine.toml`. The cards are the
+source of truth; `docs/persona.md` and `docs/personas.md` are the human copy.
 
 The answer path appends `Persona.answer_suffix()` after the grounding rules, so
-citations and abstention still apply. The persona never adds facts to a grounded
+citations and abstention still apply. Practice and feedback compose the same
+`voice_lines()` behind one identity: the generic coach line is omitted when a
+card is active, so a prompt never carries two identities. The grounding rules
+are evidence-scoped: pack-backed practice names the lesson notes and omits the
+answer-path facts line, while the corpus paths and feedback keep the book
+excerpts. The suffix also carries the optional `humour`, `signature`,
+`pet_peeve` and reviewed `examples` when the card sets them (#340). Tone and
+pacing default to the shared spine and a card may override either; the
+boundaries, school facts, exam refusals and scripted policy copy stay with the
+spine, and the merged loader rejects a card that reaches for a shared section.
+A card without the optional fields produces the same lines as before #340, so
+the eval baselines do not drift. The persona never adds facts to a grounded
 answer; scripted meta replies state reviewed setting facts from the card. Scripted
 meta and personal replies are not generated, so the professor cannot invent a
 date, a rule or a fact while introducing himself. When a grounded answer
@@ -1028,7 +1042,7 @@ generate) for the per-call detail.
 | `RetrievalSetup` | `app/pipeline/retrieve/composition.py` | dataclass | wired retriever plus build facts |
 | `BuiltIndex` | `app/pipeline/index/builder.py` | dataclass | collection, rebuilt flag, dims |
 | `IngestSummary` | `app/pipeline/ingest/ingest_corpus.py` | dataclass | ingestion counts and sizes |
-| `Persona` | `app/agent/persona.py` | dataclass | reviewed identity, register, boundaries, variant banks for meta, personal and abstain replies, in-world abstention |
+| `Persona` | `app/agent/persona.py` | dataclass | reviewed identity, register (tone, pacing, stance, optional humour/signature/pet peeve/examples), boundaries, variant banks for meta, personal and abstain replies, in-world abstention |
 | `LoreEntry` / `LoreStore` | `app/knowledge/lore.py` | dataclass | authored setting fact with a canonicity tier; loaded pack with keyword selection |
 | `AttemptAnswer` / `AttemptGrade` / `QuestionGrade` / `CriterionGrade` | `app/grading/models.py` | pydantic | answer shape, per-question criteria and marks, per-attempt total and band |
 | `JudgeConfig` | `app/grading/models.py` | dataclass | pinned judge model, temperature, prompt version, provider and max tokens |

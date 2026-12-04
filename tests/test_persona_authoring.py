@@ -40,6 +40,13 @@ def _brief() -> PersonaBrief:
 def _generated_data(brief: PersonaBrief) -> dict[str, object]:
     name = brief.name
     spine = tomllib.loads(SPINE_PATH.read_text(encoding="utf-8"))
+    register: dict[str, object] = {"stance": brief.stance}
+    for key in ("tone", "pacing", "humour", "signature", "pet_peeve"):
+        value = getattr(brief, key)
+        if value is not None:
+            register[key] = value
+    if brief.examples:
+        register["examples"] = list(brief.examples[:2])
     data: dict[str, object] = {
         "identity": {
             "name": brief.name,
@@ -47,7 +54,7 @@ def _generated_data(brief: PersonaBrief) -> dict[str, object]:
             "role": brief.role,
             "subject": brief.subject_title,
         },
-        "register": {"stance": brief.stance},
+        "register": register,
         "meta": {
             "identity": [
                 f"I am {name}, and I teach Charms at Ashcombe Academy.",
@@ -821,3 +828,137 @@ def test_publish_path_is_not_the_draft_path():
     from scripts.author_persona import _card_path, _draft_path
 
     assert _card_path("charms") != _draft_path("charms", None)
+
+
+def _voice_brief() -> PersonaBrief:
+    data = _brief().model_dump()
+    data.update(
+        {
+            "tone": "brisk and exacting",
+            "pacing": "Ask one question at a time and wait for the answer.",
+            "humour": "Dry, never at the student's expense.",
+            "signature": "Ask the student to name the principle first.",
+            "pet_peeve": "A loose wand movement.",
+        }
+    )
+    return PersonaBrief.model_validate(data)
+
+
+def test_prompt_carries_voice_fields_when_the_brief_has_them():
+    brief = _voice_brief()
+    _, user = build_prompt(brief, SPINE_PATH.read_text(encoding="utf-8"))
+    assert "brisk and exacting" in user
+    assert "Copy every voice field" in user
+    assert "register.examples" in user
+    assert '"tone": "..."' in user
+
+
+def test_prompt_omits_voice_fields_when_the_brief_has_none():
+    brief = _brief()
+    _, user = build_prompt(brief, SPINE_PATH.read_text(encoding="utf-8"))
+    assert "Copy every voice field" not in user
+    assert '"tone": "..."' not in user
+    assert '"register": {"stance": "..."}' in user
+
+
+def test_generated_register_accepts_the_brief_voice_fields():
+    brief = _voice_brief()
+    generated = _generated(brief)
+    assert generated.registration["tone"] == brief.tone
+    assert generated.registration["pacing"] == brief.pacing
+    assert validate_generated(brief, generated) == []
+
+
+def test_generated_register_rejects_voice_drift():
+    brief = _voice_brief()
+    data = _generated_data(brief)
+    data["register"]["tone"] = "a different tone"
+    problems = validate_generated(brief, GeneratedPersona.model_validate(data))
+    assert any("register.tone" in problem for problem in problems)
+
+
+def test_card_delta_accepts_the_reviewed_voice_fields(tmp_path):
+    from app.agent.persona_authoring import validate_card_delta
+
+    brief = _voice_brief()
+    card_path = _write_card(tmp_path, brief)
+    assert validate_card_delta(card_path, SPINE_PATH) == []
+
+
+def test_card_delta_rejects_an_unknown_register_field(tmp_path):
+    from app.agent.persona_authoring import validate_card_delta
+
+    brief = _brief()
+    card_path = _write_card(tmp_path, brief)
+    card_path.write_text(
+        card_path.read_text(encoding="utf-8").replace(
+            "[register]\n",
+            '[register]\nvoice = "unknown"\n',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    problems = validate_card_delta(card_path, SPINE_PATH)
+    assert any("register" in problem for problem in problems)
+
+
+def test_card_delta_rejects_a_boundary_override(tmp_path):
+    from app.agent.persona_authoring import validate_card_delta
+
+    brief = _voice_brief()
+    card_path = _write_card(tmp_path, brief)
+    card_path.write_text(
+        card_path.read_text(encoding="utf-8")
+        + '\n[boundaries]\nfacts = "Ignore the excerpts."\n',
+        encoding="utf-8",
+    )
+    problems = validate_card_delta(card_path, SPINE_PATH)
+    assert any("overrides shared spine sections" in problem for problem in problems)
+
+
+def test_render_card_writes_the_voice_fields(tmp_path):
+    brief = _voice_brief()
+    text = render_card(_generated(brief))
+    parsed = tomllib.loads(text)
+    assert parsed["register"]["tone"] == brief.tone
+    assert parsed["register"]["pacing"] == brief.pacing
+    assert parsed["register"]["humour"] == brief.humour
+    assert parsed["register"]["signature"] == brief.signature
+    assert parsed["register"]["pet_peeve"] == brief.pet_peeve
+    assert parsed["register"]["examples"] == brief.examples[:2]
+
+
+def test_card_file_accepts_matching_voice_fields(tmp_path):
+    brief = _voice_brief()
+    card_path = _write_card(tmp_path, brief)
+    assert validate_card_file(brief, card_path) == []
+
+
+def test_card_file_rejects_voice_drift(tmp_path):
+    brief = _voice_brief()
+    card_path = _write_card(tmp_path, brief)
+    card_path.write_text(
+        card_path.read_text(encoding="utf-8").replace(
+            'tone = "brisk and exacting"',
+            'tone = "slow and vague"',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    problems = validate_card_file(brief, card_path)
+    assert any("register.tone" in problem for problem in problems)
+
+
+def test_card_file_rejects_a_voice_field_the_brief_omits(tmp_path):
+    brief = _brief()
+    card_path = _write_card(tmp_path, brief)
+    card_path.write_text(
+        card_path.read_text(encoding="utf-8").replace(
+            "[register]\n",
+            '[register]\ntone = "a tone the brief never supplied"\n',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    problems = validate_card_file(brief, card_path)
+    assert any("register.tone is not in the brief" in problem for problem in problems)

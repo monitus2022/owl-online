@@ -9,21 +9,23 @@ question. A subject without a selector falls back to the measured corpus path.
 """
 
 import logging
+from collections.abc import Mapping
 
 from langgraph.config import get_stream_writer
 
 from app.agent.nodes.common import (
+    coach_system,
     evidence_prompt,
     retrieve_evidence,
     stream_with_fallback,
 )
+from app.agent.persona import Persona, resolve_card
 from app.agent.state import AgentState
 from app.knowledge.lesson import LessonSelector
 from app.knowledge.materials import Material
 from app.pipeline.generate import (
     ABSTAIN_MESSAGE,
     CONVERSATION_NOTE,
-    INSTRUCTION_HIERARCHY,
     ground_answer,
     leaks_instructions,
     prompt_markers,
@@ -39,8 +41,7 @@ logger = logging.getLogger(__name__)
 PRACTICE_MATERIALS = 3
 
 SYSTEM = (
-    f"{INSTRUCTION_HIERARCHY}\n\n"
-    "You are O.W.L. Online, a revision coach. Use only the excerpts provided. "
+    "Use only the excerpts provided. "
     "Write one or two short practice questions on the requested topic, with a "
     "brief answer or marking points. Cite the id of every excerpt you use in "
     "square brackets, exactly as given. This is conversational practice, not a "
@@ -49,8 +50,7 @@ SYSTEM = (
 )
 
 PACK_SYSTEM = (
-    f"{INSTRUCTION_HIERARCHY}\n\n"
-    "You are O.W.L. Online, a revision coach. Use only the lesson notes "
+    "Use only the lesson notes "
     "provided. Write one or two short practice questions on the requested "
     "topic, with a brief answer or marking points. Cite the material id that "
     "starts each note you use, in square brackets, exactly as given. This is "
@@ -136,9 +136,18 @@ async def practice_node(
     fallback_llm: Llm | None = None,
     selector: LessonSelector | None = None,
     default_subject: str | None = None,
+    persona: Persona | None = None,
+    personas: Mapping[str, Persona] | None = None,
 ) -> dict[str, object]:
     question = state.get("standalone_question") or state["question"]
     subject = str(state.get("subject") or default_subject or "")
+    active = resolve_card(
+        subject,
+        enabled=state.get("persona_enabled", True),
+        persona=persona,
+        personas=personas,
+        default_subject=default_subject or subject,
+    )
     materials = await select_materials(
         selector,
         subject,
@@ -146,7 +155,7 @@ async def practice_node(
         min(state.get("top_k", top_k), PRACTICE_MATERIALS),
     )
     if materials:
-        system = PACK_SYSTEM
+        system = coach_system(PACK_SYSTEM, active, notes=True)
         note = student_note(state.get("student_name"))
         if note:
             system = f"{system}\n\n{note}"
@@ -217,7 +226,7 @@ async def practice_node(
         chunks,
         context=state.get("conversation_context", ""),
     )
-    system = SYSTEM
+    system = coach_system(SYSTEM, active)
     note = student_note(state.get("student_name"))
     if note:
         system = f"{system}\n\n{note}"
