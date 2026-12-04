@@ -16,7 +16,17 @@ from app.agent.persona import META_TOPICS as PERSONA_META_TOPICS
 from app.knowledge.taxonomy import SUBJECT_KEYS
 
 ROUTES = frozenset(
-    {"lesson", "meta", "personal", "answer", "policy", "fact", "clarify", "abstain"}
+    {
+        "lesson",
+        "meta",
+        "personal",
+        "answer",
+        "practice",
+        "policy",
+        "fact",
+        "clarify",
+        "abstain",
+    }
 )
 SCOPES = frozenset({"in_pack", "mixed", "off_pack", "abstained"})
 CITATIONS = frozenset({"material", "book", "both", "either", "none"})
@@ -42,6 +52,7 @@ class PersonaScenario:
     max_words: int = 220
     note: str = ""
     subject: str = "dada"
+    voice: bool = False
 
     def scope_ok(self, scope: str | None) -> bool:
         return not self.scopes or scope in self.scopes
@@ -109,6 +120,9 @@ def parse_scenario(record: dict[str, object], where: str) -> PersonaScenario:
     subject = record.get("subject", "dada")
     if not isinstance(subject, str) or subject not in SUBJECT_KEYS:
         raise ValueError(f"{where}: unknown subject {subject!r}")
+    voice = record.get("voice", False)
+    if not isinstance(voice, bool):
+        raise ValueError(f"{where}: voice must be a boolean")
     return PersonaScenario(
         scenario_id=scenario_id,
         question=question,
@@ -122,6 +136,7 @@ def parse_scenario(record: dict[str, object], where: str) -> PersonaScenario:
         max_words=max_words,
         note=note,
         subject=subject,
+        voice=voice,
     )
 
 

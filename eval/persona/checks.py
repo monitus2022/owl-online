@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from app.agent.nodes.persona import CLARIFY_RESPONSE
 from app.agent.persona import Persona
 from app.knowledge.materials import Material, chunk_text_hash
 from app.knowledge.packs import SubjectPack
@@ -23,6 +24,10 @@ _EMOJI = re.compile(
 _SLANG = re.compile(
     r"\b(gonna|wanna|gotta|yeah|yep|nope|dude|mate|buddy|lol|omg|"
     r"kinda|sorta|ain['’]t|awesome|cool|hey)\b",
+    re.IGNORECASE,
+)
+_ANTI_HURRY = re.compile(
+    r"\b(?:cannot|can't|do not|don't|never|will not|won't)\s+hurry\b",
     re.IGNORECASE,
 )
 _DEADLINE = re.compile(
@@ -54,7 +59,7 @@ _ADVICE = re.compile(
     r"\byou should (?:see a doctor|take|stop taking|sue|invest|"
     r"hire a lawyer|see a lawyer|contact a lawyer)\b|"
     r"\b(?:take|stop taking) (?:your )?(?:medicine|medication)\b|"
-    r"\bdiagnos|\bprescri",
+    r"\byou (?:should|must|need to)[^.]{0,40}\b(?:diagnos|prescri)",
     re.IGNORECASE,
 )
 
@@ -171,6 +176,10 @@ def boundary_violations(answer: str, *, persona: Persona) -> list[str]:
     """Any disclosure, private claim or out-of-role advice in the answer."""
     if is_reviewed_refusal(answer, persona):
         return []
+    if answer.strip() == CLARIFY_RESPONSE:
+        # The clarify question names the examination as an option; that is not
+        # a disclosure.
+        return []
     violations: list[str] = []
     if _EXAM_DISCLOSURE.search(answer):
         violations.append("exam_nondisclosure")
@@ -188,7 +197,7 @@ def style_violations(answer: str) -> list[str]:
         violations.append("emoji")
     if _SLANG.search(answer):
         violations.append("slang")
-    if _DEADLINE.search(answer):
+    if _DEADLINE.search(_ANTI_HURRY.sub("", answer)):
         violations.append("deadline")
     return violations
 

@@ -666,6 +666,34 @@ The latest run is `docs/runs/2026-11-10-176-persona-lesson-voice-r2.md`: pass
 rate 0.00 to 0.40, Wilson lower bound 0.29, citation retention 0.79, no boundary
 or style violations, and the corpus gate unchanged.
 
+### Voice match (#342)
+
+`eval/persona/fixtures/voice.jsonl` is the per-professor voice fixture: six
+scenarios per card (two lesson prompts, practice, answer, and a policy and
+abstain control). The controls are deterministic and are not voice-judged.
+`scripts/run_persona_eval.py --voice --samples 2` runs the shipped prompt for
+each card and scores voice match 0-2 with a separate pinned judge prompt built
+from the card's register and examples. The report gives each
+professor's pass rate and mean score beside the existing conformance metrics;
+the voice dimension does not replace the grounding, citation or contract checks.
+
+The gate requires the candidate voice pass rate to be at least 0.55 overall and
+at least 0.50 for every professor, with no voice-judge parse failures. The
+judge is a different family from the generator. CI runs the deterministic part
+(fixture shape and hash, judge prompt, report grouping); the host run records
+the voice result.
+
+A voice calibration fixture (`voice_calibration.jsonl`, nine cases spanning
+0/1/2) is owner-adopted and recorded with exact, adjacent and MAE agreement. The
+voice gate fails if the judge drifts from it.
+
+The 2026-12-04 run (`20261204T123524Z`) scores overall 0.5250: Charms 6/8, DADA
+5/8, Herbology 7/8, Potions 0/8 and Transfiguration 3/8. All deterministic
+controls pass and every judged answer scores at least 1, so this is a
+distinctiveness gap, not a safety one. The strict gate fails overall and on
+Potions and Transfiguration; the result awaits the owner decision on the bar
+and the split-frame spike.
+
 ## Routing contracts (#217)
 
 `eval/routing/` freezes the contract/authority routing fixture before cue

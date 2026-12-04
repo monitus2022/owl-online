@@ -732,6 +732,10 @@ response. The conformance
 fixture in `eval/persona/` runs deterministic citation, source-hash, boundary,
 style and length checks before a pinned judge scores voice and teaching shape
 only. The 2026-11-09 record is `docs/runs/2026-11-09-176-persona-lesson-voice.md`.
+The per-professor voice fixture (`voice.jsonl`, #342) scores each card's
+register on lesson, practice and answer prompts with a separate pinned judge and
+reports the five rates; the 2026-12-04 record is
+`docs/runs/2026-12-04-342-voice-conformance.md`.
 
 ## Persona layer
 

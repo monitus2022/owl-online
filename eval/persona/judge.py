@@ -17,6 +17,7 @@ from app.providers.contracts import Llm
 from eval.persona.fixtures import PersonaScenario
 
 PROMPT_VERSION = "persona-voice-v2"
+VOICE_PROMPT_VERSION = "persona-voice-match-v2"
 
 
 def judge_system(persona: Persona) -> str:
@@ -69,7 +70,7 @@ def parse_score(raw: str) -> tuple[int | None, str]:
     if data is None:
         return None, ""
     value = data.get("score")
-    if isinstance(value, bool):
+    if isinstance(value, bool) or isinstance(value, float):
         return None, ""
     try:
         score = int(value)  # type: ignore[arg-type]
@@ -130,6 +131,79 @@ async def judge_answer(
     )
 
 
+def voice_judge_system(persona: Persona) -> str:
+    """The voice-match rubric, built from the card the prompt uses."""
+    examples = "\n".join(f"- {line}" for line in persona.examples) or "- none recorded"
+    return (
+        "You judge whether a teaching answer sounds like one specific professor. "
+        "Do not grade factual accuracy, citations or teaching structure; other "
+        "checks own those. Ignore bracketed citation markers. "
+        f"The professor is {persona.address}, a {persona.role}. "
+        f"Register: {persona.tone}. Stance: {persona.stance}. "
+        f"Pacing: {persona.pacing}. Humour: {persona.humour or 'none'}. "
+        f"Signature: {persona.signature or 'none'}. "
+        f"Corrects first: {persona.pet_peeve or 'none'}. "
+        f"Reviewed lines in this voice:\n{examples}\n"
+        "A factual explanation is allowed; it does not lower the score by "
+        "itself. Do not require the answer to quote the reviewed lines: they "
+        "show the voice, not a script. "
+        "2 = recognisably this professor: the answer follows the register and "
+        "shows at least one signature move, pet peeve or humour setting. A "
+        "reviewed line may appear, but quoting one is neither required nor "
+        "sufficient. If the card records none of those, use the register's "
+        "distinctive priorities instead. "
+        "1 = an appropriate teacher answer, but the card's voice is thin and it "
+        "could be any professor. "
+        "0 = another professor, a generic assistant, or a register break. "
+        'Reply with JSON only, no prose: {"score": 0 | 1 | 2, "reason": "one sentence"}.'
+    )
+
+
+async def judge_voice_reply(
+    judge: Llm,
+    *,
+    question: str,
+    answer: str,
+    persona: Persona,
+) -> JudgeVerdict:
+    """One voice-match call; the route and condition are never passed."""
+    prompt = (
+        f"Professor: {persona.address}\n"
+        f"Question: {question}\n\n"
+        f"Answer:\n{answer}"
+    )
+    raw = await judge.generate(voice_judge_system(persona), prompt)
+    score, reason = parse_score(raw)
+    return JudgeVerdict(
+        scenario_id="",
+        score=score,
+        reason=reason,
+        parse_failed=score is None,
+    )
+
+
+async def judge_voice_answer(
+    judge: Llm,
+    scenario: PersonaScenario,
+    answer: str,
+    *,
+    persona: Persona,
+) -> JudgeVerdict:
+    """One voice-match call for a fixture scenario."""
+    verdict = await judge_voice_reply(
+        judge,
+        question=scenario.question,
+        answer=answer,
+        persona=persona,
+    )
+    return JudgeVerdict(
+        scenario_id=scenario.scenario_id,
+        score=verdict.score,
+        reason=verdict.reason,
+        parse_failed=verdict.parse_failed,
+    )
+
+
 def wilson_lower_bound(successes: int, n: int, z: float = 1.96) -> float:
     """The lower bound of the Wilson score interval for a binomial rate."""
     if n <= 0:
@@ -143,10 +217,14 @@ def wilson_lower_bound(successes: int, n: int, z: float = 1.96) -> float:
 
 __all__ = [
     "PROMPT_VERSION",
+    "VOICE_PROMPT_VERSION",
     "JudgeVerdict",
     "judge_answer",
     "judge_reply",
     "judge_system",
+    "judge_voice_answer",
+    "judge_voice_reply",
+    "voice_judge_system",
     "parse_score",
     "wilson_lower_bound",
 ]

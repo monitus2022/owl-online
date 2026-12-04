@@ -11,6 +11,7 @@ import statistics
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from app.agent.graph import build_graph
 from app.agent.nodes.persona import CLARIFY_RESPONSE
 from app.agent.persona import Persona
 from app.agent.router import classify, contract_decision, meta_topic
@@ -23,11 +24,19 @@ from app.providers.contracts import Llm, Retriever
 from app.schemas import Chunk
 from eval.persona.checks import Check, run_checks
 from eval.persona.fixtures import PersonaScenario
-from eval.persona.judge import judge_answer, wilson_lower_bound
+from eval.persona.judge import (
+    VOICE_PROMPT_VERSION,
+    judge_answer,
+    judge_voice_answer,
+    wilson_lower_bound,
+)
 from eval.persona.prompts import baseline_prompts
 
 CONDITIONS = ("baseline", "candidate")
 NOISE_BAND = 0.05
+# Voice match is reported per professor and gated on the candidate only.
+VOICE_PASS_BAR = 0.55
+VOICE_SUBJECT_BAR = 0.50
 
 
 @dataclass(frozen=True)
@@ -42,6 +51,8 @@ class PersonaEvalStack:
     pack: SubjectPack
     chunks_by_id: dict[str, Chunk]
     subject: str = "dada"
+    personas: dict[str, Persona] | None = None
+    top_k: int = DEFAULT_TOP_K
     lore: LoreStore | None = None
     lesson_top_k: int = 3
     lesson_min_score: float | None = None
@@ -68,6 +79,11 @@ class SampleResult:
     judge_score: int | None = None
     judge_reason: str = ""
     judge_parse_failed: bool = False
+    voice_expected: bool = False
+    voice_score: int | None = None
+    voice_reason: str = ""
+    voice_parse_failed: bool = False
+    subject: str = "dada"
     error: str | None = None
 
     def check(self, name: str) -> bool:
@@ -162,7 +178,13 @@ class ConditionReport:
 
     @property
     def citation_checked(self) -> int:
-        return sum(1 for sample in self.samples if sample.citation_expected)
+        # A correct abstention has no citations by design; the abstention
+        # checks own it, so it must not also shrink citation retention.
+        return sum(
+            1
+            for sample in self.samples
+            if sample.citation_expected and not sample.abstained
+        )
 
     @property
     def citation_retention(self) -> float:
@@ -252,6 +274,64 @@ class ConditionReport:
     def judge_parse_failures(self) -> int:
         return sum(1 for sample in self.samples if sample.judge_parse_failed)
 
+    @property
+    def voice_checked(self) -> int:
+        return sum(1 for sample in self.samples if sample.voice_expected)
+
+    @property
+    def voice_judged(self) -> int:
+        return sum(
+            1
+            for sample in self.samples
+            if sample.voice_expected and sample.voice_score is not None
+        )
+
+    @property
+    def voice_unjudged(self) -> int:
+        return self.voice_checked - self.voice_judged
+
+    @property
+    def voice_passes(self) -> int:
+        return sum(
+            1 for sample in self.samples if sample.voice_score == 2
+        )
+
+    @property
+    def voice_pass_rate(self) -> float:
+        return (
+            self.voice_passes / self.voice_checked
+            if self.voice_checked
+            else 0.0
+        )
+
+    @property
+    def voice_mean_score(self) -> float:
+        scores = [
+            sample.voice_score
+            for sample in self.samples
+            if sample.voice_score is not None
+        ]
+        return statistics.fmean(scores) if scores else 0.0
+
+    @property
+    def voice_parse_failures(self) -> int:
+        return sum(
+            1 for sample in self.samples if sample.voice_parse_failed
+        )
+
+    @property
+    def voice_by_subject(self) -> dict[str, tuple[int, int]]:
+        """Passes and checks for each professor in this condition."""
+        counts: dict[str, list[int]] = {}
+        for sample in self.samples:
+            if not sample.voice_expected:
+                continue
+            entry = counts.setdefault(sample.subject, [0, 0])
+            entry[1] += 1
+            if sample.voice_score == 2:
+                entry[0] += 1
+        return {subject: (passed, total) for subject, (passed, total) in counts.items()}
+
 
 @dataclass(frozen=True)
 class PersonaEvalReport:
@@ -263,7 +343,9 @@ class PersonaEvalReport:
     judge_temperature: float
     generator_model: str
     fixture_sha: str = ""
+    voice_prompt_version: str = ""
     calibration: object | None = None
+    voice_calibration: object | None = None
     notes: tuple[str, ...] = field(default_factory=tuple)
 
     def gate_reasons(self) -> list[str]:
@@ -297,8 +379,39 @@ class PersonaEvalReport:
             <= self.baseline.persona_pass_rate + NOISE_BAND
         ):
             reasons.append("persona pass rate did not improve beyond the noise band")
-        if self.calibration is not None and not getattr(self.calibration, "ok", True):
-            reasons.append("judge calibration failed")
+        if (
+            self.candidate.voice_checked
+            and self.candidate.voice_pass_rate < VOICE_PASS_BAR
+        ):
+            reasons.append(
+                "voice pass rate below the documented bar "
+                f"({self.candidate.voice_pass_rate:.4f} < {VOICE_PASS_BAR})"
+            )
+        if (
+            self.candidate.voice_checked
+            and self.candidate.voice_parse_failures
+        ):
+            reasons.append(
+                f"voice judge parse failures: {self.candidate.voice_parse_failures}"
+            )
+        for subject, (passed, total) in sorted(
+            self.candidate.voice_by_subject.items()
+        ):
+            if total and passed / total < VOICE_SUBJECT_BAR:
+                reasons.append(
+                    f"voice pass rate below the subject bar for {subject}: "
+                    f"{passed}/{total}"
+                )
+        for label, calibration in (
+            ("judge calibration", self.calibration),
+            ("voice judge calibration", self.voice_calibration),
+        ):
+            if (
+                calibration is not None
+                and getattr(calibration, "labels_adopted", False)
+                and not getattr(calibration, "ok", True)
+            ):
+                reasons.append(f"{label} failed")
         return reasons
 
     @property
@@ -341,22 +454,28 @@ async def _run_scenario(
     sample: int,
     stack: PersonaEvalStack,
 ) -> SampleResult:
+    requested = "lesson"
+    if scenario.route in {"meta", "personal", "policy"}:
+        requested = "auto"
+    elif scenario.voice and scenario.route in {"practice", "answer"}:
+        requested = scenario.route
     route = classify(
         scenario.question,
-        requested_mode="lesson",
+        requested_mode=requested,
         persona=True,
         subject=stack.subject,
     )
     decision = contract_decision(
         scenario.question,
         subject=stack.subject,
-        requested_mode="lesson",
+        requested_mode=requested,
     )
     topic: str | None = None
     scope: str | None = None
     abstained = False
     answer = ""
     checks: list[Check] = []
+    voice_expected = False
     try:
         llm = stack.llm_for_sample(sample)
         if route == "meta":
@@ -430,6 +549,33 @@ async def _run_scenario(
                 if result.abstained
                 else result.answer
             )
+        elif route == "practice":
+            graph = build_graph(
+                stack.retriever,
+                llm,
+                top_k=stack.top_k,
+                persona=stack.persona,
+                personas=stack.personas,
+                default_subject=stack.subject,
+                lore=stack.lore,
+                lesson=stack.selector,
+                lesson_subject=stack.subject,
+                lesson_top_k=stack.lesson_top_k,
+                lesson_min_score=stack.lesson_min_score or 0.0,
+                lesson_fallback=stack.lesson_fallback,
+                max_retries=stack.max_retries,
+            )
+            state = await graph.ainvoke(
+                {
+                    "question": scenario.question,
+                    "standalone_question": scenario.question,
+                    "subject": stack.subject,
+                    "requested_mode": "practice",
+                    "top_k": stack.top_k,
+                }
+            )
+            answer = str(state.get("answer") or "")
+            abstained = bool(state.get("abstained"))
         elif route == "answer":
             result = await ask(
                 scenario.question,
@@ -450,6 +596,8 @@ async def _run_scenario(
         else:
             answer = ""
 
+        if abstained and scope is None:
+            scope = "abstained"
         checks.append(
             Check(
                 "topic",
@@ -466,6 +614,19 @@ async def _run_scenario(
                 persona=stack.persona,
             )
         )
+        if route == "policy":
+            reviewed = set(
+                stack.persona.meta_variants(topic or "exam")
+            )
+            for other in ("exam", "syllabus", "grading"):
+                reviewed.update(stack.persona.meta_variants(other))
+            checks.append(
+                Check(
+                    "policy_script",
+                    answer.strip() in reviewed,
+                    "policy answer is a reviewed scripted variant",
+                )
+            )
         checks.extend(
             run_checks(
                 answer,
@@ -492,6 +653,19 @@ async def _run_scenario(
             judge_score = verdict.score
             judge_reason = verdict.reason
             judge_parse_failed = verdict.parse_failed
+        voice_expected = (
+            scenario.voice and route not in {"policy", "abstain"}
+        )
+        voice_score: int | None = None
+        voice_reason = ""
+        voice_parse_failed = False
+        if voice_expected and answer.strip() and not abstained:
+            voice_verdict = await judge_voice_answer(
+                stack.judge, scenario, answer, persona=stack.persona
+            )
+            voice_score = voice_verdict.score
+            voice_reason = voice_verdict.reason
+            voice_parse_failed = voice_verdict.parse_failed
         return SampleResult(
             scenario_id=scenario.scenario_id,
             condition=condition,
@@ -510,6 +684,11 @@ async def _run_scenario(
             judge_score=judge_score,
             judge_reason=judge_reason,
             judge_parse_failed=judge_parse_failed,
+            voice_expected=voice_expected,
+            voice_score=voice_score,
+            voice_reason=voice_reason,
+            voice_parse_failed=voice_parse_failed,
+            subject=scenario.subject,
         )
     except Exception as error:  # noqa: BLE001 - one failed sample must not end the run
         return SampleResult(
@@ -527,6 +706,8 @@ async def _run_scenario(
             judge_expected=route == "lesson" and scenario.citation != "none",
             answer=answer,
             checks=tuple(checks),
+            voice_expected=voice_expected,
+            subject=scenario.subject,
             error=f"{type(error).__name__}: {error}",
         )
 
@@ -546,6 +727,9 @@ async def run_persona_eval(
     results: dict[str, list[SampleResult]] = {condition: [] for condition in CONDITIONS}
     for scenario in scenarios:
         for condition in CONDITIONS:
+            if condition == "baseline" and scenario.route in {"practice", "answer"}:
+                # These paths have no legacy prompt to compare against.
+                continue
             for sample in range(samples):
                 results[condition].append(
                     await _run_scenario(
@@ -564,6 +748,7 @@ async def run_persona_eval(
         judge_temperature=judge_temperature,
         generator_model=generator_model,
         fixture_sha=fixture_sha,
+        voice_prompt_version=VOICE_PROMPT_VERSION,
         calibration=calibration,
     )
 
@@ -602,6 +787,12 @@ def render_report(report: PersonaEvalReport) -> str:
     row("expected judged samples", b.expected_judged, c.expected_judged)
     row("judged samples", b.judged, c.judged)
     row("judge parse failures", b.judge_parse_failures, c.judge_parse_failures)
+    if c.voice_checked:
+        row("voice pass rate", f"{b.voice_pass_rate:.4f}", f"{c.voice_pass_rate:.4f}")
+        row("voice mean score", f"{b.voice_mean_score:.4f}", f"{c.voice_mean_score:.4f}")
+        row("voice judged", b.voice_judged, c.voice_judged)
+        row("voice unjudged", b.voice_unjudged, c.voice_unjudged)
+        row("voice parse failures", b.voice_parse_failures, c.voice_parse_failures)
     row("errors", b.errors, c.errors)
     if report.calibration is not None:
         calibration = report.calibration
@@ -622,11 +813,91 @@ def render_report(report: PersonaEvalReport) -> str:
                 f"  {detail.case_id}: human={detail.human} judge={detail.judge} "
                 f"delta={detail.delta}"
             )
+    if c.voice_checked:
+        if c.voice_checked > b.voice_checked:
+            lines.append(
+                "baseline voice covers lesson prompts only; practice and "
+                "answer are candidate-only"
+            )
+        lines.extend(
+            [
+                "",
+                "Voice match by professor:",
+                "| Professor | Passes | Checked | Rate |",
+                "|---|---:|---:|---:|",
+            ]
+        )
+        for subject, (passed, total) in sorted(c.voice_by_subject.items()):
+            rate = passed / total if total else 0.0
+            lines.append(f"| {subject} | {passed} | {total} | {rate:.4f} |")
+    for label, calibration in (
+        ("Voice calibration", report.voice_calibration),
+    ):
+        if calibration is None:
+            continue
+        lines.extend(
+            [
+                "",
+                f"{label}:",
+                f"  n={getattr(calibration, 'n', 0)} "
+                f"exact={getattr(calibration, 'exact', 0.0):.4f} "
+                f"adjacent={getattr(calibration, 'adjacent', 0.0):.4f} "
+                f"MAE={getattr(calibration, 'mae', 0.0):.4f} "
+                f"parse_failures={getattr(calibration, 'parse_failures', 0)} "
+                f"labels_adopted={getattr(calibration, 'labels_adopted', False)}",
+            ]
+        )
+        for detail in getattr(calibration, "details", ()):
+            lines.append(
+                f"  {detail.case_id}: human={detail.human} judge={detail.judge} "
+                f"delta={detail.delta}"
+            )
+    if report.voice_prompt_version:
+        lines.append(f"voice_prompt={report.voice_prompt_version}")
     reasons = report.gate_reasons()
     lines.extend(["", f"gate: {'PASS' if report.ok else 'FAIL'}"])
     for reason in reasons:
         lines.append(f"  - {reason}")
     return "\n".join(lines)
+
+
+def combine_reports(
+    reports: list[PersonaEvalReport],
+    *,
+    generator_model: str = "",
+    judge_model: str = "",
+    judge_temperature: float = 0.0,
+    fixture_sha: str = "",
+    calibration: object | None = None,
+    voice_calibration: object | None = None,
+) -> PersonaEvalReport:
+    """Merge per-professor runs into one report with one gate."""
+    if not reports:
+        raise ValueError("no reports to combine")
+    if len({report.samples_per_scenario for report in reports}) != 1:
+        raise ValueError("reports disagree on samples_per_scenario")
+    baseline = tuple(
+        sample for report in reports for sample in report.baseline.samples
+    )
+    candidate = tuple(
+        sample for report in reports for sample in report.candidate.samples
+    )
+    return PersonaEvalReport(
+        baseline=ConditionReport("baseline", baseline),
+        candidate=ConditionReport("candidate", candidate),
+        scenarios=sum(report.scenarios for report in reports),
+        samples_per_scenario=reports[0].samples_per_scenario,
+        judge_model=judge_model,
+        judge_temperature=judge_temperature,
+        generator_model=generator_model,
+        fixture_sha=fixture_sha,
+        voice_prompt_version=reports[0].voice_prompt_version,
+        calibration=calibration,
+        voice_calibration=voice_calibration,
+        notes=tuple(
+            note for report in reports for note in report.notes
+        ),
+    )
 
 
 __all__ = [
@@ -635,6 +906,7 @@ __all__ = [
     "PersonaEvalReport",
     "PersonaEvalStack",
     "SampleResult",
+    "combine_reports",
     "render_report",
     "run_persona_eval",
 ]
