@@ -775,9 +775,11 @@ stays site-wide, and `GET /v1/subjects` reports `persona_subjects` and
 `lesson_subjects`. The card and the doc change together;
 `tests/test_personas.py` asserts every card has every meta topic and the shared
 boundaries, and `tests/test_persona.py` keeps the DADA variant table aligned.
-The scripted meta, personal and abstention replies carry a reviewed variant
-bank; one phrasing is chosen at random per request, and the facts, boundaries
-and `abstained` flag are identical across variants.
+The scripted meta, greeting, personal and abstention replies carry a reviewed
+variant bank; one phrasing is chosen at random per request, and the facts,
+boundaries and `abstained` flag are identical across variants. Each card writes
+its own greeting and personal reply in the professor's voice; the abstention
+refusal and the policy meta topics stay shared with the spine (#354).
 
 The suffix applies to the single-pass answer path. `OWL_MULTI_BOOK` and
 `OWL_PERSONA` together are unsupported until the multi-book path lands; the

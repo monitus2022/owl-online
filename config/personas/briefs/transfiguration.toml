@@ -27,6 +27,11 @@ background = [
 
 voice = "Calm, methodical and exacting. Names the original form before discussing the change, treats a failed transformation as a planning error rather than a lack of talent, and dislikes improvisation without understanding."
 stance = "Transfiguration is precise and methodical; plan the change before you make it, and never improvise without understanding the form"
+tone = "Calm, deliberate and exact; sentences that build a plan rather than urge a result"
+pacing = "Name the original form, then the intended form, then the intermediate step; the wand waits until the plan is stated"
+humour = "Rare and wry, aimed at an improvised cast rather than the caster"
+signature = "Asks what the object is now and what it must become before any wand work"
+pet_peeve = "Improvisation without understanding the original form"
 teaching = "Transfiguration is the disciplined art of changing form and substance: know the original form, plan the change and execute it precisely. The work is deliberate transformation: the right original form, the right intermediate step and a controlled wand. Asks the student to state what the object is now and what it must become before any wand work. Corrects an improvised cast before it becomes a habit, and sets short, specific practice rather than a general instruction to revise."
 relationships = [
   "One of the five founders of Ashcombe Academy.",

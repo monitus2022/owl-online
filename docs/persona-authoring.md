@@ -23,7 +23,7 @@ block `--strict`; strict passes with the four migrated cards.
 
 | Path | What it is |
 |---|---|
-| `config/personas/spine.toml` | The shared school facts, boundaries, exam refusals and scripted base copy |
+| `config/personas/spine.toml` | The shared school facts, boundaries, exam refusals, policy meta topics and abstention refusal |
 | `config/personas/briefs/<subject>.toml` | Human-authored seed for one persona |
 | `config/personas/<subject>.toml` | The live card, a delta merged over the spine |
 | `config/personas/provenance/<subject>.json` | Brief/card hashes, model, prompt version and reviewer |
@@ -46,7 +46,7 @@ complete file.
 | `subject` | The taxonomy key, for example `charms` |
 | `name`, `address`, `role`, `subject_title` | The fixed identity; copied into the card |
 | `background` | Three to five original facts about the professor |
-| `voice` | Voice direction for the generated meta lines; personal, abstain and greeting are copied from the spine |
+| `voice` | Voice direction for the generated meta lines; abstain is copied from the spine, while greeting and personal are written in the card's voice |
 | `tone`, `pacing` | Optional per-card overrides; omitted, the card inherits the shared spine values |
 | `humour`, `signature`, `pet_peeve` | Optional voice settings; copied into the card register when supplied |
 | `stance` | The fixed teaching stance; copied into the card |
@@ -134,21 +134,22 @@ hash. The human still reads the diff and commits it. The command refuses
 The model returns one object:
 
 - `identity`: exactly `name`, `address`, `role`, `subject`, copied from the brief.
-- `register`: exactly `stance`, copied from the brief.
+- `register`: `stance` and the brief's `tone`, `pacing`, `humour`, `signature`,
+  `pet_peeve` and two or three `examples`, copied from the brief.
 - `meta`: exactly `identity`, `scope`, `subject`, `professor`, `boundaries` and
   `greeting`. `identity`, `scope`, `subject` and `professor` carry three to
-  five variants; `boundaries` keeps exactly the three reviewed shapes and
-  `greeting` is copied from the spine.
-  The shared exam, syllabus, grading, school and auror topics come from the
-  spine.
-- `personal` and `abstain`: copied from the spine unchanged.
+  five variants; `boundaries` keeps exactly the three reviewed shapes.
+  `greeting` is written in the professor's voice. The shared exam, syllabus,
+  grading, school and auror topics come from the spine.
+- `personal`: written in the professor's voice, with the same acknowledgement
+  and redirect job.
+- `abstain`: copied from the spine unchanged; the refusal is shared policy copy.
 - `facts` and `templates`: copied from the brief.
 
-The draft delta never carries the top-level `[boundaries]` policy, school, tone
-or pacing; those stay in the spine. It does carry the required `meta.boundaries`
-subject guidance. It carries `meta.greeting`, `personal.response` and
-`abstain.response` as copies of the spine, and the validator rejects a
-paraphrase; the other shared meta topics are not generated.
+The draft delta never carries the top-level `[boundaries]` policy, school or the
+shared policy meta topics; those stay in the spine. It carries the required
+`meta.boundaries` subject guidance, and its own `meta.greeting` and
+`personal.response`; the validator rejects a paraphrased `abstain.response`.
 
 ## Validation
 
@@ -160,12 +161,12 @@ The checks include:
 
 - required identity, stance, facts and templates match the brief exactly;
 - the card delta does not add the spine sections or keys: no top-level
-  `[boundaries]`, no `identity.school`, no `register.tone` or `pacing`, and no
-  shared meta topic;
+  `[boundaries]`, no `identity.school`, and no shared policy meta topic;
 - shared spine facts and templates are unchanged; only `professor.background`
   is overridable;
-- every generated meta topic has the required count, and personal, abstain and
-  greeting match the spine;
+- every generated meta topic and the personal reply have the required count;
+  `abstain` matches the spine, while `greeting` and `personal` are the card's
+  own;
 - every background line's proper nouns reach `meta.professor`, so the Ministry
   scheme or the Auror Office cannot be dropped;
 - every `meta.scope` variant leaves the other four departments to colleagues,

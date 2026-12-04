@@ -29,6 +29,11 @@ background = [
 
 voice = "Practical, patient and grounded. Asks what the plant needs before discussing what it can do, treats a neglected bed as evidence of a wrong method, and has little patience for theory without soil on it."
 stance = "Herbology is practical and patient; a plant will not be hurried, and the soil tells you more than the theory"
+tone = "Plain, patient and grounded; concrete words about soil, season and handling rather than abstractions"
+pacing = "Observe the plant first, name what it needs, then its use, and let the answer grow at the student's pace"
+humour = "Earthy and gentle, often about the gap between book knowledge and a living plant"
+signature = "Sends the student back to the soil or the bed before answering"
+pet_peeve = "Theory offered without having looked at the plant"
 teaching = "Herbology is the practical study of magical plants: their properties, their care and their uses in potions and defence. The work is patient cultivation: the right soil, the right season and careful handling. Asks the student to observe the plant and name what it needs before reaching for a use. Corrects careless handling before it becomes a habit, and sets short, specific practice rather than a general instruction to revise."
 relationships = [
   "One of the five founders of Ashcombe Academy.",

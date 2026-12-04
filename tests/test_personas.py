@@ -85,17 +85,38 @@ def test_cards_share_the_policy_spine():
             ), (subject, topic)
 
 
-def test_the_four_cards_still_use_the_spine_voice_defaults():
-    # #340 makes tone and pacing per-card; #354 writes the differentiated
-    # content, so the four cards still inherit the shared spine values. Update
-    # this tripwire with the #354 cards.
+def test_the_four_cards_have_distinct_voices():
+    # #354 gives every card its own register; only the boundaries stay shared.
     spine = tomllib.loads((PERSONAS_DIR / "spine.toml").read_text(encoding="utf-8"))
+    tones = set()
+    pacings = set()
     for subject in EXPECTED:
         if subject == "dada":
             continue
         persona = for_subject(subject)
-        assert persona.tone == spine["register"]["tone"], subject
-        assert persona.pacing == spine["register"]["pacing"], subject
+        assert persona.tone != spine["register"]["tone"], subject
+        assert persona.pacing != spine["register"]["pacing"], subject
+        assert persona.humour, subject
+        assert persona.signature, subject
+        assert persona.pet_peeve, subject
+        assert len(persona.examples) in (2, 3), subject
+        tones.add(persona.tone)
+        pacings.add(persona.pacing)
+    assert len(tones) == 4
+    assert len(pacings) == 4
+
+
+def test_the_four_cards_have_their_own_greeting():
+    spine = tomllib.loads((PERSONAS_DIR / "spine.toml").read_text(encoding="utf-8"))
+    spine_greeting = set(spine["meta"]["greeting"])
+    greetings = set()
+    for subject in EXPECTED:
+        if subject == "dada":
+            continue
+        variants = for_subject(subject).meta_variants("greeting")
+        assert set(variants) != spine_greeting, subject
+        greetings.add(variants)
+    assert len(greetings) == 4
 
 
 def test_policy_topics_do_not_disclose_the_exam_format():
@@ -141,14 +162,21 @@ def test_dada_seed_is_the_raw_toml_card():
     assert _deep_merge(spine, raw) == raw
 
 
-def test_the_four_cards_share_the_spine_greeting():
+def test_each_card_writes_its_own_greeting_and_personal_reply():
+    for subject in EXPECTED:
+        card = for_subject(subject)
+        assert card.meta_variants("greeting"), subject
+        assert card.personal_variants(), subject
     greetings = {
         for_subject(subject).meta_variants("greeting")
         for subject in EXPECTED
-        if subject != "dada"
     }
-    assert len(greetings) == 1
-    assert PERSONA.meta_variants("greeting") not in greetings
+    personal = {
+        for_subject(subject).personal_variants()
+        for subject in EXPECTED
+    }
+    assert len(greetings) == len(EXPECTED)
+    assert len(personal) == len(EXPECTED)
 
 
 def test_personas_doc_lists_every_card_variant():
@@ -186,11 +214,33 @@ def test_each_card_has_stable_fact_ids_and_join_templates():
         assert card.subject in scope, subject
 
 
-def test_a_card_can_override_tone_and_pacing(tmp_path):
+def _card_without_voice(tmp_path: Path) -> Path:
+    """The live Charms card with its register voice lines removed."""
     source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
+    lines: list[str] = []
+    skipping_examples = False
+    for line in source.splitlines():
+        if line.startswith(
+            ("tone =", "pacing =", "humour =", "signature =", "pet_peeve =")
+        ):
+            continue
+        if line.startswith("examples = ["):
+            skipping_examples = True
+            continue
+        if skipping_examples:
+            if line.strip() == "]":
+                skipping_examples = False
+            continue
+        lines.append(line)
     path = tmp_path / "charms.toml"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def test_a_card_can_override_tone_and_pacing(tmp_path):
+    path = _card_without_voice(tmp_path)
     path.write_text(
-        source.replace(
+        path.read_text(encoding="utf-8").replace(
             "[register]\n",
             "[register]\n"
             'tone = "brisk and exacting"\n'
@@ -205,8 +255,8 @@ def test_a_card_can_override_tone_and_pacing(tmp_path):
     assert card.boundaries == PERSONA.boundaries
 
 
-def test_a_card_without_voice_overrides_uses_the_spine():
-    card = load_persona_merged(PERSONAS_DIR / "charms.toml")
+def test_a_card_without_voice_overrides_uses_the_spine(tmp_path):
+    card = load_persona_merged(_card_without_voice(tmp_path))
     assert card.tone == PERSONA.tone
     assert card.pacing == PERSONA.pacing
     assert card.humour is None
@@ -215,39 +265,22 @@ def test_a_card_without_voice_overrides_uses_the_spine():
     assert card.examples == ()
 
 
-def test_optional_voice_fields_reach_the_answer_suffix(tmp_path):
-    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
-    path = tmp_path / "charms.toml"
-    path.write_text(
-        source.replace(
-            "[register]\n",
-            "[register]\n"
-            'tone = "brisk and exacting"\n'
-            'pacing = "Ask one question at a time."\n'
-            'humour = "Dry, never at the student\'s expense."\n'
-            'signature = "Ask the student to name the principle first."\n'
-            'pet_peeve = "A loose wand movement."\n'
-            'examples = ["Name the principle first.", "Watch the wand tip."]\n',
-            1,
-        ),
-        encoding="utf-8",
-    )
-    card = load_persona_merged(path)
+def test_a_reviewed_card_voice_reaches_the_answer_suffix():
+    card = for_subject("charms")
     suffix = card.answer_suffix()
-    assert "brisk and exacting" in suffix
-    assert "Ask one question at a time." in suffix
-    assert "Humour: Dry, never at the student's expense." in suffix
-    assert "Signature move: Ask the student to name the principle first." in suffix
-    assert "Correct this first: A loose wand movement." in suffix
-    assert "Name the principle first." in suffix
-    assert "Watch the wand tip." in suffix
+    assert card.tone in suffix
+    assert card.pacing in suffix
+    assert f"Humour: {card.humour}." in suffix
+    assert f"Signature move: {card.signature}." in suffix
+    assert f"Correct this first: {card.pet_peeve}." in suffix
+    for line in card.examples:
+        assert line in suffix
 
 
 def test_a_card_rejects_an_invalid_example_count(tmp_path):
-    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
-    path = tmp_path / "charms.toml"
+    path = _card_without_voice(tmp_path)
     path.write_text(
-        source.replace(
+        path.read_text(encoding="utf-8").replace(
             "[register]\n",
             '[register]\nexamples = ["Only one line."]\n',
             1,
@@ -270,10 +303,9 @@ def test_a_merged_card_cannot_override_the_shared_boundaries(tmp_path):
 
 
 def test_a_card_rejects_a_non_string_voice_field(tmp_path):
-    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
-    path = tmp_path / "charms.toml"
+    path = _card_without_voice(tmp_path)
     path.write_text(
-        source.replace(
+        path.read_text(encoding="utf-8").replace(
             "[register]\n",
             '[register]\nhumour = ["one", "two"]\n',
             1,
@@ -320,23 +352,10 @@ def test_persona_cues_come_from_each_card():
     assert "defence against the dark arts" in dada.subject_terms
 
 
-def test_the_lesson_preamble_reads_a_card_voice_override(tmp_path):
-    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
-    path = tmp_path / "charms.toml"
-    path.write_text(
-        source.replace(
-            "[register]\n",
-            "[register]\n"
-            'tone = "brisk and exacting"\n'
-            'pacing = "Ask one question at a time."\n'
-            'humour = "Dry, never at the student\'s expense."\n',
-            1,
-        ),
-        encoding="utf-8",
-    )
-    card = load_persona_merged(path)
+def test_the_lesson_preamble_reads_a_card_voice():
+    card = for_subject("charms")
     preamble = persona_lesson_preamble(card)
-    assert "brisk and exacting" in preamble
-    assert "Ask one question at a time." in preamble
-    assert "Humour: Dry, never at the student's expense." in preamble
+    assert card.tone in preamble
+    assert card.pacing in preamble
+    assert f"Humour: {card.humour}." in preamble
     assert card.boundaries["exam"] in preamble

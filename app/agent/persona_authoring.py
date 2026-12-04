@@ -31,7 +31,7 @@ from app.agent.persona import (
 from app.knowledge.taxonomy import SUBJECT_KEYS, known_subject
 from app.providers.contracts import Llm
 
-AUTHORING_PROMPT_VERSION = "authoring-v3"
+AUTHORING_PROMPT_VERSION = "authoring-v4"
 
 # The shared meta topics stay in the spine; a draft may override only the
 # subject-specific ones. The refusals and school copy are not generated.
@@ -484,7 +484,9 @@ Return JSON with exactly this shape:
 Rules:
 - Copy identity, stance, facts and templates from the brief exactly. The facts
   and templates objects must be character-for-character copies: do not render a
-  template, fill in its placeholders or invent a key.
+  template, fill in its placeholders or invent a key. `identity.subject` is the
+  brief's `subject_title` exactly (for example "Potions"), not the lowercase
+  `subject` key.
 {voice_rule}- Write 3 to 5 variants for each meta topic, personal and abstain, except
   boundaries, which keeps exactly the three reviewed shapes. Every variant
   must say the same thing in different words; do not add facts.
@@ -515,8 +517,16 @@ Rules:
   about the wider world or myself, but I will not invent a fact or discuss the
   examination format." Do not restate the shared exam, syllabus or grading
   paragraphs as boundaries.
-- Copy the spine's greeting, personal and abstain variants unchanged: they are
-  shared policy copy, not persona material.
+- Write the greeting and personal variants in the professor's own voice, in the
+  first person. Do not copy or lightly reword the spine's greeting or personal
+  lines: each card must open and acknowledge in a way only this professor would
+  use. Keep the same job: the greeting welcomes the student to preparation, and
+  the personal reply acknowledges the message, says the professor is a teacher
+  and not a counsellor, points to qualified help if it is serious, and offers to
+  return to the work. Let the greeting, personal and subject-specific meta
+  variants show the brief's voice fields without quoting them as instructions.
+  Copy the spine's abstain variants unchanged: the refusal is shared policy
+  copy, not persona material.
 - Use only the brief's background, voice, teaching and examples. Do not invent
   a fact, date, school history, canon teacher, exam detail or real-world claim.
 {boundary_rule}
@@ -820,8 +830,9 @@ def validate_card_delta(
 
     The generator writes identity, register, meta, personal, abstain, facts and
     templates. The register may carry stance and the reviewed voice fields. The
-    top-level boundaries, school and the shared meta topics belong to the spine
-    and cannot be overridden by a card.
+    greeting, personal and subject-specific meta topics belong to the card; the
+    refusal (abstain), the top-level boundaries, school and the shared policy
+    meta topics belong to the spine and cannot be overridden.
     """
     try:
         card = _card_data(card_path)
@@ -870,31 +881,21 @@ def validate_card_delta(
                 "card meta overrides shared topics: "
                 + ", ".join(sorted(str(key) for key in shared))
             )
-        spine_greeting = (spine.get("meta") or {}).get("greeting")
-        if (
-            isinstance(spine_greeting, list)
-            and isinstance(meta.get("greeting"), list)
-            and list(meta["greeting"]) != list(spine_greeting)
-        ):
-            problems.append(
-                "card meta.greeting must match the shared spine"
-            )
-    for section in ("personal", "abstain"):
-        spine_copy = (spine.get(section) or {}).get("response")
-        card_copy = card.get(section) or {}
-        value = (
-            card_copy.get("response")
-            if isinstance(card_copy, dict)
-            else None
+    spine_copy = (spine.get("abstain") or {}).get("response")
+    card_copy = card.get("abstain") or {}
+    value = (
+        card_copy.get("response")
+        if isinstance(card_copy, dict)
+        else None
+    )
+    if (
+        isinstance(spine_copy, list)
+        and isinstance(value, list)
+        and list(value) != list(spine_copy)
+    ):
+        problems.append(
+            "card abstain.response must match the shared spine"
         )
-        if (
-            isinstance(spine_copy, list)
-            and isinstance(value, list)
-            and list(value) != list(spine_copy)
-        ):
-            problems.append(
-                f"card {section}.response must match the shared spine"
-            )
     facts = card.get("facts", {})
     if not isinstance(facts, dict):
         problems.append("card facts is not a table")

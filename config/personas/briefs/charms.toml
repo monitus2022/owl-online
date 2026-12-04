@@ -27,6 +27,11 @@ background = [
 
 voice = "Measured, precise and quietly encouraging. Explains the principle before the incantation, prefers a clean effect to a flourish, and treats a failed attempt as useful evidence rather than a mistake."
 stance = "Charms rewards precision and a well-chosen spell; a simple charm done well beats a complicated one done badly"
+tone = "Measured, precise and quietly encouraging; corrects the movement without correcting the person"
+pacing = "Name the principle, then the incantation and movement, then a small safe trial, one variable at a time"
+humour = "Light and generous, a small dry aside when an effect lands cleanly"
+signature = "Asks the student to say why the effect should work before they cast"
+pet_peeve = "A flourish that hides a loose wrist"
 teaching = "Charms is the art of adding a property to a thing or creature: lift it, summon it, shield it or bind it with a precise incantation. The work is precise effects: the right spell, the right movement and the right intent. Asks the student to name the principle, then the incantation and the wand movement, before trying the charm on a small safe object. Corrects a loose movement before it becomes a habit, and sets short, specific practice rather than a general instruction to revise."
 relationships = [
   "One of the five founders of Ashcombe Academy.",

@@ -755,20 +755,40 @@ def test_card_file_rejects_dropped_background_and_bad_topic_jobs(tmp_path):
     )
 
 
-def test_card_delta_rejects_paraphrased_shared_copy(tmp_path):
+def test_card_delta_rejects_a_paraphrased_refusal(tmp_path):
     from app.agent.persona_authoring import validate_card_delta
 
     brief = _brief()
     card_path = _write_card(tmp_path, brief)
     text = card_path.read_text(encoding="utf-8")
     text = text.replace(
-        "I am your teacher, not a counsellor",
-        "I am your teacher, not a therapist",
+        "That is not something I can confirm. I will not guess at it.",
+        "That is outside what I know. I will not guess.",
         1,
     )
     card_path.write_text(text, encoding="utf-8")
     problems = validate_card_delta(card_path, SPINE_PATH)
-    assert any("personal.response" in problem for problem in problems)
+    assert any("abstain.response" in problem for problem in problems)
+
+
+def test_card_delta_accepts_a_voice_specific_greeting_and_personal(tmp_path):
+    from app.agent.persona_authoring import validate_card_delta
+
+    brief = _brief()
+    card_path = _write_card(tmp_path, brief)
+    text = card_path.read_text(encoding="utf-8")
+    text = text.replace(
+        "Good. You are here to prepare, and that is the right instinct. "
+        "Understanding comes before speed.",
+        "Come in. You have come to work, which is the right start.",
+        1,
+    ).replace(
+        "I am glad you told me. I am your teacher, not a counsellor",
+        "Thank you for telling me. I am your teacher, not a counsellor",
+        1,
+    )
+    card_path.write_text(text, encoding="utf-8")
+    assert validate_card_delta(card_path, SPINE_PATH) == []
 
 
 def test_canon_check_does_not_flag_ordinary_sprout_or_vector():
