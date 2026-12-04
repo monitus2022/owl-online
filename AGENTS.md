@@ -13,7 +13,9 @@ labelled corpus fallback when the pack is thin; hybrid grading is built, the ban
 eval and judge calibration are recorded, and served papers are live; the
 router applies policy and closed-fact gates before retrieval using the request
 room's card, with per-room persona name and meta cues (#341), and an explicit
-lesson reaches the lesson node's semantic selector; the web room sends explicit
+lesson reaches the lesson node's semantic selector; the four non-DADA cards
+carry their own register, greeting and personal reply while the refusal and
+policy copy stay shared (#354); the web room sends explicit
 Ask, Practice or Feedback on every chat request, and practice and feedback are
 policy-only overrides (#337-#339), with the explicit-mode fixture and gate
 committed (#353); the persona card carries a reviewed voice schema, with

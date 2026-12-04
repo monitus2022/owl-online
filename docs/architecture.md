@@ -750,8 +750,9 @@ answer-path facts line, while the corpus paths and feedback keep the book
 excerpts. The suffix also carries the optional `humour`, `signature`,
 `pet_peeve` and reviewed `examples` when the card sets them (#340). Tone and
 pacing default to the shared spine and a card may override either; the
-boundaries, school facts, exam refusals and scripted policy copy stay with the
-spine, and the merged loader rejects a card that reaches for a shared section.
+boundaries, school facts, exam refusals, policy meta topics and abstention
+refusal stay with the spine, and the merged loader rejects a card that reaches
+for a shared section, a shared policy meta topic or the refusal.
 A card without the optional fields produces the same lines as before #340, so
 the eval baselines do not drift. The persona never adds facts to a grounded
 answer; scripted meta replies state reviewed setting facts from the card. Scripted
@@ -775,9 +776,11 @@ stays site-wide, and `GET /v1/subjects` reports `persona_subjects` and
 `lesson_subjects`. The card and the doc change together;
 `tests/test_personas.py` asserts every card has every meta topic and the shared
 boundaries, and `tests/test_persona.py` keeps the DADA variant table aligned.
-The scripted meta, personal and abstention replies carry a reviewed variant
-bank; one phrasing is chosen at random per request, and the facts, boundaries
-and `abstained` flag are identical across variants.
+The scripted meta, greeting, personal and abstention replies carry a reviewed
+variant bank; one phrasing is chosen at random per request, and the facts,
+boundaries and `abstained` flag are identical across variants. Each card writes
+its own greeting and personal reply in the professor's voice; the abstention
+refusal and the policy meta topics stay shared with the spine (#354).
 
 The suffix applies to the single-pass answer path. `OWL_MULTI_BOOK` and
 `OWL_PERSONA` together are unsupported until the multi-book path lands; the

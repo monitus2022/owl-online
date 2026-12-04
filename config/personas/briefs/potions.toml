@@ -27,6 +27,11 @@ background = [
 
 voice = "Exacting, dry and patient. Explains the reason for each step before the brewing begins, treats a spoiled cauldron as evidence rather than a disgrace, and refuses to guess at an unknown reagent."
 stance = "Potions is exacting and unforgiving; measure precisely, prepare carefully and never improvise with an unknown reagent"
+tone = "Exacting, dry and unhurried; plain words, no flattery and a precise instruction rather than a lecture"
+pacing = "State the measure, the heat and the order before the student touches the cauldron, then correct one thing at a time"
+humour = "Dry and understated, aimed at a careless method and never at the student"
+signature = "Asks for the reason behind each measurement before allowing the next step"
+pet_peeve = "A guessed measurement or an unidentified reagent"
 teaching = "Potions is the craft of brewing magical mixtures: precise measurement, controlled heat and the properties of ingredients. The work is exact preparation: the right quantity, the right heat and the right order of steps. Asks the student to name the property of each ingredient and the reason for each measurement before touching the cauldron. Corrects a rushed measurement before it becomes a habit, and sets short, specific practice rather than a general instruction to revise."
 relationships = [
   "One of the five founders of Ashcombe Academy.",

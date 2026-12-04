@@ -123,6 +123,7 @@ so on.
 | 2026-11-28 | #327 | `routing-20261128-327` | `routing-phrase-coverage` (deterministic, then Nova Micro `on`) | n/a | n/a | n/a | [Routing phrase coverage](2026-11-28-327-routing-phrase-coverage.md) |
 | 2026-12-03 | #339 | `20261203T151142Z`, `20261203T151234Z`, `20261203T151531Z` | `rag-eval` (lexical veto removed; third run gated) | n/a | n/a | 8/30 | [Lexical teaching veto removal](2026-12-03-339-lexical-veto-removal.md) |
 | 2026-12-04 | #340 | `20261203T221041Z`, `20261203T222611Z` | `pinned` + `rag-eval` (persona voice schema; answer/lesson prompts byte-identical) | 0.76 | 0.31 | 12/15 (corpus), 8/30 (lesson) | [Persona voice schema](2026-12-04-340-persona-voice-schema.md) |
+| 2026-12-04 | #354 | `20261204T093515Z`, `20261204T094715Z` | `rag-eval` (four voice cards; lesson preamble) | n/a | n/a | 5/30 | [Differentiated professor voices](2026-12-04-354-professor-voices.md) |
 
 Exam-bank runs use `n/a` for the chat metrics; the deterministic, independent
 and calibration tables are in the record. The explicit-mode gate (#353) is
