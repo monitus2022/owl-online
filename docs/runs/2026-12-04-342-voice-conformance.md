@@ -78,7 +78,9 @@ appropriate.
 
 A voice calibration fixture (`voice_calibration.jsonl`, nine cases) is
 owner-adopted and scores exact agreement 1.0000, adjacent 1.0000, MAE 0.0000
-across the 0/1/2 bands. The voice gate fails if the judge drifts from it.
+across the 0/1/2 bands. The voice gate fails if the judge drifts beyond the
+agreement thresholds (adjacent at least 0.90, MAE at most 0.50, no parse
+failures).
 
 Owner decision: the labels are adopted and the strict bar stays. The owner also
 adopted the DADA voice fields and examples. The run fails overall, Potions and
