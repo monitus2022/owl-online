@@ -142,21 +142,24 @@ personal scenario exercises the personal reply.
 
 ## Reading
 
-- The voice suite is a real gate for Charms, DADA, Herbology and Transfiguration.
-  Potions is the single gap, and the diagnostic shows the judge is calibrated and
-  the model is the limiting factor, not the card text or the prompt position.
-- The overall voice rate is 0.5500, exactly the documented bar. The small
+- The voice suite is a real gate for Charms, DADA and Herbology. Potions and
+  Transfiguration are below the per-professor bar; the diagnostic shows the
+  judge is calibrated, so the model is the limiting factor, not the card text
+  or the prompt position.
+- The overall voice rate is 0.5250, below the documented 0.55 bar. The small
   denominator (eight judged answers per professor) makes one completion worth
   12.5 points; a second run at the same settings should be treated as a new record.
 - Adding DADA's voice fields and examples raised the anchor from 0/5 on the first
   sample to 5/8 here, and made the anchor measurable against the four cards.
 - The RAG gate passes and faithfulness rises from 4/30 to 7/30. Length rises:
   max words 338, nineteen at or over the limit. The voice block and examples add
-  prompt weight; #350 can decide whether the lesson length budget needs a review.
-- Potions remains open. The next experiment is a bounded split-frame spike: a
-  neutral core with a persona opener and closer, compared against the current
-  integrated prompt and a reviewed frame bank, with a frame fact-leak check and
-  latency measurement. Do not change the response contract until that wins.
+  prompt weight; the length regression stays reported, not gated, and the
+  split-frame experiment can revisit the budget.
+- Potions and Transfiguration remain the gap. The next experiment is a bounded
+  split-frame spike: a neutral core with a persona opener and closer, compared
+  against the current integrated prompt and a reviewed frame bank, with a frame
+  fact-leak check and latency measurement. Do not change the response contract
+  until that wins.
 
 ## Reproduce
 
