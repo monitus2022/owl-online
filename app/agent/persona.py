@@ -35,6 +35,9 @@ META_TOPICS = (
     "greeting",
 )
 REQUIRED_BOUNDARIES = ("facts", "advice", "canon", "exam", "record")
+# A merged card may not touch the reviewed shared copy: only these sections
+# belong to the card delta (#340).
+SHARED_CARD_SECTIONS = frozenset({"boundaries", "school"})
 
 
 def _sentence(value: str) -> str:
@@ -113,14 +116,32 @@ class Persona:
         place in the excerpts, which is a grounding error.
         """
         voice = " ".join(self.voice_lines())
-        return (
-            f"{voice} "
+        return f"{voice} {self.grounding_rules()}"
+
+    def grounding_rules(self, *, notes: bool = False) -> str:
+        """The evidence-scoped name, citation and boundary rules.
+
+        The answer path and corpus practice read book excerpts, so the facts
+        boundary applies. Pack-backed practice reads reviewed lesson notes, and
+        its prompt already restricts the evidence; the facts boundary names book
+        excerpts and would contradict it, so it is omitted there.
+        """
+        source = "lesson notes" if notes else "excerpts"
+        parts = [
             "Use every name, place and title exactly as it appears in the "
-            "excerpts; never rename or relocate it. "
-            "Keep the citation and abstention rules above exactly. "
-            f"{self.boundaries['facts']} {self.boundaries['advice']} "
-            f"{self.boundaries['record']} {self.boundaries['exam']}"
+            f"{source}; never rename or relocate it.",
+            "Keep the citation and abstention rules above exactly.",
+        ]
+        if not notes:
+            parts.append(self.boundaries["facts"])
+        parts.extend(
+            (
+                self.boundaries["advice"],
+                self.boundaries["record"],
+                self.boundaries["exam"],
+            )
         )
+        return " ".join(parts)
 
     def fact_response(self, fact_id: str) -> str | None:
         """One reviewed fact, or the fact filled into its join template."""
@@ -228,10 +249,10 @@ def _persona_from_data(data: dict[str, object]) -> Persona:
     ) -> str | None:
         if key not in section:
             return None
-        value = str(section[key]).strip()
-        if not value:
-            raise ValueError(f"persona card has an empty {where}.{key}")
-        return value
+        value = section[key]
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"persona card has an invalid or empty {where}.{key}")
+        return value.strip()
 
     def reviewed_examples(
         section: dict[str, object], key: str, where: str
@@ -319,10 +340,24 @@ def load_persona_merged(
 
     The authoring drafts use this path: a generated card carries only the
     subject-specific sections, and the spine supplies the shared school,
-    boundaries and refusal copy.
+    boundaries and refusal copy. A card that reaches for a shared section is
+    rejected here as well as in the authoring check.
     """
     spine = tomllib.loads(spine_path.read_text(encoding="utf-8"))
     card = tomllib.loads(path.read_text(encoding="utf-8"))
+    return _merged_persona(spine, card, path)
+
+
+def _merged_persona(
+    spine: dict[str, object], card: dict[str, object], where: Path | str
+) -> Persona:
+    """Merge one card over the spine, refusing shared-section overrides."""
+    overridden = set(card) & SHARED_CARD_SECTIONS
+    if overridden:
+        raise ValueError(
+            f"persona card {where} cannot override shared spine sections: "
+            + ", ".join(sorted(overridden))
+        )
     return _persona_from_data(_deep_merge(spine, card))
 
 
@@ -347,7 +382,7 @@ def load_personas() -> dict[str, Persona]:
     for subject in PERSONA_SUBJECTS[1:]:
         path = PERSONAS_DIR / f"{subject}.toml"
         card = tomllib.loads(path.read_text(encoding="utf-8"))
-        personas[subject] = _persona_from_data(_deep_merge(spine, card))
+        personas[subject] = _merged_persona(spine, card, path)
     return personas
 
 
@@ -374,3 +409,29 @@ def active_persona(
     if not enabled or personas is None:
         return None
     return personas.get(subject or default_subject)
+
+
+def resolve_card(
+    subject: str | None,
+    *,
+    enabled: bool,
+    persona: Persona | None,
+    personas: Mapping[str, Persona] | None,
+    default_subject: str,
+) -> Persona | None:
+    """The active card, including the single-card compatibility form.
+
+    Every generated node resolves its card the same way: the registry when the
+    caller passes one, otherwise a one-card map keyed on the request subject so
+    the lookup and the key always agree.
+    """
+    key = subject or default_subject
+    cards = personas
+    if cards is None and persona is not None:
+        cards = {key: persona}
+    return active_persona(
+        subject,
+        enabled=enabled,
+        personas=cards,
+        default_subject=key,
+    )

@@ -25,9 +25,12 @@ scripted policy copy cannot be overridden. DADA remains the anchor voice.
 | `examples` | card, optional | Two or three reviewed lines that show the voice |
 
 The loader reads these from `[register]`. The answer and lesson prompts use
-`Persona.voice_lines()`; practice and feedback append `answer_suffix()` so the
-same voice reaches every generated path. DADA is the anchor; the four cards
-still inherit the shared tone and pacing until #354 writes their voice cards.
+`Persona.voice_lines()` with the answer-path grounding rules. Practice and
+feedback compose the same voice, but pack-backed practice names the lesson notes
+instead of book excerpts and omits the answer-path facts line, so the evidence
+scope never contradicts the task. A card cannot override the shared boundaries,
+school facts or scripted policy copy. DADA is the anchor; the four cards still
+inherit the shared tone and pacing until #354 writes their voice cards.
 
 ## Potions: Professor Vale
 

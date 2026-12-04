@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from langgraph.config import get_stream_writer
 
-from app.agent.persona import Persona, active_persona
+from app.agent.persona import Persona, resolve_card
 from app.agent.state import AgentState
 from app.knowledge import LoreStore
 from app.pipeline.generate import DEFAULT_MAX_RETRIES, ask
@@ -36,13 +36,11 @@ async def answer_node(
         writer({"type": "reset", "reason": "retry"})
 
     subject = state.get("subject") or default_subject or lore_subject
-    cards = personas
-    if cards is None and persona is not None:
-        cards = {default_subject or subject: persona}
-    active = active_persona(
+    active = resolve_card(
         subject,
         enabled=state.get("persona_enabled", True),
-        personas=cards,
+        persona=persona,
+        personas=personas,
         default_subject=subject,
     )
     question = state.get("standalone_question") or state["question"]

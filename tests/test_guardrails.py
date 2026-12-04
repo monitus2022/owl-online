@@ -2,9 +2,11 @@
 
 import pytest
 
+from app.agent.nodes.common import coach_system
 from app.agent.nodes.feedback import SYSTEM as FEEDBACK_SYSTEM
 from app.agent.nodes.practice import PACK_SYSTEM as PRACTICE_PACK_SYSTEM
 from app.agent.nodes.practice import SYSTEM as PRACTICE_SYSTEM
+from app.agent.persona import PERSONA
 from app.pipeline.generate import (
     ABSTAIN_MESSAGE,
     INSTRUCTION_HIERARCHY,
@@ -97,9 +99,9 @@ class _Scripted:
         LESSON_SYSTEM_PROMPT,
         LESSON_MIXED_SYSTEM_PROMPT,
         LESSON_OFF_PACK_SYSTEM_PROMPT,
-        PRACTICE_SYSTEM,
-        PRACTICE_PACK_SYSTEM,
-        FEEDBACK_SYSTEM,
+        coach_system(PRACTICE_SYSTEM, None),
+        coach_system(PRACTICE_PACK_SYSTEM, None),
+        coach_system(FEEDBACK_SYSTEM, None),
         MULTI_BOOK_SYSTEM,
         MULTI_BOOK_EXTRACT_SYSTEM,
         MULTI_BOOK_BATCH_EXTRACT_SYSTEM,
@@ -113,6 +115,22 @@ class _Scripted:
 def test_every_prompt_leads_with_the_instruction_hierarchy(prompt: str) -> None:
     assert prompt.startswith(INSTRUCTION_HIERARCHY)
     assert prompt.count(INSTRUCTION_HIERARCHY) == 1
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        coach_system(PRACTICE_SYSTEM, PERSONA),
+        coach_system(PRACTICE_PACK_SYSTEM, PERSONA, notes=True),
+        coach_system(FEEDBACK_SYSTEM, PERSONA),
+    ],
+)
+def test_the_persona_practice_and_feedback_prompts_lead_with_the_hierarchy(
+    prompt: str,
+) -> None:
+    assert prompt.startswith(INSTRUCTION_HIERARCHY)
+    assert prompt.count(INSTRUCTION_HIERARCHY) == 1
+    assert "revision coach" not in prompt
 
 
 @pytest.mark.parametrize(

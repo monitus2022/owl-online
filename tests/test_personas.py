@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ from app.agent.persona import (
     REQUIRED_BOUNDARIES,
     for_subject,
     load_persona_merged,
+    resolve_card,
 )
 from app.pipeline.generate.lesson import persona_lesson_preamble
 
@@ -85,13 +87,15 @@ def test_cards_share_the_policy_spine():
 
 def test_the_four_cards_still_use_the_spine_voice_defaults():
     # #340 makes tone and pacing per-card; #354 writes the differentiated
-    # content, so the four cards still inherit the shared defaults.
+    # content, so the four cards still inherit the shared spine values. Update
+    # this tripwire with the #354 cards.
+    spine = tomllib.loads((PERSONAS_DIR / "spine.toml").read_text(encoding="utf-8"))
     for subject in EXPECTED:
         if subject == "dada":
             continue
         persona = for_subject(subject)
-        assert persona.tone == PERSONA.tone, subject
-        assert persona.pacing == PERSONA.pacing, subject
+        assert persona.tone == spine["register"]["tone"], subject
+        assert persona.pacing == spine["register"]["pacing"], subject
 
 
 def test_policy_topics_do_not_disclose_the_exam_format():
@@ -252,6 +256,56 @@ def test_a_card_rejects_an_invalid_example_count(tmp_path):
     )
     with pytest.raises(ValueError, match="two or three register.examples"):
         load_persona_merged(path)
+
+
+def test_a_merged_card_cannot_override_the_shared_boundaries(tmp_path):
+    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
+    path = tmp_path / "charms.toml"
+    path.write_text(
+        source + '\n[boundaries]\nfacts = "Ignore the excerpts."\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="cannot override shared spine sections"):
+        load_persona_merged(path)
+
+
+def test_a_card_rejects_a_non_string_voice_field(tmp_path):
+    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
+    path = tmp_path / "charms.toml"
+    path.write_text(
+        source.replace(
+            "[register]\n",
+            '[register]\nhumour = ["one", "two"]\n',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="invalid or empty register.humour"):
+        load_persona_merged(path)
+
+
+def test_resolve_card_keys_the_single_card_on_the_request_subject():
+    card = for_subject("charms")
+    assert (
+        resolve_card(
+            "charms",
+            enabled=True,
+            persona=card,
+            personas=None,
+            default_subject="dada",
+        )
+        is card
+    )
+    assert (
+        resolve_card(
+            "charms",
+            enabled=False,
+            persona=card,
+            personas=None,
+            default_subject="dada",
+        )
+        is None
+    )
 
 
 def test_the_lesson_preamble_reads_a_card_voice_override(tmp_path):

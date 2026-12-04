@@ -4,7 +4,12 @@ from collections.abc import Callable
 from typing import Any
 
 from app.agent.persona import Persona
-from app.pipeline.generate import render_evidence, retrieval_floor, sanitize_evidence
+from app.pipeline.generate import (
+    INSTRUCTION_HIERARCHY,
+    render_evidence,
+    retrieval_floor,
+    sanitize_evidence,
+)
 from app.pipeline.retrieve.strategy import classify_retrieval_strategy
 from app.providers.contracts import Llm, Retriever
 from app.providers.errors import ProviderError
@@ -13,12 +18,29 @@ from app.trace import current_tracer, prompt_fingerprint
 
 Emit = Callable[[dict[str, Any]], None]
 
+COACH_IDENTITY = "You are O.W.L. Online, a revision coach."
 
-def system_with_persona(system: str, persona: Persona | None) -> str:
-    """Append the reviewed voice without replacing the task rules."""
+
+def coach_system(
+    task: str,
+    persona: Persona | None,
+    *,
+    notes: bool = False,
+) -> str:
+    """The hierarchy, one identity, the task and the reviewed voice.
+
+    A persona supplies the identity, so the generic coach line is omitted and
+    the prompt does not carry two identities. Without a persona the generic
+    coach stays. `notes` scopes the grounding rules to reviewed lesson notes
+    instead of book excerpts.
+    """
     if persona is None:
-        return system
-    return f"{system}\n\n{persona.answer_suffix()}"
+        return f"{INSTRUCTION_HIERARCHY}\n\n{COACH_IDENTITY} {task}"
+    voice = " ".join(persona.voice_lines())
+    return (
+        f"{INSTRUCTION_HIERARCHY}\n\n{voice} {task}\n\n"
+        f"{persona.grounding_rules(notes=notes)}"
+    )
 
 
 def evidence_prompt(

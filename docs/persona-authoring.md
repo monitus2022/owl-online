@@ -52,7 +52,7 @@ complete file.
 | `stance` | The fixed teaching stance; copied into the card |
 | `teaching` | How the professor teaches, corrects and sets practice |
 | `relationships` | Original relationships to the other founders |
-| `examples` | Two to six example lines that show the voice; the card copies two or three into `register.examples` |
+| `examples` | Two to six example lines that show the voice; when voice fields are supplied, the card copies two or three into `register.examples` |
 | `avoid` | Things the generated copy must not do |
 | `facts` | Fixed fact ids and values; the model copies them |
 | `templates` | Fixed templates; every placeholder must resolve to a fact |
@@ -66,13 +66,13 @@ facts.
 ## Card register
 
 The generated `[register]` table carries `stance` and, when the brief supplies
-them, `tone`, `pacing`, `humour`, `signature`, `pet_peeve` and `examples`. The
-generator copies the voice fields character-for-character; the validator rejects
-a field the brief omits, a mismatched value, or an example line the brief does
-not contain. `tone` and `pacing` override the shared spine defaults at merge
-time; the boundaries, school facts, exam refusals and scripted policy copy stay
-with the spine and cannot be overridden. `Persona.voice_lines()` reads the merged
-values into the answer, lesson, practice and feedback prompts.
+voice fields, `tone`, `pacing`, `humour`, `signature`, `pet_peeve` and
+`examples`. The generator copies the voice fields character-for-character; the
+validator rejects a field the brief omits, a mismatched value, or an example line
+the brief does not contain. `tone` and `pacing` override the shared spine
+defaults at merge time; the boundaries, school facts, exam refusals and scripted
+policy copy stay with the spine and cannot be overridden. `Persona.voice_lines()`
+reads the merged values into the answer, lesson, practice and feedback prompts.
 
 ## Commands
 

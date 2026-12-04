@@ -877,14 +877,6 @@ def test_generated_register_rejects_voice_drift():
     assert any("register.tone" in problem for problem in problems)
 
 
-def test_generated_register_rejects_an_invented_voice_field():
-    brief = _brief()
-    data = _generated_data(brief)
-    data["register"]["humour"] = "A joke the brief never supplied."
-    problems = validate_generated(brief, GeneratedPersona.model_validate(data))
-    assert any("register.humour is not in the brief" in problem for problem in problems)
-
-
 def test_card_delta_accepts_the_reviewed_voice_fields(tmp_path):
     from app.agent.persona_authoring import validate_card_delta
 
@@ -955,3 +947,18 @@ def test_card_file_rejects_voice_drift(tmp_path):
     )
     problems = validate_card_file(brief, card_path)
     assert any("register.tone" in problem for problem in problems)
+
+
+def test_card_file_rejects_a_voice_field_the_brief_omits(tmp_path):
+    brief = _brief()
+    card_path = _write_card(tmp_path, brief)
+    card_path.write_text(
+        card_path.read_text(encoding="utf-8").replace(
+            "[register]\n",
+            '[register]\ntone = "a tone the brief never supplied"\n',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    problems = validate_card_file(brief, card_path)
+    assert any("register.tone is not in the brief" in problem for problem in problems)

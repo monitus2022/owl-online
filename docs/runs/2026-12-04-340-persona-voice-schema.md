@@ -12,7 +12,7 @@
 | Field | Value |
 |---|---|
 | Generator | `openrouter/qwen/qwen3-30b-a3b-instruct-2507`, temperature 0.0 |
-| Judge | `openrouter/deepseek/deepseek-v4.1-flash-1017`, temperature 0.0 |
+| Judge | `openrouter/deepseek/deepseek-v4.1-flash-1017` (the RAG summary prints the slug without the provider), temperature 0.0 |
 | Embedder | local `qwen3-embedding:0.6b` |
 | Reranker | Bedrock `amazon.rerank-v1:0`, pool 50, floor 0.0 |
 | Chunking | size 500, overlap 75, min size 200 |
@@ -39,7 +39,10 @@ The four shipped cards and the DADA seed carry no optional voice fields, so
 `voice_lines()` emits exactly the pre-#340 lines. The answer and lesson prompts
 are byte-identical, which is why both runs reproduce the #339 numbers. The
 practice and feedback prompt change is not exercised by either harness; the
-voice conformance suite is #342.
+voice conformance suite is #342. After the reviewer pass, practice and feedback
+compose the voice themselves instead of appending the answer suffix, and
+pack-backed practice grounds on lesson notes rather than book excerpts; that
+keeps the answer and lesson prompts unchanged.
 
 ## Retrieval
 
@@ -101,8 +104,10 @@ sample abstained.
   optional voice fields, so the citation-recall and faithfulness moves are the
   same recorded judge noise, not a #340 effect.
 - The practice and feedback prompt change is not covered by either harness. The
-  deterministic tests assert the persona suffix reaches both nodes, and #342
-  extends the persona conformance eval to the generated paths.
+  deterministic tests assert the persona suffix reaches both nodes, that a
+  prompt carries one identity, and that pack-backed practice names lesson notes
+  instead of book excerpts; #342 extends the persona conformance eval to the
+  generated paths.
 - No baseline was re-pinned; the gates compare against the existing baselines.
 
 ## Reproduce
