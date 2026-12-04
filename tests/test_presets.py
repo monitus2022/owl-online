@@ -130,9 +130,8 @@ def _card_conversation_lines() -> set[str]:
     cards = [REPO / "config" / "persona.toml", *sorted(REPO.glob("config/personas/*.toml"))]
     for path in cards:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
-        for topic, variants in data.get("meta", {}).items():
-            if topic == "greeting":
-                lines.update(variants)
+        for variants in data.get("meta", {}).values():
+            lines.update(variants)
         for group in ("personal", "abstain"):
             lines.update(data.get(group, {}).get("response", []))
     return lines
