@@ -692,7 +692,9 @@ the node abstains with the corpus fallback off.
 
 `eval/routing/fixtures/subjects.jsonl` is the five-card companion (#222): 11
 items per subject across policy, persona, lore, lesson, abstain and clarify,
-with one held-out policy paraphrase per subject. Its SHA-256 is pinned in
+with one held-out policy paraphrase per subject. The #341 revision changes the
+four non-DADA identity items to the professor's name form and re-pins the hash,
+so the fixture covers the per-subject name cue. Its SHA-256 is pinned in
 `test_subjects.py`. The per-subject measurement loads the published pack for
 each subject and reports the same gate:
 

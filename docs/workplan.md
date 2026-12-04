@@ -726,8 +726,8 @@ baselines do not drift.
 | Ticket | Scope |
 |---|---|
 | #334 | Epic: differentiated professor voices |
-| #340 | In review: persona voice schema and loader |
-| #341 | Router: professor name and address cues |
+| #340 | Delivered: persona voice schema and loader |
+| #341 | In review: per-subject persona name and meta cues |
 | #354 | Content: the four differentiated voice cards |
 | #342 | Eval: voice conformance suite |
 | #355 | Frontend: room copy per professor |
@@ -798,8 +798,8 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 | Ticket | Scope | Milestone |
 |---|---|---|
 | #334 | Epic: differentiated professor voices | V3 - Product |
-| #340 | In review: persona voice schema and loader | V3 - Product |
-| #341 | Router: professor name and address cues | V3 - Product |
+| #340 | Delivered: persona voice schema and loader | V3 - Product |
+| #341 | In review: per-subject persona name and meta cues | V3 - Product |
 | #354 | Content: the four differentiated voice cards | V3 - Product |
 | #342 | Eval: voice conformance suite | V3 - Product |
 | #355 | Frontend: room copy per professor | V3 - Product |

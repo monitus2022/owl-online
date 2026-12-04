@@ -11,7 +11,8 @@ offline generation and hybrid grading. All five O.W.L. packs are published at
 persona is live behind `OWL_PERSONA`; lesson mode is live behind `OWL_LESSON_MODE` with a
 labelled corpus fallback when the pack is thin; hybrid grading is built, the bank
 eval and judge calibration are recorded, and served papers are live; the
-router applies policy and closed-fact gates before retrieval, and an explicit
+router applies policy and closed-fact gates before retrieval using the request
+room's card, with per-room persona name and meta cues (#341), and an explicit
 lesson reaches the lesson node's semantic selector; the web room sends explicit
 Ask, Practice or Feedback on every chat request, and practice and feedback are
 policy-only overrides (#337-#339), with the explicit-mode fixture and gate

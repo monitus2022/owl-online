@@ -266,6 +266,65 @@ def test_possessive_professor_questions_stay_on_the_answer_path():
 
 
 @pytest.mark.parametrize(
+    "subject",
+    ["dada", "potions", "transfiguration", "charms", "herbology"],
+)
+def test_every_room_recognises_its_own_professor(subject):
+    from app.agent.persona import for_subject
+
+    card = for_subject(subject)
+    last = card.name.split()[-1]
+    for question in (
+        f"Who is {card.address}?",
+        f"Who is {card.name}?",
+        f"Who is {last}?",
+        f"What does {card.address} teach?",
+    ):
+        assert classify(question, persona=True, subject=subject) == "meta", question
+        assert meta_topic(question, subject=subject) == "identity", question
+    for question in (
+        f"Tell me about {card.address}",
+        f"Tell me about {card.name}",
+        f"What is {card.address}'s background?",
+        f"{card.address}'s story",
+        f"Where did {card.address} study?",
+    ):
+        assert classify(question, persona=True, subject=subject) == "meta", question
+        assert meta_topic(question, subject=subject) == "professor", question
+
+
+@pytest.mark.parametrize(
+    "subject",
+    ["dada", "potions", "transfiguration", "charms", "herbology"],
+)
+def test_every_room_recognises_its_own_subject_definition(subject):
+    from app.agent.persona import for_subject
+
+    card = for_subject(subject)
+    question = f"What is {card.subject}?"
+    assert classify(question, persona=True, subject=subject) == "meta"
+    assert meta_topic(question, subject=subject) == "subject"
+
+
+@pytest.mark.parametrize(
+    ("subject", "foreign"),
+    [
+        ("charms", "Professor Crane"),
+        ("dada", "Professor Vale"),
+        ("potions", "Professor Ashby"),
+        ("herbology", "Professor Hale"),
+    ],
+)
+def test_a_dada_only_cue_does_not_fire_in_another_room(subject, foreign):
+    assert meta_topic(f"Who is {foreign}?", subject=subject) is None
+    assert classify(f"Who is {foreign}?", persona=True, subject=subject) == "answer"
+
+
+def test_a_foreign_professor_does_not_become_meta_with_persona_off():
+    assert classify("Who is Professor Vale?", persona=False, subject="potions") == "answer"
+
+
+@pytest.mark.parametrize(
     "question",
     [
         "Tell me about Professor Snape's background",

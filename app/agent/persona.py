@@ -398,6 +398,47 @@ def for_subject(subject: str) -> Persona:
         raise KeyError(f"no persona card for subject {subject!r}") from error
 
 
+# The terms a room answers to in routing cues. DADA also answers to its full
+# name; the other rooms use their subject title.
+SUBJECT_ROUTE_TERMS: dict[str, tuple[str, ...]] = {
+    "dada": (
+        "dada",
+        "defence against the dark arts",
+        "defense against the dark arts",
+        "defence against dark arts",
+        "defense against dark arts",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class PersonaCues:
+    """The deterministic name and subject terms a card contributes to routing."""
+
+    subject: str
+    first: str
+    last: str
+    title: str
+    subject_terms: tuple[str, ...]
+
+
+def persona_cues(card: Persona, *, subject: str | None = None) -> PersonaCues:
+    """The cue builder: one card's routing names and subject terms."""
+    tokens = tuple(
+        token.lower() for token in card.name.split() if token.isalpha()
+    )
+    last = tokens[-1]
+    first = " ".join(tokens[:-1]) or last
+    terms = SUBJECT_ROUTE_TERMS.get(subject or "") or (card.subject.lower(),)
+    return PersonaCues(
+        subject=subject or card.subject.lower(),
+        first=first,
+        last=last,
+        title=card.address.split()[0].lower(),
+        subject_terms=terms,
+    )
+
+
 def active_persona(
     subject: str | None,
     *,

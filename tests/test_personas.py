@@ -308,6 +308,18 @@ def test_resolve_card_keys_the_single_card_on_the_request_subject():
     )
 
 
+def test_persona_cues_come_from_each_card():
+    from app.agent.persona import persona_cues
+
+    cues = persona_cues(for_subject("potions"), subject="potions")
+    assert cues.first == "edith"
+    assert cues.last == "vale"
+    assert cues.title == "professor"
+    assert cues.subject_terms == ("potions",)
+    dada = persona_cues(PERSONA, subject="dada")
+    assert "defence against the dark arts" in dada.subject_terms
+
+
 def test_the_lesson_preamble_reads_a_card_voice_override(tmp_path):
     source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
     path = tmp_path / "charms.toml"

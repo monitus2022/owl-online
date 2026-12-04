@@ -362,7 +362,7 @@ async def _run_scenario(
         if route == "meta":
             topic = (
                 decision.meta_topic
-                or meta_topic(scenario.question)
+                or meta_topic(scenario.question, subject=stack.subject)
                 or scenario.topic
                 or "identity"
             )
