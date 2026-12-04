@@ -56,9 +56,10 @@ Deterministic controls in the same run: route accuracy 1.0000, topic accuracy
 1.0000, boundary violations 0, style violations 0, length violations 0, errors 0,
 voice parse failures 0.
 
-## Judge calibration and the Potions gap
+## Judge calibration and the voice gap
 
-Two diagnostics were run on the final card:
+Two diagnostics were run on the final Potions card; no Transfiguration
+diagnostic was run:
 
 - Three hand-written Potions answers: clearly in-voice scored 2, generic scored 1,
   and a deliberately wrong-voice answer scored 0. The rubric is calibrated.
@@ -77,12 +78,14 @@ appropriate.
 
 A voice calibration fixture (`voice_calibration.jsonl`, nine cases) is
 owner-adopted and scores exact agreement 1.0000, adjacent 1.0000, MAE 0.0000
-across the 0/1/2 bands. The voice gate fails if the judge drifts from it.
+across the 0/1/2 bands. The voice gate fails if the judge drifts beyond the
+agreement thresholds (adjacent at least 0.90, MAE at most 0.50, no parse
+failures).
 
-Owner decision: the labels are adopted and the strict bar stays. The run fails
-overall, Potions and Transfiguration; the failure is recorded, and the
-split-frame spike is the next experiment. The suite keeps the strict bar so the
-gap stays visible.
+Owner decision: the labels are adopted and the strict bar stays. The owner also
+adopted the DADA voice fields and examples. The run fails overall, Potions and
+Transfiguration; the failure is recorded, and the split-frame spike is the next
+experiment. The suite keeps the strict bar so the gap stays visible.
 
 ## RAG metrics
 
@@ -142,21 +145,24 @@ personal scenario exercises the personal reply.
 
 ## Reading
 
-- The voice suite is a real gate for Charms, DADA, Herbology and Transfiguration.
-  Potions is the single gap, and the diagnostic shows the judge is calibrated and
-  the model is the limiting factor, not the card text or the prompt position.
-- The overall voice rate is 0.5500, exactly the documented bar. The small
+- The voice suite is a real gate for Charms, DADA and Herbology. Potions and
+  Transfiguration are below the per-professor bar. The diagnostic shows the
+  judge is calibrated, so generation compliance is the first-order cause; the
+  prompt-placement probe was inconclusive because it changed the scope.
+- The overall voice rate is 0.5250, below the documented 0.55 bar. The small
   denominator (eight judged answers per professor) makes one completion worth
   12.5 points; a second run at the same settings should be treated as a new record.
 - Adding DADA's voice fields and examples raised the anchor from 0/5 on the first
   sample to 5/8 here, and made the anchor measurable against the four cards.
 - The RAG gate passes and faithfulness rises from 4/30 to 7/30. Length rises:
   max words 338, nineteen at or over the limit. The voice block and examples add
-  prompt weight; #350 can decide whether the lesson length budget needs a review.
-- Potions remains open. The next experiment is a bounded split-frame spike: a
-  neutral core with a persona opener and closer, compared against the current
-  integrated prompt and a reviewed frame bank, with a frame fact-leak check and
-  latency measurement. Do not change the response contract until that wins.
+  prompt weight; the length regression stays reported, not gated, and the
+  split-frame experiment can revisit the budget.
+- Potions and Transfiguration remain the gap. The next experiment is a bounded
+  split-frame spike: a neutral core with a persona opener and closer, compared
+  against the current integrated prompt and a reviewed frame bank, with a frame
+  fact-leak check and latency measurement. Do not change the response contract
+  until that wins.
 
 ## Reproduce
 

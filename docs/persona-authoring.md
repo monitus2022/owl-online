@@ -201,17 +201,22 @@ Before publishing a card, run:
 uv run pytest tests/test_persona_authoring.py tests/test_personas.py tests/test_persona.py tests/test_persona_graph.py
 uv run pytest eval/
 uv run python scripts/author_persona.py check
+uv run python scripts/run_persona_eval.py --voice --samples 2
 ```
 
 `eval/persona/` holds the persona conformance suite that CI runs; every card
-copy change needs it, not only a change to the answer prompt. A full RAG eval
-run needs a record under `docs/runs/`; a `--check` gate does not.
+copy change needs it, not only a change to the answer prompt. The voice run is
+a host gate: it needs the published packs and the local embedder, and the strict
+0.55 overall and 0.50 per-professor bar is recorded in `eval/README.md`. A full
+RAG eval run needs a record under `docs/runs/`; a `--check` gate does not.
 
 Review checklist:
 
 - The brief's facts are original and consistent with the subject.
 - Every variant says the same thing; no new facts, advice or exam details.
 - The voice fits the professor and differs from the other cards.
+- `tone` and `pacing` are set or deliberately inherited; `humour`, `signature`,
+  `pet_peeve` and `examples` are present only when reviewed.
 - The shared boundaries and school facts are unchanged.
 - The generated copy and the fixed address, role, facts and templates do not
   name a canon figure.
@@ -239,3 +244,13 @@ reviewed variants. Choose one owner: the persona card or a frontend copy module.
 Do not keep a persona line in the card and a different generic line in the UI.
 The runtime selection should be deterministic or randomly chosen from the
 reviewed set, never generated per request.
+
+The room chrome follows the same rule (#355). The persona layer owns everything
+said in a turn: identity, the greeting reply, the personal reply and teaching,
+with refusals and policy copy inherited from the shared spine.
+`web/src/data/subjects.ts` owns only the static
+first-turn greeting, abstain note and Ask placeholder in each subject's `room`
+block; `web/src/copy/chat.ts` composes them with the shared contract sentences.
+`tests/test_presets.py` fails if a room line is also a card string. A new or
+revised card updates the scripted copy in the card; the room block changes only
+when the room's own chrome changes.

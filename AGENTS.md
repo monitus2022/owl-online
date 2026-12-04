@@ -16,7 +16,10 @@ room's card, with per-room persona name and meta cues (#341), and an explicit
 lesson reaches the lesson node's semantic selector; the four non-DADA cards
 carry their own register, greeting and personal reply while the refusal and
 policy copy stay shared (#354); the voice conformance suite scores each card
-against its register and records the Potions exception (#342); the web room
+against its register with an owner-adopted nine-case calibration, and the final
+run records the Potions and Transfiguration gap under the strict bar (#342);
+each subject's static room copy owns the first-turn greeting, abstain note and
+Ask placeholder, with one owner per line (#355); the web room
 sends explicit
 Ask, Practice or Feedback on every chat request, and practice and feedback are
 policy-only overrides (#337-#339), with the explicit-mode fixture and gate
@@ -58,6 +61,7 @@ Run these from the repository root.
 - RAG eval: `uv run python scripts/run_rag_eval.py` (or `uv run python scripts/run_eval.py --rag`)
 - RAG gate: `uv run python scripts/run_rag_eval.py --check` (or `uv run python scripts/run_eval.py --rag --check`)
 - Explicit-mode gate: `uv run python scripts/measure_explicit_modes.py --check` (deterministic; `--host` adds the live lesson-node cases and needs the published packs and the local embedder)
+- Voice conformance: `uv run python scripts/run_persona_eval.py --voice --samples 2` (host-only; needs the published packs and the local embedder; the strict bar and the recorded Potions/Transfiguration exception are in `eval/README.md`)
 
 `ingest` (PDF parsing) is a dependency group, installed by default for dev.
 LangGraph and sse-starlette are base dependencies because the served V2 API

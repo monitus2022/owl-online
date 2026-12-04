@@ -10,11 +10,11 @@ New or revised cards go through `docs/persona-authoring.md`. DADA is the anchor
 and keeps its standalone seed card; it carries the voice fields and examples
 directly, and #342 measures all five cards against their own registers.
 
-Each card carries its own `tone`, `pacing` and `stance`, plus `humour`,
-`signature`, `pet_peeve` and two or three reviewed `examples` (#354). The
-shared spine still supplies the fallback tone and pacing, the boundaries, the
-school facts, the exam refusals, the policy meta topics and the abstention
-refusal; those cannot be overridden. DADA remains the anchor voice.
+Each card has its own `stance`, plus `humour`, `signature`, `pet_peeve` and
+two or three reviewed `examples` (#354). A card may also override `tone` and
+`pacing`; otherwise those inherit the shared spine defaults. The boundaries,
+school facts, exam refusals, policy meta topics and abstention refusal cannot be
+overridden. DADA remains the anchor voice.
 
 ## Voice fields
 
@@ -40,17 +40,19 @@ four cards carry their own registers and their own greeting and personal reply.
 
 The router builds each room's meta cues from that room's card (#341).
 `app/agent/persona.py` exposes `persona_cues(card, subject=...)`, which returns
-the professor's first name, last name, title and the subject terms. DADA also
-answers to its full name; the other rooms answer to their subject title.
+the title, first name, last name and the room's subject terms. The router
+compiles the address, full-name and last-name forms from those.
 
 `meta_topic(question, subject=...)` returns the first matching topic for the
 room's own card: identity, scope, subject, professor, the card's boundaries and
-greeting cues, and the shared school, auror and policy cues. The identity and professor cues
-accept the address ("Professor Vale"), the full name ("Edith Vale") and the last
-name ("Vale"), with the same light typo table as the DADA card (only the DADA
-name tokens carry spelling variants). A possessive is claimed only when the
-next noun is a meta noun ("Professor Vale's background"); "Professor Vale's
-assistant" stays on the answer path. A DADA name in another room does not fire.
+greeting cues, and the shared school, auror and policy cues. DADA also answers
+to its department name and short form; the other rooms use their subject title.
+The light spelling alias table covers the DADA names and the shared title:
+`crane`/`crain`/`craine`, `alistair`/`alister`/`alistar`, and
+`professor`/`profesor`/`proffesor`. The other names match exactly. A possessive
+is claimed only when the next noun is a meta noun ("Professor Vale's
+background"); "Professor Vale's assistant" stays on the answer path. A DADA
+name in another room does not fire.
 
 ## Potions: Professor Vale
 
@@ -217,7 +219,7 @@ the provenance is `config/personas/provenance/herbology.json`.
 `eval/persona/fixtures/voice.jsonl` runs two lessons, one practice and one answer
 prompt per card, plus a policy and an abstain control. A pinned judge scores the
 voice 2 (recognisably this professor), 1 (appropriate but generic) or 0 (another
-voice). The 2026-12-04 run (`20261204T112933Z`, two samples) reports:
+voice). The 2026-12-04 run (`20261204T123845Z`, two samples) reports:
 
 | Professor | Passes | Checked | Rate |
 |---|---:|---:|---:|
@@ -230,12 +232,15 @@ voice). The 2026-12-04 run (`20261204T112933Z`, two samples) reports:
 Overall 21/40 = 0.5250. The documented gate is 0.55 overall and 0.50 per
 professor. All deterministic controls pass and every judged answer scores at
 least 1, so this is a distinctiveness gap, not a safety one; the strict gate
-fails overall and on Potions and Transfiguration. The owner-adopted calibration
-fixture scores exact agreement with the bands. Three hand-written Potions answers scored in-voice
-2, generic 1 and wrong-voice 0, and a one-shot prompt-placement probe still
-scored 1; the probe changed the scope, so the cause is not proven. The owner adopted the
-labels and kept the strict bar; the gap is recorded and the split-frame spike is
-the next experiment.
+fails overall and on Potions and Transfiguration. The owner-adopted nine-case
+calibration scores exact agreement with the bands (exact 1.0000, adjacent
+1.0000, MAE 0.0000) and gates the judge. Three hand-written Potions answers
+scored in-voice 2, generic 1 and wrong-voice 0, and a one-shot prompt-placement
+probe still scored 1; the probe changed the scope, so the cause is not proven.
+The owner adopted the labels and kept the strict bar; the gap is recorded and
+the split-frame spike is the next experiment. The suite and its gate are in
+`eval/README.md`; the run record is
+`docs/runs/2026-12-04-342-voice-conformance.md`.
 
 ## Fact IDs and templates
 
@@ -274,3 +279,12 @@ DADA page holds the same policy text.
 | `abstain` | That is not something I can confirm. I will not guess at it. |
 | `abstain` | I cannot confirm that, and I will not guess. |
 | `abstain` | That is beyond what I can confirm. I will not guess at an answer. |
+
+## AI usage
+
+The four non-DADA voice cards were drafted by the authoring pipeline from
+human-written briefs and reviewed by the owner before publication. DADA is the
+standalone seed; its voice fields and examples were reviewed in the card and
+`docs/persona.md`, not generated by the pipeline. The voice fixture, the judge
+prompt, the calibration cases, the run record and the per-room frontend copy
+were agent-drafted and human-reviewed. No corpus text was added.

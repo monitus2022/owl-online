@@ -279,7 +279,14 @@ when the API says its pack is loaded; Charms does the same when its pack and
 lesson mode are live. The room also has explicit Practice and Feedback modes;
 neither is inferred from the text.
 Each room takes the live voice copy when its subject is in `persona_subjects`,
-and the single `persona_subject` is the default fallback for an older API. A
+and the single `persona_subject` is the default fallback for an older API. Each
+subject's static `room` block in `web/src/data/subjects.ts` owns the first-turn
+greeting, the abstain note and the Ask placeholder; the persona cards supply
+the scripted dialogue and teaching; the four merged cards inherit refusals and
+policy copy from the shared spine, while the DADA seed carries the same shared
+copy directly. The room note explains the source and never repeats the
+card refusal, and `tests/test_presets.py` fails if a room line is also a card
+line (#355). A
 statically open department with no pack stays on the corpus path with a note; a
 statically "soon" department stays furnished until its product entry is opened.
 The static persona state is only the fallback when the API is unreachable. The `build`

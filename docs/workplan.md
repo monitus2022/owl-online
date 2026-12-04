@@ -710,10 +710,10 @@ Exit criteria:
 
 ## Phase C.3: Differentiated professor voices
 
-Status: active (#334). #340 lands the schema; #341, #354, #342, #355 and #350
-follow. DADA stays the anchor voice, and the other four cards differentiate
-within the existing silhouettes and the unchanged policy, abstention and
-citation contracts.
+Status: active (#334). #340, #341, #354, #342 and #355 are delivered; #350 is
+the remaining documentation ticket. DADA stays the anchor voice, and the other
+four cards differentiate within the existing silhouettes and the unchanged
+policy, abstention and citation contracts.
 
 The card gains a reviewed voice schema. `tone` and `pacing` default to the
 shared spine and a card may override either; `humour`, `signature`, `pet_peeve`
@@ -723,22 +723,32 @@ lesson, practice and feedback prompts all read `Persona.voice_lines()`, and a
 card without the optional fields produces byte-identical prompts so the eval
 baselines do not drift.
 
+Voice decision: the owner adopted the nine calibration labels and kept the
+strict 0.55 overall and 0.50 per-professor bar. The final run is 0.5250 overall,
+with Potions 0/8 and Transfiguration 3/8; every judged answer is at least an
+appropriate teacher answer, so the gap is distinctiveness, not safety. The suite
+ships with the strict bar so the gap stays visible, and the bounded split-frame
+spike is the next experiment.
+
 | Ticket | Scope |
 |---|---|
 | #334 | Epic: differentiated professor voices |
 | #340 | Delivered: persona voice schema and loader |
 | #341 | Delivered: per-subject persona name and meta cues |
 | #354 | Delivered: the four differentiated voice cards |
-| #342 | In review: voice conformance suite and Potions exception |
-| #355 | Frontend: room copy per professor |
-| #350 | Documentation: professor voices |
+| #342 | Delivered: voice conformance suite and the strict-bar exception |
+| #355 | Delivered: per-subject room copy and one owner per line |
+| #350 | In review: professor voice documentation |
 
 Exit criteria:
 
 - a card can override tone and pacing but not the shared boundaries;
 - the answer, lesson, practice and feedback prompts read the per-card voice;
 - DADA is covered and the four non-DADA cards differentiate in voice;
-- the voice conformance eval is recorded and gated;
+- the voice conformance eval is recorded and gated under the owner-adopted
+  strict bar, with the Potions and Transfiguration gap recorded as an exception;
+- the five room greetings, abstain notes and placeholders are per subject and
+  have one owner per line;
 - the authoring check and `--strict` pass for every card.
 
 ## Phase D: V4 identity and long-term memory
@@ -801,9 +811,9 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 | #340 | Delivered: persona voice schema and loader | V3 - Product |
 | #341 | Delivered: per-subject persona name and meta cues | V3 - Product |
 | #354 | Delivered: the four differentiated voice cards | V3 - Product |
-| #342 | In review: voice conformance suite and Potions exception | V3 - Product |
-| #355 | Frontend: room copy per professor | V3 - Product |
-| #350 | Documentation: professor voices | V3 - Product |
+| #342 | Delivered: voice conformance suite and the strict-bar exception | V3 - Product |
+| #355 | Delivered: per-subject room copy and one owner per line | V3 - Product |
+| #350 | In review: professor voice documentation | V3 - Product |
 
 ### Now - stability
 

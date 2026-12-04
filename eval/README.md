@@ -32,7 +32,7 @@ and a judged sample of generated answers. The full harness as a CI gate is V2
 | `scripts/run_eval.py` | CLI params and dispatch |
 | `scripts/measure_aggregation.py` | aggregation fixture measurement |
 | `eval/exam/` | Subject bank eval: deterministic checks, independent model checks, judge calibration, calibration fixtures and runner (#191, #261, #264, #266, #267) |
-| `eval/persona/` | persona-conformance fixture, deterministic checks, pinned voice judge, calibration and runner (#176) |
+| `eval/persona/` | persona-conformance and per-professor voice fixtures, deterministic checks, pinned judges, owner-adopted calibration and runner (#176, #342) |
 | `eval/routing/` | frozen contract/authority routing fixture and loader (#217) |
 
 `eval/harness/__init__.py` re-exports the public names, so callers keep
@@ -681,18 +681,21 @@ The gate requires the candidate voice pass rate to be at least 0.55 overall and
 at least 0.50 for every professor, with no voice-judge parse failures. The
 judge is a different family from the generator. CI runs the deterministic part
 (fixture shape and hash, judge prompt, report grouping); the host run records
-the voice result.
+the voice result. The owner-adopted nine-case calibration also gates the judge:
+when `labels_adopted` is true, a drift beyond the agreement thresholds
+(adjacent at least 0.90, MAE at most 0.50, no parse failures) fails the report.
 
 A voice calibration fixture (`voice_calibration.jsonl`, nine cases spanning
 0/1/2) is owner-adopted and recorded with exact, adjacent and MAE agreement. The
-voice gate fails if the judge drifts from it.
+voice gate fails if the judge drifts beyond those agreement thresholds.
 
-The 2026-12-04 run (`20261204T123524Z`) scores overall 0.5250: Charms 6/8, DADA
+The 2026-12-04 run (`20261204T123845Z`) scores overall 0.5250: Charms 6/8, DADA
 5/8, Herbology 7/8, Potions 0/8 and Transfiguration 3/8. All deterministic
 controls pass and every judged answer scores at least 1, so this is a
-distinctiveness gap, not a safety one. The strict gate fails overall and on
-Potions and Transfiguration; the result awaits the owner decision on the bar
-and the split-frame spike.
+distinctiveness gap, not a safety one. The owner adopted the calibration labels
+and kept the strict bar; the overall, Potions and Transfiguration failures are
+recorded under an owner-adopted exception, and the bounded split-frame spike is
+the next experiment.
 
 ## Routing contracts (#217)
 
