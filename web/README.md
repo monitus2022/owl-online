@@ -107,7 +107,8 @@ fails if a room line is also a card line; near-verbatim rework stays a review
 concern. `e2e/tests/rooms.spec.ts` pins the five greetings, abstain notes,
 placeholders, accents and silhouettes. The DADA room is the
 anchor voice; the other four are written to their own card register and must
-stay distinguishable.
+stay distinguishable. The voice cards and the shared-versus-per-card contract
+are in `docs/personas.md`.
 
 ## Deploy (Cloudflare Pages)
 
