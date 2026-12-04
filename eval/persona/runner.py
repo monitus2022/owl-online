@@ -1047,10 +1047,16 @@ class VoiceSpikeReport:
         reasons: list[str] = []
         control = self.control
         split = self.split_frame
+        if control.errors:
+            reasons.append(f"control errors: {control.errors}")
         if split.errors:
             reasons.append(f"split-frame errors: {split.errors}")
         if self.frame_leaks:
             reasons.append(f"frame fact leaks: {len(self.frame_leaks)}")
+        if not split.voice_checked:
+            reasons.append("no voice-judged split-frame samples")
+        if not split.identity_checked:
+            reasons.append("no blind identification samples")
         if split.voice_checked and split.voice_pass_rate < VOICE_PASS_BAR:
             reasons.append(
                 "split-frame voice pass rate below the documented bar "
