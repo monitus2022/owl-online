@@ -9,10 +9,10 @@ Cloudflare Pages. The API stays separate; the API host serves only the API and
 
 | Path | What it is |
 |---|---|
-| `src/data/subjects.ts` | The five departments: URL slug, API subject key, professor, accent, crest, status, and the curated starter prompts (`startersFor` for Ask, `practiceStartersFor` for Practice). The static status is the product open/soon decision; the pack version and lesson/persona flags come from `GET /v1/subjects`. |
+| `src/data/subjects.ts` | The five departments: URL slug, API subject key, professor, accent, crest, status, the curated starter prompts (`startersFor` for Ask, `practiceStartersFor` for Practice), and the per-subject `room` copy (first-turn greeting, abstain note, Ask placeholder). The static status is the product open/soon decision; the pack version and lesson/persona flags come from `GET /v1/subjects`. |
 | `src/data/student.ts` | The student's display name: `owl.student.name` in `localStorage`, validation matching the API field, and the `useSyncExternalStore` hook that the welcome, chat and footer share. |
 | `src/data/sources.ts` | Citation presentation: strips inline citation brackets from the answer prose, builds the readable `Sources` row (material breadcrumb, `Book N, Chapter M`, lore, persona note, policy), and groups the exact ids for the `Exact references` disclosure. |
-| `src/copy/` | Student-facing strings and their variant logic: chat greeting and scope/abstain notes, sources, papers, venue, gate, exam and chat errors. The panels and the chat client import it as a barrel; it holds no backend, persona or bank text. |
+| `src/copy/` | Student-facing strings and their variant logic: shared chat contract sentences, scope/abstain source notes, sources, papers, venue, gate, exam and chat errors. The panels and the chat client import it as a barrel; it holds no backend, persona or bank text. The per-subject room copy lives in `src/data/subjects.ts`, not here. |
 | `src/api/subjects.ts` | Live client for `GET /v1/subjects`; the venue merges the response into the static presentation metadata. |
 | `src/api/chat.ts` | Live client for `POST /v1/chat/stream` (SSE: mode/token/reset/final/error). Every request carries an explicit `mode`: `lesson` or `answer` for Ask, `practice`, or `feedback` with `student_answer`. It also sends the venue's anonymous `thread_id` and the student's name. The web app never sends `auto`. Citation rendering lives in `src/components/SourcePanel.tsx` and `src/data/sources.ts`. |
 | `src/api/materials.ts` | Live client for `GET /v1/materials/{subject}/{material_id}`; returns the reviewed pack note and book locators behind a lesson source, never the corpus text. |
@@ -89,6 +89,25 @@ exam room uses the served bank at `/v1/exams`; it needs the imported
 for each of `dada`, `charms`, `potions`, `transfiguration` and `herbology`) and records results in the signed browser session until
 auth (#35). Each venue requests its own subject, so the Charms room serves
 `charms-1.0.0` without changing the API default.
+
+## Room copy ownership
+
+A line has one owner. The persona cards under `config/` own everything the
+professor says in a turn: identity, the greeting reply, the personal reply,
+refusals, policy copy and teaching. `src/data/subjects.ts` owns only the static
+room chrome: the first-turn greeting, the abstain note and the Ask placeholder
+for each department. `src/copy/chat.ts` composes those lines with the shared
+contract sentences (lesson scope, Practice, citation and reference-book
+notes) and the neutral copy used when the persona flag is off.
+
+Do not copy a card line verbatim into the frontend or a frontend line into a
+card. The cards are the reviewed source for the professor's voice; the room
+block is the reviewed source for the room's chrome. `tests/test_presets.py`
+fails if a room line is also a card line; near-verbatim rework stays a review
+concern. `e2e/tests/rooms.spec.ts` pins the five greetings, abstain notes,
+placeholders, accents and silhouettes. The DADA room is the
+anchor voice; the other four are written to their own card register and must
+stay distinguishable.
 
 ## Deploy (Cloudflare Pages)
 
