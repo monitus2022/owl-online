@@ -12,7 +12,8 @@ const ROOMS = [
     greeting:
       "Welcome to the Defence room. Caution first: know what could go wrong before the wand moves.",
     abstain:
-      "Caution applies here too: an ungrounded answer is worse than none.",
+      "Caution applies here too: an answer without evidence is worse than none.",
+    source: "the department's notes or the reference books",
     placeholder: "Ask about a defence…",
   },
   {
@@ -22,6 +23,7 @@ const ROOMS = [
     greeting:
       "Welcome to the Potions room. The measure comes before the flame, and a guess is not a method.",
     abstain: "A method without a source is only an assertion.",
+    source: "the reference books",
     placeholder: "Ask about a potion…",
   },
   {
@@ -31,6 +33,7 @@ const ROOMS = [
     greeting:
       "Welcome to the Transfiguration room. Name the original form and the intended form before the wand.",
     abstain: "A change needs a form to start from.",
+    source: "the reference books",
     placeholder: "Ask what a thing must become…",
   },
   {
@@ -40,6 +43,7 @@ const ROOMS = [
     greeting:
       "Welcome to the Charms room. Say why the effect should work before you cast.",
     abstain: "An effect without a principle behind it is only noise.",
+    source: "the reference books",
     placeholder: "Ask why a charm should work…",
   },
   {
@@ -49,6 +53,7 @@ const ROOMS = [
     greeting:
       "Welcome to the Herbology room. Look at the soil before the book.",
     abstain: "The bed comes before the answer.",
+    source: "the reference books",
     placeholder: "Ask about a plant…",
   },
 ];
@@ -119,7 +124,7 @@ test("the DADA abstain keeps the card refusal and the room note", async ({
     timeout: 15_000,
   });
   await expect(page.locator(".abstain-note")).toContainText(
-    "Caution applies here too: an ungrounded answer is worse than none.",
+    "Caution applies here too: an answer without evidence is worse than none.",
     { timeout: 15_000 },
   );
 });
@@ -167,7 +172,9 @@ test("each room shows its own abstain note beside the card refusal", async ({
     });
     const note = page.locator(".abstain-note");
     await expect(note).toContainText(room.abstain);
-    await expect(note).toContainText("I could not ground it in");
+    await expect(note).toContainText(
+      `I could not ground it in ${room.source}.`,
+    );
   }
 });
 
@@ -201,8 +208,10 @@ test("a practice abstain names the sources for this room, not the books", async 
   await page.getByRole("tab", { name: "Practice" }).click();
   await page.getByLabel("Your question").fill("Give me a practice question.");
   await page.getByRole("button", { name: "Practise" }).click();
-  await expect(page.locator(".abstain-note")).toContainText(
+  const note = page.locator(".abstain-note");
+  await expect(note).toContainText(
     "I could not ground it in the sources for this room.",
     { timeout: 10_000 },
   );
+  await expect(note).not.toContainText("reference books");
 });

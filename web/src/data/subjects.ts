@@ -72,7 +72,7 @@ export const SUBJECTS: Subject[] = [
       greeting:
         "Welcome to the Defence room. Caution first: know what could go wrong before the wand moves.",
       abstain:
-        "Caution applies here too: an ungrounded answer is worse than none.",
+        "Caution applies here too: an answer without evidence is worse than none.",
       placeholder: "Ask about a defence…",
     },
   },
