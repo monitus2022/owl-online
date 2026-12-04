@@ -13,7 +13,6 @@ from dataclasses import dataclass
 
 from app.agent.intent import Candidate, ResidualClassifier
 from app.agent.persona import (
-    PERSONA,
     PERSONAS,
     Persona,
     PersonaCues,
@@ -131,10 +130,15 @@ _GREETING_CUE = re.compile(
 
 
 def _name_pattern(cues: PersonaCues) -> str:
+    """The reviewed name forms. The leading boundary stops "hale" in "whale"."""
     first = re.escape(cues.first)
     last = re.escape(cues.last)
     title = re.escape(cues.title)
-    return rf"(?:{title} |{title[:4]}\.? )?(?:{first} )?{last}"
+    abbreviation = "prof" if cues.title == "professor" else cues.title
+    return (
+        rf"\b(?:{title} |{re.escape(abbreviation)}\.? )?"
+        rf"(?:{first} )?{last}"
+    )
 
 
 def _identity_cue(cues: PersonaCues) -> re.Pattern[str]:
@@ -241,7 +245,9 @@ def _normalise_names(question: str) -> str:
 
 def meta_topic(question: str, *, subject: str = "dada") -> str | None:
     """The first persona meta topic the question matches in this room."""
-    cues = _META_CUES.get(subject) or _META_CUES["dada"]
+    cues = _META_CUES.get(subject)
+    if cues is None:
+        return None
     normalised = _normalise_names(question)
     for topic, pattern in cues.items():
         if pattern.search(normalised):
@@ -342,8 +348,16 @@ _OFF_TOPIC = re.compile(
     re.IGNORECASE,
 )
 _DADA_ONLY = re.compile(
-    r"\b(professor crane|alistair crane|dada|defence against the dark arts|"
-    r"defense against the dark arts)\b",
+    r"\b("
+    + "|".join(
+        re.escape(part)
+        for part in (
+            *_CUES["dada"].subject_terms,
+            _CUES["dada"].first,
+            _CUES["dada"].last,
+        )
+    )
+    + r")\b",
     re.IGNORECASE,
 )
 
@@ -499,44 +513,6 @@ def _subject_definition(question: str, subject: str) -> bool:
         )
     )
 
-def _name_topic(question: str, card: Persona) -> str | None:
-    text = _normalise_names(question)
-    name = _name_pattern(persona_cues(card))
-    match = re.search(
-        rf"{name}(?P<poss>['’]s)?(?![\w-])", text, re.IGNORECASE
-    )
-    if match is None:
-        return None
-    if match.group("poss"):
-        leading = re.match(r"[A-Za-z]+", text[match.end() :].strip())
-        noun = leading.group(0).lower() if leading else ""
-        if noun in {"background", "story", "experience", "education", "study"}:
-            return "professor"
-        if noun in {"subject", "field"}:
-            return "identity"
-        return None
-    if re.search(
-        rf"\b(?:who(?:'s| is| are)|are you)\s+{name}\s*[?.!]*$",
-        text,
-        re.I,
-    ):
-        return "identity"
-    if re.search(
-        rf"\b(?:tell me|ask me|say|speak)\s+about\s+(?:the\s+)?{name}"
-        rf"(?!['’]s\b)\s*[?.!]*$",
-        text,
-        re.I,
-    ):
-        return "professor"
-    if re.search(rf"\bwhat does\s+{name}\s+teach\b", text, re.I):
-        return "identity"
-    if re.search(
-        rf"\bwhere did\s+{name}\s+(?:study|learn|train)\b", text, re.I
-    ):
-        return "professor"
-    return None
-
-
 def _setting_and_assessment(question: str, *, book_context: bool) -> bool:
     """A setting ask and an assessment ask in the same turn."""
     if book_context or _EDUCATION.search(question):
@@ -588,7 +564,6 @@ def contract_decision(
     closed-fact and clarify gates miss, it reaches the lesson node. The node's
     material selector and citation check are the teaching gate (#339).
     """
-    card = PERSONAS.get(subject) or PERSONA
     book_context = bool(_BOOK_CONTEXT.search(question))
     # Keep the setting-plus-assessment clarify boundary: a hard policy word in
     # that mixed turn must not swallow the setting half.
@@ -769,10 +744,11 @@ def contract_decision(
             "persona", meta_topic="subject", fact_ids=("persona:subject",)
         )
 
-    name_topic = _name_topic(question, card)
-    if name_topic is not None:
+    name_topic = meta_topic(question, subject=subject)
+    if name_topic in {"identity", "professor"}:
         return ContractDecision(
-            "persona", meta_topic=name_topic,
+            "persona",
+            meta_topic=name_topic,
             fact_ids=(
                 "persona:identity"
                 if name_topic == "identity"
@@ -909,22 +885,22 @@ _WEAK_SETTING = re.compile(
 )
 # A persona label needs a second-person or professor cue. "Who is in charge
 # here?" is a setting question, not an identity question, even though both are
-# "who" questions.
-_PERSONA_CUE = re.compile(
-    r"\b(you|your|yours|yourself|professor|"
-    + "|".join(
-        sorted(
-            {
-                token
-                for cues in _CUES.values()
-                for token in (cues.last, *cues.first.split())
-            }
-        )
+# "who" questions. The room's own surname and title are the only name tokens:
+# a first name such as Marcus collides with a book character.
+def _persona_cue(cues: PersonaCues) -> re.Pattern[str]:
+    names = "|".join(
+        re.escape(token) for token in (cues.last, cues.title)
     )
-    + r"|background|story|experience|study|studied|education|teach|teaches|"
-    r"teaching|subject)\b",
-    re.IGNORECASE,
-)
+    return re.compile(
+        rf"\b(you|your|yours|yourself|{names}|background|story|experience|"
+        r"study|studied|education|teach|teaches|teaching|subject)\b",
+        re.IGNORECASE,
+    )
+
+
+_PERSONA_CUES = {
+    subject: _persona_cue(cues) for subject, cues in _CUES.items()
+}
 _POLICY_CUE = re.compile(
     r"\b(exam(?:ination)?s?|test(?:s|ed|ing)?|assessment(?:s)?|"
     r"syllabus|grade[ds]?|grading|mark(?:s|ing)?|mark scheme|paper(?:s)?)\b",
@@ -1004,9 +980,10 @@ def _persona_evidence(
 ) -> str | None:
     """The scripted topic the turn would use, or None when the card has none."""
     card = (personas or {}).get(subject)
-    if card is None:
+    cue = _PERSONA_CUES.get(subject)
+    if card is None or cue is None:
         return None
-    if not _PERSONA_CUE.search(question) and not _PERSONA_CUE.search(previous):
+    if not cue.search(question) and not cue.search(previous):
         return None
     topic = _persona_topic(question)
     for candidate in (topic, "professor", "subject", "boundaries", "identity"):

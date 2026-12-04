@@ -9,6 +9,7 @@ the prompts and the meta nodes read.
 from __future__ import annotations
 
 import random
+import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -415,26 +416,42 @@ SUBJECT_ROUTE_TERMS: dict[str, tuple[str, ...]] = {
 class PersonaCues:
     """The deterministic name and subject terms a card contributes to routing."""
 
-    subject: str
     first: str
     last: str
     title: str
     subject_terms: tuple[str, ...]
 
 
-def persona_cues(card: Persona, *, subject: str | None = None) -> PersonaCues:
-    """The cue builder: one card's routing names and subject terms."""
+def _name_tokens(card: Persona) -> tuple[str, ...]:
     tokens = tuple(
-        token.lower() for token in card.name.split() if token.isalpha()
+        token.lower()
+        for token in re.findall(r"[A-Za-z][A-Za-z'\-]*", card.name)
     )
+    if not tokens:
+        raise ValueError(f"persona card {card.address!r} has no usable name")
+    return tokens
+
+
+def persona_cues(card: Persona, *, subject: str | None = None) -> PersonaCues:
+    """The cue builder: one card's routing names and subject terms.
+
+    Without a subject the card's own registry key supplies the terms, so a
+    caller cannot silently get the DADA term set.
+    """
+    tokens = _name_tokens(card)
     last = tokens[-1]
     first = " ".join(tokens[:-1]) or last
-    terms = SUBJECT_ROUTE_TERMS.get(subject or "") or (card.subject.lower(),)
+    key = subject
+    if key is None:
+        key = next(
+            (name for name, value in PERSONAS.items() if value is card), None
+        )
+    terms = SUBJECT_ROUTE_TERMS.get(key or "") or (card.subject.lower(),)
+    address = card.address.split()
     return PersonaCues(
-        subject=subject or card.subject.lower(),
         first=first,
         last=last,
-        title=card.address.split()[0].lower(),
+        title=address[0].lower() if address else "professor",
         subject_terms=terms,
     )
 

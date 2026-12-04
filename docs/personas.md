@@ -43,7 +43,8 @@ answers to its full name; the other rooms answer to their subject title.
 room's own card: identity, scope, subject, professor, and the shared school,
 auror, boundaries, policy and greeting cues. The identity and professor cues
 accept the address ("Professor Vale"), the full name ("Edith Vale") and the last
-name ("Vale"), with a light typo table. A possessive is claimed only when the
+name ("Vale"), with the same light typo table as the DADA card (only the DADA
+name tokens carry spelling variants). A possessive is claimed only when the
 next noun is a meta noun ("Professor Vale's background"); "Professor Vale's
 assistant" stays on the answer path. A DADA name in another room does not fire.
 

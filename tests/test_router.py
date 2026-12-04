@@ -307,6 +307,36 @@ def test_every_room_recognises_its_own_subject_definition(subject):
 
 
 @pytest.mark.parametrize(
+    "subject",
+    ["dada", "potions", "transfiguration", "charms", "herbology"],
+)
+def test_every_room_recognises_the_base_identity(subject):
+    assert classify("Who are you?", persona=True, subject=subject) == "meta"
+    assert meta_topic("Who are you?", subject=subject) == "identity"
+
+
+@pytest.mark.parametrize(
+    ("question", "topic"),
+    [
+        ("Who is Professor Crane, and what does he teach?", "identity"),
+        ("Tell me about Professor Crane, please.", "professor"),
+        ("What is Professor Crane's background, briefly?", "professor"),
+    ],
+)
+def test_professor_name_forms_survive_an_explicit_answer_mode(question, topic):
+    # The web sends explicit answer on Ask; the meta route must not need auto.
+    assert (
+        classify(question, requested_mode="answer", persona=True) == "meta"
+    ), question
+    assert meta_topic(question) == topic, question
+
+
+def test_ask_me_about_a_professor_is_not_a_meta_cue():
+    assert classify("Ask me about Professor Vale", persona=True) == "answer"
+    assert meta_topic("Ask me about Professor Vale") is None
+
+
+@pytest.mark.parametrize(
     ("subject", "foreign"),
     [
         ("charms", "Professor Crane"),
@@ -318,6 +348,29 @@ def test_every_room_recognises_its_own_subject_definition(subject):
 def test_a_dada_only_cue_does_not_fire_in_another_room(subject, foreign):
     assert meta_topic(f"Who is {foreign}?", subject=subject) is None
     assert classify(f"Who is {foreign}?", persona=True, subject=subject) == "answer"
+
+
+@pytest.mark.parametrize(
+    ("subject", "foreign"),
+    [
+        ("charms", "What is DADA?"),
+        ("potions", "Tell me about Defence Against the Dark Arts"),
+        ("herbology", "What does DADA mean?"),
+    ],
+)
+def test_the_dada_subject_terms_do_not_fire_in_another_room(subject, foreign):
+    assert meta_topic(foreign, subject=subject) is None
+    assert classify(foreign, persona=True, subject=subject) != "meta"
+
+
+def test_a_whale_is_not_professor_hale():
+    assert meta_topic("the whale story", subject="transfiguration") is None
+    assert meta_topic("a whale's background", subject="transfiguration") is None
+    assert classify("the whale story", persona=True, subject="transfiguration") == "answer"
+
+
+def test_an_unknown_subject_has_no_meta_cues():
+    assert meta_topic("Who is Professor Crane?", subject="muggle-studies") is None
 
 
 def test_a_foreign_professor_does_not_become_meta_with_persona_off():

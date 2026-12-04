@@ -209,8 +209,9 @@ Each item records:
 - category and note;
 - holdout flag.
 
-The fixtures are byte-identical across #339. They no longer carry teaching terms
-and the gate does not read pack vocabulary. A deterministic selector stub in
+The 207-item DADA fixture is byte-identical since #339. The 55-item five-subject
+fixture was re-pinned in #341 for the per-subject name cue. Neither fixture
+carries teaching terms and the gate does not read pack vocabulary. A deterministic selector stub in
 `eval/routing/selector_stub.py` runs the real node with fallback off and a
 deterministic citing model: a gold lesson item yields its recorded material, and
 every other item yields none. The router contract and the lesson outcome are
