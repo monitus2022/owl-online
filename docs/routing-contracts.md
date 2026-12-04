@@ -175,10 +175,11 @@ a fact ID in shadow eval.
 ## Per-subject cues
 
 The closed-fact gate reads the request room's card, not the module-level DADA
-seed (#341). `PersonaCues` supplies the address, full name, last name and the
-room's subject terms, and `meta_topic(question, subject=...)` compiles the
-identity, subject and professor cues from them. A name cue from one room never
-fires in another. A possessive counts only when the noun after it is a meta noun
+seed (#341). `PersonaCues` supplies the title, first name, last name and the
+room's subject terms; the router compiles the address and full-name forms from
+those, and `meta_topic(question, subject=...)` builds the identity, subject and
+professor cues. A name cue from one room never fires in another. The frontend
+room copy is a separate static surface; see `web/README.md` (#355). A possessive counts only when the noun after it is a meta noun
 ("Professor Vale's background"); "Professor Vale's assistant" stays on the
 answer path. The shared scope, school, auror, boundaries, policy and greeting
 cues are the same in every room.

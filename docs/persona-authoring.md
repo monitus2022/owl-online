@@ -245,9 +245,10 @@ Do not keep a persona line in the card and a different generic line in the UI.
 The runtime selection should be deterministic or randomly chosen from the
 reviewed set, never generated per request.
 
-The room chrome follows the same rule (#355). The persona cards own everything
-said in a turn: identity, the greeting reply, the personal reply, refusals,
-policy copy and teaching. `web/src/data/subjects.ts` owns only the static
+The room chrome follows the same rule (#355). The persona layer owns everything
+said in a turn: identity, the greeting reply, the personal reply and teaching,
+with refusals and policy copy inherited from the shared spine.
+`web/src/data/subjects.ts` owns only the static
 first-turn greeting, abstain note and Ask placeholder in each subject's `room`
 block; `web/src/copy/chat.ts` composes them with the shared contract sentences.
 `tests/test_presets.py` fails if a room line is also a card string. A new or

@@ -56,9 +56,10 @@ Deterministic controls in the same run: route accuracy 1.0000, topic accuracy
 1.0000, boundary violations 0, style violations 0, length violations 0, errors 0,
 voice parse failures 0.
 
-## Judge calibration and the Potions gap
+## Judge calibration and the voice gap
 
-Two diagnostics were run on the final card:
+Two diagnostics were run on the final Potions card; no Transfiguration
+diagnostic was run:
 
 - Three hand-written Potions answers: clearly in-voice scored 2, generic scored 1,
   and a deliberately wrong-voice answer scored 0. The rubric is calibrated.
@@ -143,9 +144,9 @@ personal scenario exercises the personal reply.
 ## Reading
 
 - The voice suite is a real gate for Charms, DADA and Herbology. Potions and
-  Transfiguration are below the per-professor bar; the diagnostic shows the
-  judge is calibrated, so the model is the limiting factor, not the card text
-  or the prompt position.
+  Transfiguration are below the per-professor bar. The diagnostic shows the
+  judge is calibrated, so generation compliance is the first-order cause; the
+  prompt-placement probe was inconclusive because it changed the scope.
 - The overall voice rate is 0.5250, below the documented 0.55 bar. The small
   denominator (eight judged answers per professor) makes one completion worth
   12.5 points; a second run at the same settings should be treated as a new record.

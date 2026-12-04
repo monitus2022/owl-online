@@ -61,6 +61,7 @@ Run these from the repository root.
 - RAG eval: `uv run python scripts/run_rag_eval.py` (or `uv run python scripts/run_eval.py --rag`)
 - RAG gate: `uv run python scripts/run_rag_eval.py --check` (or `uv run python scripts/run_eval.py --rag --check`)
 - Explicit-mode gate: `uv run python scripts/measure_explicit_modes.py --check` (deterministic; `--host` adds the live lesson-node cases and needs the published packs and the local embedder)
+- Voice conformance: `uv run python scripts/run_persona_eval.py --voice --samples 2` (host-only; needs the published packs and the local embedder; the strict bar and the recorded Potions/Transfiguration exception are in `eval/README.md`)
 
 `ingest` (PDF parsing) is a dependency group, installed by default for dev.
 LangGraph and sse-starlette are base dependencies because the served V2 API

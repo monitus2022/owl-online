@@ -10,11 +10,11 @@ New or revised cards go through `docs/persona-authoring.md`. DADA is the anchor
 and keeps its standalone seed card; it carries the voice fields and examples
 directly, and #342 measures all five cards against their own registers.
 
-Each card carries its own `tone`, `pacing` and `stance`, plus `humour`,
-`signature`, `pet_peeve` and two or three reviewed `examples` (#354). The
-shared spine still supplies the fallback tone and pacing, the boundaries, the
-school facts, the exam refusals, the policy meta topics and the abstention
-refusal; those cannot be overridden. DADA remains the anchor voice.
+Each card has its own `stance`, plus `humour`, `signature`, `pet_peeve` and
+two or three reviewed `examples` (#354). A card may also override `tone` and
+`pacing`; otherwise those inherit the shared spine defaults. The boundaries,
+school facts, exam refusals, policy meta topics and abstention refusal cannot be
+overridden. DADA remains the anchor voice.
 
 ## Voice fields
 
@@ -40,20 +40,19 @@ four cards carry their own registers and their own greeting and personal reply.
 
 The router builds each room's meta cues from that room's card (#341).
 `app/agent/persona.py` exposes `persona_cues(card, subject=...)`, which returns
-the professor's first name, last name, title and the subject terms. DADA also
-answers to its full name; the other rooms answer to their subject title.
+the title, first name, last name and the room's subject terms. The router
+compiles the address, full-name, first-name and last-name forms from those.
 
 `meta_topic(question, subject=...)` returns the first matching topic for the
 room's own card: identity, scope, subject, professor, the card's boundaries and
-greeting cues, and the shared school, auror and policy cues. The identity and
-professor cues accept the address ("Professor Vale"), the first and last name
-("Edith Vale", "Vale") and the full name for every card. DADA also answers to
-its department name and short form; the other rooms use their subject title.
-The light spelling alias table covers only the DADA name tokens (`crane`,
-`alistair`, `professor`); the other names match exactly. A possessive is claimed
-only when the next noun is a meta noun ("Professor Vale's background");
-"Professor Vale's assistant" stays on the answer path. A DADA name in another
-room does not fire.
+greeting cues, and the shared school, auror and policy cues. DADA also answers
+to its department name and short form; the other rooms use their subject title.
+The light spelling alias table covers the DADA names and the shared title:
+`crane`/`crain`/`craine`, `alistair`/`alister`/`alistar`, and
+`professor`/`profesor`/`proffesor`. The other names match exactly. A possessive
+is claimed only when the next noun is a meta noun ("Professor Vale's
+background"); "Professor Vale's assistant" stays on the answer path. A DADA
+name in another room does not fire.
 
 ## Potions: Professor Vale
 
