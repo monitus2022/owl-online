@@ -80,10 +80,10 @@ A voice calibration fixture (`voice_calibration.jsonl`, nine cases) is
 owner-adopted and scores exact agreement 1.0000, adjacent 1.0000, MAE 0.0000
 across the 0/1/2 bands. The voice gate fails if the judge drifts from it.
 
-Owner decision: the labels are adopted and the strict bar stays. The run fails
-overall, Potions and Transfiguration; the failure is recorded, and the
-split-frame spike is the next experiment. The suite keeps the strict bar so the
-gap stays visible.
+Owner decision: the labels are adopted and the strict bar stays. The owner also
+adopted the DADA voice fields and examples. The run fails overall, Potions and
+Transfiguration; the failure is recorded, and the split-frame spike is the next
+experiment. The suite keeps the strict bar so the gap stays visible.
 
 ## RAG metrics
 

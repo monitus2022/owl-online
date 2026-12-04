@@ -682,11 +682,12 @@ at least 0.50 for every professor, with no voice-judge parse failures. The
 judge is a different family from the generator. CI runs the deterministic part
 (fixture shape and hash, judge prompt, report grouping); the host run records
 the voice result. The owner-adopted nine-case calibration also gates the judge:
-when `labels_adopted` is true, a drift from the human bands fails the report.
+when `labels_adopted` is true, a drift beyond the agreement thresholds
+(adjacent at least 0.90, MAE at most 0.50, no parse failures) fails the report.
 
 A voice calibration fixture (`voice_calibration.jsonl`, nine cases spanning
 0/1/2) is owner-adopted and recorded with exact, adjacent and MAE agreement. The
-voice gate fails if the judge drifts from it.
+voice gate fails if the judge drifts beyond those agreement thresholds.
 
 The 2026-12-04 run (`20261204T123845Z`) scores overall 0.5250: Charms 6/8, DADA
 5/8, Herbology 7/8, Potions 0/8 and Transfiguration 3/8. All deterministic

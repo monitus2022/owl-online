@@ -282,8 +282,9 @@ Each room takes the live voice copy when its subject is in `persona_subjects`,
 and the single `persona_subject` is the default fallback for an older API. Each
 subject's static `room` block in `web/src/data/subjects.ts` owns the first-turn
 greeting, the abstain note and the Ask placeholder; the persona cards supply
-the scripted dialogue and teaching, while refusals and policy copy are inherited
-from the shared spine. The room note explains the source and never repeats the
+the scripted dialogue and teaching; the four merged cards inherit refusals and
+policy copy from the shared spine, while the DADA seed carries the same shared
+copy directly. The room note explains the source and never repeats the
 card refusal, and `tests/test_presets.py` fails if a room line is also a card
 line (#355). A
 statically open department with no pack stays on the corpus path with a note; a

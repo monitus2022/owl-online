@@ -41,7 +41,7 @@ four cards carry their own registers and their own greeting and personal reply.
 The router builds each room's meta cues from that room's card (#341).
 `app/agent/persona.py` exposes `persona_cues(card, subject=...)`, which returns
 the title, first name, last name and the room's subject terms. The router
-compiles the address, full-name, first-name and last-name forms from those.
+compiles the address, full-name and last-name forms from those.
 
 `meta_topic(question, subject=...)` returns the first matching topic for the
 room's own card: identity, scope, subject, professor, the card's boundaries and
