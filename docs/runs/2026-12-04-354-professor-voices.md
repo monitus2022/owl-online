@@ -1,11 +1,11 @@
 # Run record: #354 differentiated professor voices
 
 - Date: 2026-12-04
-- Run id: `20261204T093515Z`
+- Run ids (reproducibility rerun): `20261204T093515Z`, `20261204T094715Z`
 - Ticket: #354 (five professor voice cards and scripted variants)
 - Config: `rag-eval`
 - Baseline: `rag-20261113T082614Z` (`eval/results/rag-baseline.json`)
-- Artifacts: `eval/results/rag-20261204T093515Z.json` (local, gitignored)
+- Artifacts: `eval/results/rag-20261204T093515Z.json`, `eval/results/rag-20261204T094715Z.json` (local, gitignored)
 
 ## Configuration
 
@@ -74,10 +74,13 @@ is unchanged: `run_eval.py --check` still passes against its pinned baseline.
 - The lesson path keeps its selection, scope, false-refusal, citation validity
   and source-hash results. Citation recall improves by 0.0096, inside the noise
   band and above the baseline.
-- Faithfulness moves from 4/30 in the pinned baseline to 5/30 here. The prior
-  #340 run recorded 8/30 on the same fixture, so this is judge-dependent noise
-  rather than a voice effect; the gate compares against the pinned 4/30 and
-  passes.
+- Faithfulness moves from 4/30 in the pinned baseline to 5/30 here, so the gate
+  passes. It is 3/30 (0.10) below the #340 accepted run, which recorded 8/30 on
+  the same fixture and is outside the 0.05 band. The lesson preamble did change
+  in this ticket, so the cause is not isolated. A second identical run
+  reproduced 5/30 exactly; the generator is temperature 0 and the judge cache is
+  keyed by (model, input), so that rerun is a reproducibility check, not a
+  measure of judge variance. #342 should confirm the conformance result.
 - Length violations rise from 11 to 16 and mean words from 199 to 206. The
   richer preamble adds a short voice block and examples for the four rooms, so
   the model writes slightly longer lessons. This is reported, not gated; #342
@@ -133,3 +136,8 @@ multi-turn
 errors: 0
 wrote /Users/tc/Documents/Github/owl-online/eval/results/rag-20261204T093515Z.json
 ```
+
+The second run (`20261204T094715Z`) printed the same values, including
+`citation recall=0.9712`, `judged=30 faithfulness=0.1667`, `mean words=206` and
+`at-or-over-limit=16`, and wrote
+`eval/results/rag-20261204T094715Z.json`.

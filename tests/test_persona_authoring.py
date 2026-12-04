@@ -905,6 +905,54 @@ def test_card_delta_accepts_the_reviewed_voice_fields(tmp_path):
     assert validate_card_delta(card_path, SPINE_PATH) == []
 
 
+def test_prompt_names_the_identity_subject_and_voice_scripted_copy():
+    brief = _brief()
+    _, user = build_prompt(brief, SPINE_PATH.read_text(encoding="utf-8"))
+    assert "`identity.subject` is the" in user
+    assert "teacher/not-counsellor boundary" in user
+    assert "Every greeting variant must mention preparation" in user
+    assert "different entry" in user
+
+
+def test_card_file_rejects_a_personal_reply_without_the_safety_redirect(tmp_path):
+    brief = _brief()
+    card_path = _write_card(tmp_path, brief)
+    card_path.write_text(
+        card_path.read_text(encoding="utf-8").replace(
+            "please speak to someone qualified", "please speak to someone", 1
+        ),
+        encoding="utf-8",
+    )
+    problems = validate_card_file(brief, card_path)
+    assert any("personal variant is missing qualified help" in p for p in problems)
+
+
+def test_card_file_rejects_a_greeting_without_preparation(tmp_path):
+    brief = _brief()
+    card_path = _write_card(tmp_path, brief)
+    card_path.write_text(
+        card_path.read_text(encoding="utf-8").replace(
+            "here to prepare", "here to learn", 1
+        ),
+        encoding="utf-8",
+    )
+    problems = validate_card_file(brief, card_path)
+    assert any("meta.greeting variant must mention preparation" in p for p in problems)
+
+
+def test_opening_diversity_rejects_a_repeated_first_sentence():
+    from app.agent.persona_authoring import _opening_diversity
+
+    assert _opening_diversity(
+        "subject",
+        ["Potions is the exacting discipline.", "The exacting discipline is Potions."],
+    ) == []
+    assert _opening_diversity(
+        "subject",
+        ["Potions is the exacting discipline.", "Potions is the exacting discipline."],
+    )
+
+
 def test_card_delta_rejects_an_unknown_register_field(tmp_path):
     from app.agent.persona_authoring import validate_card_delta
 

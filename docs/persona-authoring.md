@@ -33,8 +33,10 @@ block `--strict`; strict passes with the four migrated cards.
 | `scripts/author_persona.py` | The generate, validate, check and publish CLI |
 | `tests/test_persona_authoring.py` | Contract and validator tests |
 
-The DADA card is `config/persona.toml` and remains the standalone seed. The
-merged pipeline does not publish DADA; that would need a full-card mode.
+The DADA card is `config/persona.toml` and remains the standalone seed and the
+anchor voice. The merged pipeline does not publish DADA, and the voice fields
+and example requirement apply to the four merged cards; DADA would need a
+full-card mode.
 
 ## Brief fields
 
@@ -167,6 +169,11 @@ The checks include:
 - every generated meta topic and the personal reply have the required count;
   `abstain` matches the spine, while `greeting` and `personal` are the card's
   own;
+- every greeting variant mentions preparation, and every personal variant keeps
+  the teacher/not-counsellor boundary, qualified help and a return to the work;
+- no two `meta.subject` or `meta.scope` variants share the same opening;
+- the merged loader rejects a card that overrides a shared section, a shared
+  policy meta topic or the abstention refusal, so the check and runtime agree;
 - every background line's proper nouns reach `meta.professor`, so the Ministry
   scheme or the Auror Office cannot be dropped;
 - every `meta.scope` variant leaves the other four departments to colleagues,

@@ -750,8 +750,9 @@ answer-path facts line, while the corpus paths and feedback keep the book
 excerpts. The suffix also carries the optional `humour`, `signature`,
 `pet_peeve` and reviewed `examples` when the card sets them (#340). Tone and
 pacing default to the shared spine and a card may override either; the
-boundaries, school facts, exam refusals and scripted policy copy stay with the
-spine, and the merged loader rejects a card that reaches for a shared section.
+boundaries, school facts, exam refusals, policy meta topics and abstention
+refusal stay with the spine, and the merged loader rejects a card that reaches
+for a shared section, a shared policy meta topic or the refusal.
 A card without the optional fields produces the same lines as before #340, so
 the eval baselines do not drift. The persona never adds facts to a grounded
 answer; scripted meta replies state reviewed setting facts from the card. Scripted

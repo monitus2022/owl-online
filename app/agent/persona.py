@@ -36,9 +36,10 @@ META_TOPICS = (
     "greeting",
 )
 REQUIRED_BOUNDARIES = ("facts", "advice", "canon", "exam", "record")
-# A merged card may not touch the reviewed shared copy: only these sections
-# belong to the card delta (#340).
+# A merged card may not touch the reviewed shared copy: these sections and the
+# shared policy meta topics belong to the spine (#340, #354).
 SHARED_CARD_SECTIONS = frozenset({"boundaries", "school"})
+SHARED_META_TOPICS = frozenset({"exam", "syllabus", "grading", "school", "auror"})
 
 
 def _sentence(value: str) -> str:
@@ -352,13 +353,31 @@ def load_persona_merged(
 def _merged_persona(
     spine: dict[str, object], card: dict[str, object], where: Path | str
 ) -> Persona:
-    """Merge one card over the spine, refusing shared-section overrides."""
+    """Merge one card over the spine, refusing shared-copy overrides."""
     overridden = set(card) & SHARED_CARD_SECTIONS
     if overridden:
         raise ValueError(
             f"persona card {where} cannot override shared spine sections: "
             + ", ".join(sorted(overridden))
         )
+    meta = card.get("meta")
+    if isinstance(meta, dict):
+        shared = set(meta) & SHARED_META_TOPICS
+        if shared:
+            raise ValueError(
+                f"persona card {where} cannot override shared meta topics: "
+                + ", ".join(sorted(shared))
+            )
+    abstain = card.get("abstain")
+    spine_abstain = spine.get("abstain")
+    if isinstance(abstain, dict) and isinstance(spine_abstain, dict):
+        if list(abstain.get("response") or []) != list(
+            spine_abstain.get("response") or []
+        ):
+            raise ValueError(
+                f"persona card {where} cannot override the shared "
+                "abstention refusal"
+            )
     return _persona_from_data(_deep_merge(spine, card))
 
 

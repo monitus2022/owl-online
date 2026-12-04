@@ -489,7 +489,10 @@ Rules:
   `subject` key.
 {voice_rule}- Write 3 to 5 variants for each meta topic, personal and abstain, except
   boundaries, which keeps exactly the three reviewed shapes. Every variant
-  must say the same thing in different words; do not add facts.
+  must say the same thing in different words; do not add facts. Each
+  `meta.subject` and `meta.scope` variant must open from a different entry
+  point: do not repeat another variant's opening sentence or only swap a
+  framing phrase.
 - Write every meta variant in the professor's own first person ("I"), even
   when the topic is identity or professor; the student is reading the answer
   the professor gives.
@@ -525,8 +528,11 @@ Rules:
   and not a counsellor, points to qualified help if it is serious, and offers to
   return to the work. Let the greeting, personal and subject-specific meta
   variants show the brief's voice fields without quoting them as instructions.
-  Copy the spine's abstain variants unchanged: the refusal is shared policy
-  copy, not persona material.
+  Every greeting variant must mention preparation explicitly. Each personal
+  variant must keep the teacher/not-counsellor boundary, point to qualified
+  help if it is serious, and offer to return to the work. Copy the spine's
+  abstain variants unchanged: the refusal is shared policy copy, not persona
+  material.
 - Use only the brief's background, voice, teaching and examples. Do not invent
   a fact, date, school history, canon teacher, exam detail or real-world claim.
 {boundary_rule}
@@ -602,6 +608,60 @@ def _variants_problems(where: str, values: list[str]) -> list[str]:
         if text in seen:
             problems.append(f"{where} repeats a variant: {text[:70]!r}")
         seen.add(text)
+    return problems
+
+
+_GREETING_PREPARATION = re.compile(r"\bprepar", re.IGNORECASE)
+_PERSONAL_MARKERS = (
+    ("the teacher boundary", re.compile(r"\bteacher\b", re.IGNORECASE)),
+    (
+        "the not-counsellor boundary",
+        re.compile(r"\bcounsell?or\b|\bcounsel\b", re.IGNORECASE),
+    ),
+    ("qualified help", re.compile(r"\bqualified\b", re.IGNORECASE)),
+    (
+        "a return to the work",
+        re.compile(
+            r"\b(?:return|come back|begin again|take up|wait|ready)\b",
+            re.IGNORECASE,
+        ),
+    ),
+)
+
+
+def _greeting_problems(values: list[str]) -> list[str]:
+    return [
+        "meta.greeting variant must mention preparation"
+        for text in values
+        if _GREETING_PREPARATION.search(text) is None
+    ]
+
+
+def _personal_problems(values: list[str]) -> list[str]:
+    problems: list[str] = []
+    for text in values:
+        missing = [
+            name for name, pattern in _PERSONAL_MARKERS if pattern.search(text) is None
+        ]
+        if missing:
+            problems.append(
+                "personal variant is missing " + ", ".join(missing)
+            )
+    return problems
+
+
+def _opening_diversity(topic: str, values: list[str]) -> list[str]:
+    """Subject and scope variants must not repeat another variant's opening."""
+    openings: set[str] = set()
+    problems: list[str] = []
+    for text in values:
+        words = re.findall(r"[A-Za-z']+", text.lower())[:4]
+        opening = " ".join(words)
+        if opening in openings:
+            problems.append(
+                f"meta.{topic} repeats another variant's opening"
+            )
+        openings.add(opening)
     return problems
 
 
@@ -697,6 +757,12 @@ def validate_generated(
         _background_problems(brief, generated.meta.get("professor", []))
     )
     problems.extend(_topic_problems(generated.meta))
+    problems.extend(_greeting_problems(generated.meta.get("greeting", [])))
+    problems.extend(_personal_problems(generated.personal))
+    for topic in ("subject", "scope"):
+        problems.extend(
+            _opening_diversity(topic, generated.meta.get(topic, []))
+        )
     return problems
 
 
@@ -1054,7 +1120,12 @@ def validate_card_file(
     problems.extend(
         _background_problems(brief, list(persona.meta.get("professor", [])))
     )
-    problems.extend(_topic_problems({k: list(v) for k, v in persona.meta.items()}))
+    meta_values = {k: list(v) for k, v in persona.meta.items()}
+    problems.extend(_topic_problems(meta_values))
+    problems.extend(_greeting_problems(meta_values.get("greeting", [])))
+    problems.extend(_personal_problems(list(persona.personal)))
+    for topic in ("subject", "scope"):
+        problems.extend(_opening_diversity(topic, meta_values.get(topic, [])))
     problems.extend(_variants_problems("personal", list(persona.personal)))
     problems.extend(_variants_problems("abstain", list(persona.abstain)))
     return problems

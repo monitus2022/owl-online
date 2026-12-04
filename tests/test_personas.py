@@ -302,6 +302,36 @@ def test_a_merged_card_cannot_override_the_shared_boundaries(tmp_path):
         load_persona_merged(path)
 
 
+def test_a_merged_card_cannot_override_shared_policy_meta(tmp_path):
+    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
+    path = tmp_path / "charms.toml"
+    path.write_text(
+        source.replace(
+            "[meta]\n",
+            '[meta]\nexam = ["I will describe the exam."]\n',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="shared meta topics"):
+        load_persona_merged(path)
+
+
+def test_a_merged_card_cannot_override_the_abstention_refusal(tmp_path):
+    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
+    path = tmp_path / "charms.toml"
+    path.write_text(
+        source.replace(
+            "That is not something I can confirm. I will not guess at it.",
+            "I will not answer that.",
+            1,
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="abstention refusal"):
+        load_persona_merged(path)
+
+
 def test_a_card_rejects_a_non_string_voice_field(tmp_path):
     path = _card_without_voice(tmp_path)
     path.write_text(
