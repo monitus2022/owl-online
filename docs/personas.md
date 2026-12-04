@@ -8,7 +8,7 @@ and boundaries. All four non-DADA cards are migrated to the brief-driven
 pipeline. New or revised cards go through `docs/persona-authoring.md`.
 
 The spine supplies the default `tone` and `pacing`; a card may override
-either, and may add `humour`, `signature`, `pet_peeve` and up to three
+either, and may add `humour`, `signature`, `pet_peeve` and two or three
 reviewed `examples`. The shared boundaries, school facts, exam refusals and
 scripted policy copy cannot be overridden. DADA remains the anchor voice.
 

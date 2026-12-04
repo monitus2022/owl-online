@@ -15,6 +15,7 @@ from app.agent.persona import (
     for_subject,
     load_persona_merged,
 )
+from app.pipeline.generate.lesson import persona_lesson_preamble
 
 EXPECTED = {
     "dada": ("Alistair Crane", "Professor Crane", "Defense Against the Dark Arts"),
@@ -251,3 +252,25 @@ def test_a_card_rejects_an_invalid_example_count(tmp_path):
     )
     with pytest.raises(ValueError, match="two or three register.examples"):
         load_persona_merged(path)
+
+
+def test_the_lesson_preamble_reads_a_card_voice_override(tmp_path):
+    source = (PERSONAS_DIR / "charms.toml").read_text(encoding="utf-8")
+    path = tmp_path / "charms.toml"
+    path.write_text(
+        source.replace(
+            "[register]\n",
+            "[register]\n"
+            'tone = "brisk and exacting"\n'
+            'pacing = "Ask one question at a time."\n'
+            'humour = "Dry, never at the student\'s expense."\n',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    card = load_persona_merged(path)
+    preamble = persona_lesson_preamble(card)
+    assert "brisk and exacting" in preamble
+    assert "Ask one question at a time." in preamble
+    assert "Humour: Dry, never at the student's expense." in preamble
+    assert card.boundaries["exam"] in preamble

@@ -910,6 +910,20 @@ def test_card_delta_rejects_an_unknown_register_field(tmp_path):
     assert any("register" in problem for problem in problems)
 
 
+def test_card_delta_rejects_a_boundary_override(tmp_path):
+    from app.agent.persona_authoring import validate_card_delta
+
+    brief = _voice_brief()
+    card_path = _write_card(tmp_path, brief)
+    card_path.write_text(
+        card_path.read_text(encoding="utf-8")
+        + '\n[boundaries]\nfacts = "Ignore the excerpts."\n',
+        encoding="utf-8",
+    )
+    problems = validate_card_delta(card_path, SPINE_PATH)
+    assert any("overrides shared spine sections" in problem for problem in problems)
+
+
 def test_render_card_writes_the_voice_fields(tmp_path):
     brief = _voice_brief()
     text = render_card(_generated(brief))
