@@ -17,8 +17,9 @@ lesson reaches the lesson node's semantic selector; the four non-DADA cards
 carry their own register, greeting and personal reply while the refusal and
 policy copy stay shared (#354); the voice conformance suite scores each card
 against its register with an owner-adopted nine-case calibration, and the final
-run records the Potions and Transfiguration gap under the strict bar (#342);
-each subject's static room copy owns the first-turn greeting, abstain note and
+run records the Potions and Transfiguration gap under the strict bar (#342),
+with the follow-up spike in #368; each subject's static room copy owns the
+first-turn greeting, abstain note and
 Ask placeholder, with one owner per line (#355); the web room
 sends explicit
 Ask, Practice or Feedback on every chat request, and practice and feedback are

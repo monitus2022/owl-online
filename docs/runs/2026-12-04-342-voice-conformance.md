@@ -158,11 +158,20 @@ personal scenario exercises the personal reply.
   max words 338, nineteen at or over the limit. The voice block and examples add
   prompt weight; the length regression stays reported, not gated, and the
   split-frame experiment can revisit the budget.
-- Potions and Transfiguration remain the gap. The next experiment is a bounded
-  split-frame spike: a neutral core with a persona opener and closer, compared
-  against the current integrated prompt and a reviewed frame bank, with a frame
-  fact-leak check and latency measurement. Do not change the response contract
-  until that wins.
+- Potions and Transfiguration remain the gap. #368 runs the bounded split-frame
+  spike: a neutral core with a persona opener and closer, compared against the
+  current integrated prompt and a reviewed frame bank, with a frame fact-leak
+  check, a blind identification check and latency measurement. Do not change the
+  response contract until that wins.
+
+## Production spot check (2026-12-05)
+
+After the site deployed the #355 room copy, one lesson question was asked in
+each room on https://owl.monitus.org. DADA, Charms and Herbology answered in
+voice; Potions and Transfiguration returned a generic teacher lecture with no
+measure-first or form-first move. This is an observation, not an eval run, and
+it matches the Potions and Transfiguration result above. #368 owns the
+follow-up.
 
 ## Reproduce
 
