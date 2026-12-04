@@ -21,7 +21,7 @@ const ROOMS = [
     professor: "Professor Edith Vale",
     greeting:
       "Welcome to the Potions room. The measure comes before the flame, and a guess is not a method.",
-    abstain: "A method without a source is only a guess.",
+    abstain: "A method without a source is only an assertion.",
     placeholder: "Ask about a potion…",
   },
   {
@@ -30,8 +30,7 @@ const ROOMS = [
     professor: "Professor Marcus Hale",
     greeting:
       "Welcome to the Transfiguration room. Name the original form and the intended form before the wand.",
-    abstain:
-      "A change needs a form to start from, and the texts give me none.",
+    abstain: "A change needs a form to start from.",
     placeholder: "Ask what a thing must become…",
   },
   {
@@ -49,8 +48,7 @@ const ROOMS = [
     professor: "Professor Nell Ashby",
     greeting:
       "Welcome to the Herbology room. Look at the soil before the book.",
-    abstain:
-      "The bed comes before the answer, and the texts show me no bed.",
+    abstain: "The bed comes before the answer.",
     placeholder: "Ask about a plant…",
   },
 ];
@@ -129,7 +127,7 @@ test("the DADA abstain keeps the card refusal and the room note", async ({
 const ABSTAIN_ANSWER = "That is not something I can confirm. I will not guess at it.";
 const ABSTAIN_SSE = [
   'event: mode\ndata: {"mode":"abstain"}\n\n',
-  `event: final\ndata: {"answer":${JSON.stringify(ABSTAIN_ANSWER)},"citations":[],"abstained":true,"scope":"abstained","mode":"abstain"}\n\n`,
+  `event: final\ndata: {"answer":${JSON.stringify(ABSTAIN_ANSWER)},"citations":[],"abstained":true,"scope":null,"mode":"abstain"}\n\n`,
 ].join("");
 
 test("each room shows its own abstain note beside the card refusal", async ({
@@ -169,6 +167,42 @@ test("each room shows its own abstain note beside the card refusal", async ({
     });
     const note = page.locator(".abstain-note");
     await expect(note).toContainText(room.abstain);
-    await expect(note).toContainText("It is not in the");
+    await expect(note).toContainText("I could not ground it in");
   }
+});
+
+test("a practice abstain names the sources for this room, not the books", async ({
+  page,
+}) => {
+  await page.route("**/v1/chat/stream", (route) => {
+    if (route.request().method() === "OPTIONS") {
+      return route.fulfill({
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "http://127.0.0.1:5500",
+          "access-control-allow-credentials": "true",
+          "access-control-allow-methods": "POST, OPTIONS",
+          "access-control-allow-headers": "content-type",
+        },
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      headers: {
+        "content-type": "text/event-stream",
+        "access-control-allow-origin": "http://127.0.0.1:5500",
+        "access-control-allow-credentials": "true",
+      },
+      body: ABSTAIN_SSE,
+    });
+  });
+
+  await page.goto("/venue/defence-against-the-dark-arts");
+  await page.getByRole("tab", { name: "Practice" }).click();
+  await page.getByLabel("Your question").fill("Give me a practice question.");
+  await page.getByRole("button", { name: "Practise" }).click();
+  await expect(page.locator(".abstain-note")).toContainText(
+    "I could not ground it in the sources for this room.",
+    { timeout: 10_000 },
+  );
 });

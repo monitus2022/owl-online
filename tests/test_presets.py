@@ -1,8 +1,9 @@
-"""Starter-prompt routing contract (#163).
+"""Starter-prompt routing (#163) and room-copy ownership (#355).
 
-The canonical strings live in `web/src/data/subjects.ts` (`startersFor` and
-`practiceStartersFor`). This file mirrors them string-for-string; a wording
-change updates both in the same PR. The test runs the real deterministic
+The canonical starter strings and the per-subject `room` block live in
+`web/src/data/subjects.ts`; the persona cards under `config/` own the scripted
+conversation. This file mirrors the starters string-for-string and checks that
+no room line is also a card line. The routing tests run the real deterministic
 router, with no model or retrieval.
 """
 

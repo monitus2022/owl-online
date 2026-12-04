@@ -91,7 +91,7 @@ export const SUBJECTS: Subject[] = [
     room: {
       greeting:
         "Welcome to the Potions room. The measure comes before the flame, and a guess is not a method.",
-      abstain: "A method without a source is only a guess.",
+      abstain: "A method without a source is only an assertion.",
       placeholder: "Ask about a potion…",
     },
   },
@@ -110,8 +110,7 @@ export const SUBJECTS: Subject[] = [
     room: {
       greeting:
         "Welcome to the Transfiguration room. Name the original form and the intended form before the wand.",
-      abstain:
-        "A change needs a form to start from, and the texts give me none.",
+      abstain: "A change needs a form to start from.",
       placeholder: "Ask what a thing must become…",
     },
   },
@@ -149,8 +148,7 @@ export const SUBJECTS: Subject[] = [
     room: {
       greeting:
         "Welcome to the Herbology room. Look at the soil before the book.",
-      abstain:
-        "The bed comes before the answer, and the texts show me no bed.",
+      abstain: "The bed comes before the answer.",
       placeholder: "Ask about a plant…",
     },
   },

@@ -91,18 +91,20 @@ export function abstainNote(
   lessonFallback: boolean,
 ): string {
   if (subject.personaState === "live") {
-    const fromNotes = lesson || requestMode === "lesson";
+    // The sent request selects the source, not the response scope: an answer
+    // inside the lesson grace window used the reference books, and practice or
+    // feedback can abstain for lack of material rather than absence.
+    const fromNotes =
+      requestMode === undefined ? lesson : requestMode === "lesson";
     let source: string;
     if (fromNotes) {
       source = lessonFallback
-        ? "It is not in the department's notes or the reference books."
-        : "It is not in the department's notes.";
+        ? "I could not ground it in the department's notes or the reference books."
+        : "I could not ground it in the department's notes.";
     } else if (requestMode === "answer" || requestMode === undefined) {
-      source = "It is not in the reference books.";
+      source = "I could not ground it in the reference books.";
     } else {
-      // Practice and feedback can abstain for lack of material, not only the
-      // reference books; do not name a source the turn did not use.
-      source = "It is not in the sources for this room.";
+      source = "I could not ground it in the sources for this room.";
     }
     return `${subject.room.abstain} ${source}`;
   }
