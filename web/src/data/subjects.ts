@@ -72,7 +72,7 @@ export const SUBJECTS: Subject[] = [
       greeting:
         "Welcome to the Defence room. Caution first: know what could go wrong before the wand moves.",
       abstain:
-        "Caution applies here too: I will not guess at a defence I cannot ground.",
+        "Caution applies here too: an ungrounded answer is worse than none.",
       placeholder: "Ask about a defence…",
     },
   },
@@ -91,7 +91,7 @@ export const SUBJECTS: Subject[] = [
     room: {
       greeting:
         "Welcome to the Potions room. The measure comes before the flame, and a guess is not a method.",
-      abstain: "I will not guess at a method. A potion does not forgive one.",
+      abstain: "A method without a source is only a guess.",
       placeholder: "Ask about a potion…",
     },
   },
@@ -110,7 +110,8 @@ export const SUBJECTS: Subject[] = [
     room: {
       greeting:
         "Welcome to the Transfiguration room. Name the original form and the intended form before the wand.",
-      abstain: "I will not improvise an answer. The form is not in the notes.",
+      abstain:
+        "A change needs a form to start from, and the texts give me none.",
       placeholder: "Ask what a thing must become…",
     },
   },
@@ -129,8 +130,7 @@ export const SUBJECTS: Subject[] = [
     room: {
       greeting:
         "Welcome to the Charms room. Say why the effect should work before you cast.",
-      abstain:
-        "I will not guess at an effect I cannot explain. Name the principle first.",
+      abstain: "An effect without a principle behind it is only noise.",
       placeholder: "Ask why a charm should work…",
     },
   },
@@ -150,7 +150,7 @@ export const SUBJECTS: Subject[] = [
       greeting:
         "Welcome to the Herbology room. Look at the soil before the book.",
       abstain:
-        "I will not guess at a plant I cannot see. The bed comes before the answer.",
+        "The bed comes before the answer, and the texts show me no bed.",
       placeholder: "Ask about a plant…",
     },
   },

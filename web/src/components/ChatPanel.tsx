@@ -499,7 +499,12 @@ export function ChatPanel({
                 )}
                 {message.abstained && (
                   <p className="abstain-note">
-                    {abstainNote(subject, modeIsLesson, lessonFallback)}
+                    {abstainNote(
+                      subject,
+                      message.sentMode,
+                      modeIsLesson,
+                      lessonFallback,
+                    )}
                   </p>
                 )}
               </>

@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 
 // The five rooms own their first-turn copy. The personas own the scripted
 // replies; this file pins the room chrome that must not collapse back to one
-// generic welcome (#355). The strings mirror `web/src/data/subjects.ts`.
+// generic welcome (#355). The strings are the browser contract mirror of
+// `web/src/data/subjects.ts`; update both together.
 const ROOMS = [
   {
     slug: "defence-against-the-dark-arts",
@@ -11,7 +12,7 @@ const ROOMS = [
     greeting:
       "Welcome to the Defence room. Caution first: know what could go wrong before the wand moves.",
     abstain:
-      "Caution applies here too: I will not guess at a defence I cannot ground.",
+      "Caution applies here too: an ungrounded answer is worse than none.",
     placeholder: "Ask about a defence…",
   },
   {
@@ -20,7 +21,7 @@ const ROOMS = [
     professor: "Professor Edith Vale",
     greeting:
       "Welcome to the Potions room. The measure comes before the flame, and a guess is not a method.",
-    abstain: "I will not guess at a method. A potion does not forgive one.",
+    abstain: "A method without a source is only a guess.",
     placeholder: "Ask about a potion…",
   },
   {
@@ -29,7 +30,8 @@ const ROOMS = [
     professor: "Professor Marcus Hale",
     greeting:
       "Welcome to the Transfiguration room. Name the original form and the intended form before the wand.",
-    abstain: "I will not improvise an answer. The form is not in the notes.",
+    abstain:
+      "A change needs a form to start from, and the texts give me none.",
     placeholder: "Ask what a thing must become…",
   },
   {
@@ -38,8 +40,7 @@ const ROOMS = [
     professor: "Professor Priya Raman",
     greeting:
       "Welcome to the Charms room. Say why the effect should work before you cast.",
-    abstain:
-      "I will not guess at an effect I cannot explain. Name the principle first.",
+    abstain: "An effect without a principle behind it is only noise.",
     placeholder: "Ask why a charm should work…",
   },
   {
@@ -49,7 +50,7 @@ const ROOMS = [
     greeting:
       "Welcome to the Herbology room. Look at the soil before the book.",
     abstain:
-      "I will not guess at a plant I cannot see. The bed comes before the answer.",
+      "The bed comes before the answer, and the texts show me no bed.",
     placeholder: "Ask about a plant…",
   },
 ];
@@ -120,14 +121,15 @@ test("the DADA abstain keeps the card refusal and the room note", async ({
     timeout: 15_000,
   });
   await expect(page.locator(".abstain-note")).toContainText(
-    "Caution applies here too: I will not guess at a defence I cannot ground.",
+    "Caution applies here too: an ungrounded answer is worse than none.",
     { timeout: 15_000 },
   );
 });
 
+const ABSTAIN_ANSWER = "That is not something I can confirm. I will not guess at it.";
 const ABSTAIN_SSE = [
   'event: mode\ndata: {"mode":"abstain"}\n\n',
-  'event: final\ndata: {"answer":"","citations":[],"abstained":true,"scope":"abstained","mode":"abstain"}\n\n',
+  `event: final\ndata: {"answer":${JSON.stringify(ABSTAIN_ANSWER)},"citations":[],"abstained":true,"scope":"abstained","mode":"abstain"}\n\n`,
 ].join("");
 
 test("each room shows its own abstain note beside the card refusal", async ({
@@ -162,8 +164,11 @@ test("each room shows its own abstain note beside the card refusal", async ({
     await page.goto(`/venue/${room.slug}`);
     await page.getByLabel("Your question").fill("What is off topic?");
     await page.getByRole("button", { name: "Ask" }).click();
-    await expect(page.locator(".abstain-note")).toContainText(room.abstain, {
+    await expect(page.locator(".chat-text").last()).toHaveText(ABSTAIN_ANSWER, {
       timeout: 10_000,
     });
+    const note = page.locator(".abstain-note");
+    await expect(note).toContainText(room.abstain);
+    await expect(note).toContainText("It is not in the");
   }
 });

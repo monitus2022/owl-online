@@ -1,11 +1,11 @@
-import type { ChatMode, LessonScope } from "../api/chat";
+import type { ChatMode, LessonScope, RequestMode } from "../api/chat";
 import type { PersonaState, Subject } from "../data/subjects";
 import { sharedCopy } from "./shared";
 
 // Student-facing room copy. The professor's scripted replies live in the
-// persona cards; this module owns the chrome around them. The static
-// first-turn greeting, abstain note and Ask placeholder come from each
-// subject's `room` block, so the card and this file never own the same line.
+// persona cards. This module owns only the shared chrome: it composes the
+// per-subject `room` lines from ../data/subjects.ts with the shared contract
+// sentences. The card and the room block never own the same line.
 
 const MODE_LABELS: Record<ChatMode, string> = {
   answer: "Answer",
@@ -86,15 +86,24 @@ export function scopeNote(scope: LessonScope): string | null {
 
 export function abstainNote(
   subject: Subject,
+  requestMode: RequestMode | undefined,
   lesson: boolean,
   lessonFallback: boolean,
 ): string {
   if (subject.personaState === "live") {
-    const source = lesson
-      ? lessonFallback
+    const fromNotes = lesson || requestMode === "lesson";
+    let source: string;
+    if (fromNotes) {
+      source = lessonFallback
         ? "It is not in the department's notes or the reference books."
-        : "It is not in the department's notes."
-      : "It is not in the reference books.";
+        : "It is not in the department's notes.";
+    } else if (requestMode === "answer" || requestMode === undefined) {
+      source = "It is not in the reference books.";
+    } else {
+      // Practice and feedback can abstain for lack of material, not only the
+      // reference books; do not name a source the turn did not use.
+      source = "It is not in the sources for this room.";
+    }
     return `${subject.room.abstain} ${source}`;
   }
   if (lesson) {

@@ -104,8 +104,9 @@ Do not copy a card line into the frontend or a frontend line into a card. The
 cards are the reviewed source for the professor's voice; the room block is the
 reviewed source for the room's chrome. `tests/test_presets.py` fails if a room
 line is also a card line, and `e2e/tests/rooms.spec.ts` pins the five greetings,
-placeholders, accents and silhouettes. The DADA room is the anchor voice; the
-other four are written to their own card register and must stay distinguishable.
+abstain notes, placeholders, accents and silhouettes. The DADA room is the
+anchor voice; the other four are written to their own card register and must
+stay distinguishable.
 
 ## Deploy (Cloudflare Pages)
 

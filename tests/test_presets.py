@@ -118,33 +118,47 @@ def test_off_state_never_offers_identity_or_exam(subject):
 
 def _room_copy() -> list[dict[str, str]]:
     """The static room-chrome strings, read from the frontend source (#355)."""
-    return [
-        dict(ROOM_FIELD.findall(block))
-        for block in ROOM_BLOCK.findall(SUBJECTS_TS.read_text(encoding="utf-8"))
-    ]
+    rooms: list[dict[str, str]] = []
+    for block in ROOM_BLOCK.findall(SUBJECTS_TS.read_text(encoding="utf-8")):
+        fields = ROOM_FIELD.findall(block)
+        assert len(fields) == 3, f"room block did not parse three fields: {block!r}"
+        room = dict(fields)
+        assert set(room) == {"greeting", "abstain", "placeholder"}, room
+        rooms.append(room)
+    return rooms
 
 
-def _card_conversation_lines() -> set[str]:
-    """Every scripted line a persona card can say in a turn."""
+def _card_strings(value: object) -> set[str]:
+    if isinstance(value, str):
+        return {value}
+    if isinstance(value, dict):
+        return {line for item in value.values() for line in _card_strings(item)}
+    if isinstance(value, list):
+        return {line for item in value for line in _card_strings(item)}
+    return set()
+
+
+def _card_lines() -> set[str]:
+    """Every string in the persona cards, including facts and examples."""
     lines: set[str] = set()
     cards = [REPO / "config" / "persona.toml", *sorted(REPO.glob("config/personas/*.toml"))]
     for path in cards:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
-        for variants in data.get("meta", {}).values():
-            lines.update(variants)
-        for group in ("personal", "abstain"):
-            lines.update(data.get(group, {}).get("response", []))
+        lines.update(_card_strings(tomllib.loads(path.read_text(encoding="utf-8"))))
     return lines
 
 
 def test_room_copy_has_one_owner_and_is_distinct():
     rooms = _room_copy()
     assert len(rooms) == len(SUBJECT_NAMES)
-    assert all(set(room) == {"greeting", "abstain", "placeholder"} for room in rooms)
     for field in ("greeting", "abstain", "placeholder"):
         assert len({room[field] for room in rooms}) == len(rooms), field
 
-    card_lines = _card_conversation_lines()
+    # The card owns the refusal; the room note only explains the source. If the
+    # note repeats the refusal, the student reads two refusals in one turn.
+    for room in rooms:
+        assert "will not guess" not in room["abstain"].lower(), room["abstain"]
+
+    card_lines = _card_lines()
     for room in rooms:
         for line in room.values():
             assert line not in card_lines, (
