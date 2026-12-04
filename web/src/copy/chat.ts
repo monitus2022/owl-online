@@ -3,7 +3,9 @@ import type { PersonaState, Subject } from "../data/subjects";
 import { sharedCopy } from "./shared";
 
 // Student-facing room copy. The professor's scripted replies live in the
-// persona cards; this file owns the shared chat chrome around them.
+// persona cards; this module owns the chrome around them. The static
+// first-turn greeting, abstain note and Ask placeholder come from each
+// subject's `room` block, so the card and this file never own the same line.
 
 const MODE_LABELS: Record<ChatMode, string> = {
   answer: "Answer",
@@ -48,17 +50,25 @@ export function chatGreeting(
   if (vacant) {
     return `Welcome to the ${subject.name} revision room. Answers come from the department's notes, and nothing beyond them is guessed. No professor has been appointed to this department yet.`;
   }
+  // With the live persona off, the room keeps neutral copy and never claims
+  // the professor wrote the welcome. With it on, the subject's own room line
+  // sets the register and the shared sentences keep the contract.
+  if (subject.personaState !== "live") {
+    if (lesson) {
+      const outside = lessonFallback
+        ? "If a question falls outside them, I will answer from the reference books and tell you when I have done so."
+        : "If a question falls outside the notes, I will say so rather than guess.";
+      return `Welcome to the ${subject.name} revision room. I can answer from the department's notes. ${outside}`;
+    }
+    return "Welcome to the revision room. Ask the professor about the reference books. Every answer will show the passages it rests on, and nothing beyond them is guessed.";
+  }
   if (lesson) {
     const outside = lessonFallback
       ? "If a question falls outside them, I will answer from the reference books and tell you when I have done so."
       : "If a question falls outside the notes, I will say so rather than guess.";
-    return subject.personaState === "live"
-      ? `Welcome to the ${subject.name} revision room. I teach from the department's own notes; ask about the set topics, or use Practice when you want a question. ${outside}`
-      : `Welcome to the ${subject.name} revision room. I can answer from the department's notes. ${outside}`;
+    return `${subject.room.greeting} I teach from the department's own notes; ask about the set topics, or use Practice when you want a question. ${outside}`;
   }
-  return subject.personaState === "live"
-    ? `Welcome to the ${subject.name} revision room. Ask ${subject.professor} about the reference books, or use Practice when you want a question.`
-    : "Welcome to the revision room. Ask the professor about the reference books. Every answer will show the passages it rests on, and nothing beyond them is guessed.";
+  return `${subject.room.greeting} Ask ${subject.professor} about the reference books, or use Practice when you want a question.`;
 }
 
 export function scopeNote(scope: LessonScope): string | null {
@@ -75,17 +85,17 @@ export function scopeNote(scope: LessonScope): string | null {
 }
 
 export function abstainNote(
-  personaState: PersonaState,
+  subject: Subject,
   lesson: boolean,
   lessonFallback: boolean,
 ): string {
-  if (personaState === "live") {
-    if (lesson) {
-      return lessonFallback
-        ? "The professor could not find this in the department's notes or the reference books, so he will not guess."
-        : "The professor could not find this in the department's notes, so he will not guess.";
-    }
-    return "The professor could not find this in the reference books, so he will not guess.";
+  if (subject.personaState === "live") {
+    const source = lesson
+      ? lessonFallback
+        ? "It is not in the department's notes or the reference books."
+        : "It is not in the department's notes."
+      : "It is not in the reference books.";
+    return `${subject.room.abstain} ${source}`;
   }
   if (lesson) {
     return lessonFallback

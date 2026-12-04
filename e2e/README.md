@@ -33,6 +33,8 @@ LLM. It is a contract stub, not a model test.
   feedback sends `student_answer`, and a missing answer returns `needs_input`
   and focuses the answer box;
 - Ask falls back to `answer` when the room has no live pack;
+- each open room renders its own professor, greeting, Ask placeholder and
+  abstain note, and the five greetings, accents and silhouettes stay distinct;
 - the identity answer is scripted;
 - an off-topic question abstains in world;
 - the exam room renders the no-papers state for a venue without a bank;

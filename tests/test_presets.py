@@ -8,9 +8,18 @@ router, with no model or retrieval.
 
 from __future__ import annotations
 
+import re
+import tomllib
+from pathlib import Path
+
 import pytest
 
 from app.agent.router import route
+
+REPO = Path(__file__).resolve().parents[1]
+SUBJECTS_TS = REPO / "web" / "src" / "data" / "subjects.ts"
+ROOM_FIELD = re.compile(r'\b(greeting|abstain|placeholder):\s*(?:\n\s*)?"([^"]+)"')
+ROOM_BLOCK = re.compile(r"room:\s*\{(.*?)\n\s*\},", re.DOTALL)
 
 # The frontend subject names, in the same spelling as web/src/data/subjects.ts.
 SUBJECT_NAMES = {
@@ -105,3 +114,40 @@ def test_off_state_never_offers_identity_or_exam(subject):
     # and the exam string hits the policy refusal rather than a persona reply.
     assert _route("Who are you?", subject, persona=False)["mode"] == "answer"
     assert _route("What will be on the exam?", subject, persona=False)["mode"] == "policy"
+
+
+def _room_copy() -> list[dict[str, str]]:
+    """The static room-chrome strings, read from the frontend source (#355)."""
+    return [
+        dict(ROOM_FIELD.findall(block))
+        for block in ROOM_BLOCK.findall(SUBJECTS_TS.read_text(encoding="utf-8"))
+    ]
+
+
+def _card_conversation_lines() -> set[str]:
+    """Every scripted line a persona card can say in a turn."""
+    lines: set[str] = set()
+    cards = [REPO / "config" / "persona.toml", *sorted(REPO.glob("config/personas/*.toml"))]
+    for path in cards:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        for topic, variants in data.get("meta", {}).items():
+            if topic == "greeting":
+                lines.update(variants)
+        for group in ("personal", "abstain"):
+            lines.update(data.get(group, {}).get("response", []))
+    return lines
+
+
+def test_room_copy_has_one_owner_and_is_distinct():
+    rooms = _room_copy()
+    assert len(rooms) == len(SUBJECT_NAMES)
+    assert all(set(room) == {"greeting", "abstain", "placeholder"} for room in rooms)
+    for field in ("greeting", "abstain", "placeholder"):
+        assert len({room[field] for room in rooms}) == len(rooms), field
+
+    card_lines = _card_conversation_lines()
+    for room in rooms:
+        for line in room.values():
+            assert line not in card_lines, (
+                f"room copy {line!r} is also a card line; a line has one owner"
+            )

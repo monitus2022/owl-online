@@ -23,6 +23,19 @@ export type CrestName = "shield" | "flask" | "butterfly" | "star" | "sprout";
 // API is unreachable.
 export type PersonaState = "live" | "rehearsal";
 
+// Static room chrome, owned here and not by the persona cards. The cards own
+// the conversation: identity, greeting replies, personal replies, refusals and
+// teaching. This block owns only the first-turn welcome, the abstain note and
+// the Ask placeholder, so a line has one owner. Do not copy a card line here.
+export interface RoomCopy {
+  /** First-turn welcome when the live persona is on. */
+  greeting: string;
+  /** Note shown under an abstained turn; the refusal itself is the card's. */
+  abstain: string;
+  /** Ask placeholder in this professor's register. */
+  placeholder: string;
+}
+
 export interface Subject {
   slug: string;
   /** Canonical API subject key; differs from the URL slug for DADA. */
@@ -39,6 +52,7 @@ export interface Subject {
   personaState: PersonaState;
   status: SubjectStatus;
   blurb: string;
+  room: RoomCopy;
 }
 
 export const SUBJECTS: Subject[] = [
@@ -54,6 +68,13 @@ export const SUBJECTS: Subject[] = [
     personaState: "live",
     status: "open",
     blurb: "Counter-jinxes, dark creatures and defensive theory.",
+    room: {
+      greeting:
+        "Welcome to the Defence room. Caution first: know what could go wrong before the wand moves.",
+      abstain:
+        "Caution applies here too: I will not guess at a defence I cannot ground.",
+      placeholder: "Ask about a defence…",
+    },
   },
   {
     slug: "potions",
@@ -67,6 +88,12 @@ export const SUBJECTS: Subject[] = [
     personaState: "live",
     status: "open",
     blurb: "Brewing, antidotes and the standard cautions.",
+    room: {
+      greeting:
+        "Welcome to the Potions room. The measure comes before the flame, and a guess is not a method.",
+      abstain: "I will not guess at a method. A potion does not forgive one.",
+      placeholder: "Ask about a potion…",
+    },
   },
   {
     slug: "transfiguration",
@@ -80,6 +107,12 @@ export const SUBJECTS: Subject[] = [
     personaState: "live",
     status: "open",
     blurb: "Switches, anomalies and the laws of Gamp.",
+    room: {
+      greeting:
+        "Welcome to the Transfiguration room. Name the original form and the intended form before the wand.",
+      abstain: "I will not improvise an answer. The form is not in the notes.",
+      placeholder: "Ask what a thing must become…",
+    },
   },
   {
     slug: "charms",
@@ -93,6 +126,13 @@ export const SUBJECTS: Subject[] = [
     personaState: "live",
     status: "open",
     blurb: "Everyday charms and precise wandwork.",
+    room: {
+      greeting:
+        "Welcome to the Charms room. Say why the effect should work before you cast.",
+      abstain:
+        "I will not guess at an effect I cannot explain. Name the principle first.",
+      placeholder: "Ask why a charm should work…",
+    },
   },
   {
     slug: "herbology",
@@ -106,6 +146,13 @@ export const SUBJECTS: Subject[] = [
     personaState: "live",
     status: "open",
     blurb: "Magical plants and greenhouse practice.",
+    room: {
+      greeting:
+        "Welcome to the Herbology room. Look at the soil before the book.",
+      abstain:
+        "I will not guess at a plant I cannot see. The bed comes before the answer.",
+      placeholder: "Ask about a plant…",
+    },
   },
 ];
 

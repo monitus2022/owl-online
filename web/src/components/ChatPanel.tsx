@@ -360,7 +360,9 @@ export function ChatPanel({
         ? chatCopy.placeholder.feedbackQuestion
         : vacant
           ? chatCopy.placeholder.vacant
-          : chatCopy.placeholder.ready;
+          : subject.personaState === "live"
+            ? subject.room.placeholder
+            : chatCopy.placeholder.ready;
   // Only the latest professor turn may announce needs_input. When the student
   // answers, the next professor turn clears the region so a repeat request can
   // announce the same line again.
@@ -497,11 +499,7 @@ export function ChatPanel({
                 )}
                 {message.abstained && (
                   <p className="abstain-note">
-                    {abstainNote(
-                      subject.personaState,
-                      modeIsLesson,
-                      lessonFallback,
-                    )}
+                    {abstainNote(subject, modeIsLesson, lessonFallback)}
                   </p>
                 )}
               </>
