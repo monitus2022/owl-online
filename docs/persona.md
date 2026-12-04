@@ -210,7 +210,10 @@ Rules invariant across tiers:
 
 Lesson answers lead with the instruction hierarchy. Then comes Professor
 Crane's identity, register and stance, then the teaching shape, then the
-grounding rules, and a short voice reminder closes. The shape is: a direct answer first, why
+grounding rules, and a short voice reminder closes. The register also carries
+his humour setting, signature move, pet peeve and three reviewed example lines:
+he asks what could go wrong before the spell, and treats caution as part of the
+plan rather than an afterthought. The shape is: a direct answer first, why
 it matters, one example only if the notes support it, one caution only if the
 notes support it, and one short check. Unsupported sections are left out. The
 answer target is under 220 words.

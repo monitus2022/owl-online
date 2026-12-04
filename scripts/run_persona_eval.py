@@ -1,13 +1,15 @@
-"""Run the persona-conformance eval (#176).
+"""Run the persona-conformance eval (#176) and the voice-match suite (#342).
 
-The command needs the host corpus, the DADA pack and model keys because the
-pack prose and corpus are not in git. It compares the pre-#176 lesson prompt
-with the hierarchy-first prompt on the same fixture, then prints the record
-summary.
+The command needs the host corpus, the published packs and model keys because
+the pack prose and corpus are not in git. The default mode compares the pre-#176
+lesson prompt with the hierarchy-first prompt on the same fixture. `--voice`
+runs the per-professor voice fixture across answer, lesson, practice and the
+policy/abstain controls, and reports each professor separately.
 
 Run:
     uv run python scripts/run_persona_eval.py
     uv run python scripts/run_persona_eval.py --no-calibration
+    uv run python scripts/run_persona_eval.py --voice --samples 1
 """
 
 from __future__ import annotations
@@ -24,14 +26,17 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from app.agent.persona import PERSONA  # noqa: E402
-from app.api.runtime import build_runtime  # noqa: E402
+from app.agent.persona import PERSONA, PERSONAS  # noqa: E402
+from app.api.runtime import Runtime, build_runtime  # noqa: E402
 from app.config import Settings  # noqa: E402
+from app.pipeline.generate import DEFAULT_TOP_K  # noqa: E402
 from app.pipeline.index.builder import load_chunks  # noqa: E402
 from app.providers.factory import make_llm  # noqa: E402
 from eval.harness import JUDGE_MODEL, CachedLlm  # noqa: E402
 from eval.persona import (  # noqa: E402
+    PersonaEvalReport,
     PersonaEvalStack,
+    combine_reports,
     load_calibration,
     load_persona_scenarios,
     render_report,
@@ -45,6 +50,139 @@ def _fixture_sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
 
 
+def _stack(
+    *,
+    runtime: Runtime,
+    settings: Settings,
+    generator: object,
+    judge: object,
+    chunks_by_id: dict[str, object],
+    subject: str,
+    persona: object,
+    cache_dir: Path,
+    variant: str,
+) -> PersonaEvalStack:
+    pack = runtime.pack_store.get(subject) if runtime.pack_store else None
+    if pack is None:
+        raise ValueError(f"no published pack for {subject}")
+    return PersonaEvalStack(
+        persona=persona,
+        selector=runtime.lesson,
+        retriever=runtime.retriever,
+        llm_for_sample=lambda sample: CachedLlm(
+            generator,
+            generator.name,
+            cache_dir,
+            variant=f"{variant}-sample={sample}",
+        ),
+        judge=judge,
+        pack=pack,
+        chunks_by_id=chunks_by_id,
+        subject=subject,
+        personas=PERSONAS,
+        top_k=DEFAULT_TOP_K,
+        lore=runtime.lore,
+        lesson_top_k=settings.lesson_top_k,
+        lesson_min_score=settings.lesson_min_score,
+        lesson_fallback=settings.lesson_fallback,
+        max_retries=settings.retry_budget,
+    )
+
+
+async def _conformance_report(
+    args: argparse.Namespace,
+    settings: Settings,
+    runtime: Runtime,
+    generator: object,
+    judge: object,
+    chunks_by_id: dict[str, object],
+    cache_dir: Path,
+) -> PersonaEvalReport | None:
+    if settings.lore_subject not in runtime.lesson.subjects():
+        print(
+            f"lesson selector skipped {settings.lore_subject}; refusing to "
+            "run the conformance eval against the corpus fallback"
+        )
+        return None
+    scenarios = load_persona_scenarios(args.fixture)
+    calibration = None
+    if not args.no_calibration:
+        calibration = await run_calibration(
+            load_calibration(args.calibration), judge, persona=PERSONA
+        )
+    stack = _stack(
+        runtime=runtime,
+        settings=settings,
+        generator=generator,
+        judge=judge,
+        chunks_by_id=chunks_by_id,
+        subject=settings.lore_subject,
+        persona=PERSONA,
+        cache_dir=cache_dir,
+        variant="persona-eval",
+    )
+    return await run_persona_eval(
+        scenarios,
+        stack,
+        samples=args.samples,
+        generator_model=generator.name,
+        judge_model=JUDGE_MODEL,
+        judge_temperature=0.0,
+        fixture_sha=_fixture_sha(args.fixture),
+        calibration=calibration,
+    )
+
+
+async def _voice_report(
+    args: argparse.Namespace,
+    settings: Settings,
+    runtime: Runtime,
+    generator: object,
+    judge: object,
+    chunks_by_id: dict[str, object],
+    cache_dir: Path,
+) -> PersonaEvalReport | None:
+    scenarios = load_persona_scenarios(args.voice_fixture)
+    groups: dict[str, list[object]] = {}
+    for scenario in scenarios:
+        groups.setdefault(scenario.subject, []).append(scenario)
+    missing = sorted(set(groups) - set(runtime.lesson.subjects()))
+    if missing:
+        print(f"voice subjects missing from the selector: {', '.join(missing)}")
+        return None
+    reports = []
+    for subject, group in sorted(groups.items()):
+        stack = _stack(
+            runtime=runtime,
+            settings=settings,
+            generator=generator,
+            judge=judge,
+            chunks_by_id=chunks_by_id,
+            subject=subject,
+            persona=PERSONAS[subject],
+            cache_dir=cache_dir,
+            variant=f"persona-voice-{subject}",
+        )
+        reports.append(
+            await run_persona_eval(
+                group,
+                stack,
+                samples=args.samples,
+                generator_model=generator.name,
+                judge_model=JUDGE_MODEL,
+                judge_temperature=0.0,
+                fixture_sha=_fixture_sha(args.voice_fixture),
+            )
+        )
+    return combine_reports(
+        reports,
+        generator_model=generator.name,
+        judge_model=JUDGE_MODEL,
+        judge_temperature=0.0,
+        fixture_sha=_fixture_sha(args.voice_fixture),
+    )
+
+
 async def _run(args: argparse.Namespace) -> int:
     settings = Settings(persona=True, lesson_mode=True, lesson_fallback=True)
     runtime = await build_runtime(settings)
@@ -54,17 +192,6 @@ async def _run(args: argparse.Namespace) -> int:
         if runtime.lesson is None or runtime.pack_store is None:
             print("lesson selector is not available; is the DADA pack published?")
             return 2
-        if settings.lore_subject not in runtime.lesson.subjects():
-            print(
-                f"lesson selector skipped {settings.lore_subject}; refusing to "
-                "run the conformance eval against the corpus fallback"
-            )
-            return 2
-        pack = runtime.pack_store.get(settings.lore_subject)
-        if pack is None:
-            print(f"no published pack for {settings.lore_subject}")
-            return 2
-        scenarios = load_persona_scenarios(args.fixture)
         chunks = load_chunks(settings.chunks_path)
         chunks_by_id = {chunk.id: chunk for chunk in chunks}
         generator = make_llm(settings.provider, temperature=args.temperature)
@@ -77,50 +204,37 @@ async def _run(args: argparse.Namespace) -> int:
             cache_dir,
             variant="persona-judge-temperature=0",
         )
-
-        calibration = None
-        if not args.no_calibration:
-            calibration = await run_calibration(
-                load_calibration(args.calibration), judge, persona=PERSONA
-            )
-
-        stack = PersonaEvalStack(
-            persona=PERSONA,
-            selector=runtime.lesson,
-            retriever=runtime.retriever,
-            llm_for_sample=lambda sample: CachedLlm(
+        if args.voice:
+            report = await _voice_report(
+                args,
+                settings,
+                runtime,
                 generator,
-                generator.name,
+                judge,
+                chunks_by_id,
                 cache_dir,
-                variant=f"persona-eval-sample={sample}",
-            ),
-            judge=judge,
-            pack=pack,
-            chunks_by_id=chunks_by_id,
-            subject=settings.lore_subject,
-            lore=runtime.lore,
-            lesson_top_k=settings.lesson_top_k,
-            lesson_min_score=settings.lesson_min_score,
-            lesson_fallback=settings.lesson_fallback,
-            max_retries=settings.retry_budget,
-        )
-        report = await run_persona_eval(
-            scenarios,
-            stack,
-            samples=args.samples,
-            generator_model=generator.name,
-            judge_model=JUDGE_MODEL,
-            judge_temperature=0.0,
-            fixture_sha=_fixture_sha(args.fixture),
-            calibration=calibration,
-        )
+            )
+        else:
+            report = await _conformance_report(
+                args,
+                settings,
+                runtime,
+                generator,
+                judge,
+                chunks_by_id,
+                cache_dir,
+            )
+        if report is None:
+            return 2
         run_id = timestamp_run_id()
         print(f"run_id: {run_id}")
+        print(f"mode: {'voice' if args.voice else 'conformance'}")
         print(render_report(report))
         out = args.json or REPO / "eval" / "results" / f"persona-{run_id}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             "run_id": run_id,
+            "mode": "voice" if args.voice else "conformance",
             "report": dataclasses.asdict(report),
         }
         out.write_text(
@@ -145,9 +259,19 @@ def main() -> int:
         default=REPO / "eval" / "persona" / "fixtures" / "conformance.jsonl",
     )
     parser.add_argument(
+        "--voice-fixture",
+        type=Path,
+        default=REPO / "eval" / "persona" / "fixtures" / "voice.jsonl",
+    )
+    parser.add_argument(
         "--calibration",
         type=Path,
         default=REPO / "eval" / "persona" / "fixtures" / "calibration.jsonl",
+    )
+    parser.add_argument(
+        "--voice",
+        action="store_true",
+        help="run the per-professor voice-match suite instead of conformance",
     )
     parser.add_argument("--samples", type=int, default=3)
     parser.add_argument("--temperature", type=float, default=0.7)

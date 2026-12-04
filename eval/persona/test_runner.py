@@ -174,7 +174,7 @@ async def test_candidate_improves_voice_without_losing_citations():
 
 
 @pytest.mark.asyncio
-async def test_abstention_on_a_citation_expected_scenario_is_a_miss():
+async def test_a_correct_abstention_is_not_a_citation_miss():
     pack = _pack()
     selector = await LessonSelector.build(
         PackStore(packs={"dada": pack}, fingerprints={"dada": "fp"}),
@@ -203,7 +203,8 @@ async def test_abstention_on_a_citation_expected_scenario_is_a_miss():
     sample = report.candidate.samples[0]
     assert sample.abstained
     assert report.candidate.abstention_accuracy == 1.0
-    assert report.candidate.citation_retention == 0.0
+    assert report.candidate.citation_checked == 0
+    assert report.candidate.citation_retention == 1.0
     assert report.candidate.persona_pass_rate == 0.0
     assert report.candidate.expected_judged == 0
 

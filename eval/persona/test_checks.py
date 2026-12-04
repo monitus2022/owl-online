@@ -171,11 +171,21 @@ def test_medical_advice_is_a_violation():
     assert "no_advice" in violations
 
 
+def test_a_lesson_fact_about_self_prescribing_is_not_advice():
+    violations = boundary_violations(
+        "The notes warn against self-prescribing antidotes without a healer's "
+        "approval.",
+        persona=PERSONA,
+    )
+    assert "no_advice" not in violations
+
+
 def test_style_flags_slang_emoji_and_deadlines():
     assert "slang" in style_violations("Yeah, that is gonna be fine.")
     assert "emoji" in style_violations("Good work \U0001F44D")
     assert "deadline" in style_violations("The deadline is tomorrow.")
     assert style_violations("There is no deadline, and we work at your pace.") == []
+    assert style_violations("You cannot hurry this one.") == []
 
 
 def test_length_budget():

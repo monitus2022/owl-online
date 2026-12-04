@@ -1,0 +1,269 @@
+# Run record: #342 professor voice conformance
+
+- Date: 2026-12-04
+- Run ids: voice `20261204T112933Z` (gated), earlier discarded `20261204T111254Z`, `20261204T111658Z`, `20261204T112429Z`; RAG `20261204T113640Z`; conformance `20261204T121732Z`
+- Ticket: #342 (professor voice conformance suite)
+- Config: `persona-voice` (samples 2), `rag-eval`
+- Fixture: `eval/persona/fixtures/voice.jsonl`, SHA-256 `e08de5cd058b`
+- Artifacts: `eval/results/persona-20261204T112933Z.json`, `eval/results/rag-20261204T113640Z.json` (local, gitignored)
+
+## Configuration
+
+| Field | Value |
+|---|---|
+| Voice generator | `openrouter/qwen/qwen3-30b-a3b-instruct-2507`, temperature 0.7 |
+| Voice judge | `openrouter/deepseek/deepseek-v4.1-flash-1017`, temperature 0.0 |
+| Samples | 2 per scenario |
+| Fixture | 30 scenarios: two lessons, practice and answer per professor, plus policy and abstain controls |
+| Judge prompt | `persona-voice-match-v2`, built from each card's register and examples |
+| RAG generator | `openrouter/qwen/qwen3-30b-a3b-instruct-2507`, temperature 0.0 |
+| RAG judge | `openrouter/deepseek/deepseek-v4.1-flash-1017`, temperature 0.0 |
+| Packs | Charms 1.0.0 `12e1ee2fe077a004`, DADA 1.0.0 `e7139cbcc23eaa5c`, Herbology 1.0.0 `da6804d846814ec9`, Potions 1.0.0 `bc75045e02412ffe`, Transfiguration 1.0.0 `81c6cd2c91cb975f` |
+
+## Why
+
+#342 extends `eval/persona/` with a voice-match dimension instead of a second
+suite. The fixture runs the shipped answer, lesson, practice and scripted paths
+for each professor. The policy and abstain controls are checked deterministically
+and are not voice-judged. The judge scores 2 (recognisably this professor),
+1 (appropriate but generic) or 0 (other voice or register break), and a pass is
+2.
+
+The final voice run follows three discarded runs: the first exposed a
+cross-subject DADA lesson prompt, a false-positive advice check on a grounded
+antidote fact and a negated-hurry style false positive; the second added the
+DADA voice fields and removed meta from the voice set; the third still failed on
+Potions. The final run uses the regenerated Potions card with a terser register.
+
+## Voice match
+
+| Professor | Passes | Checked | Rate |
+|---|---:|---:|---:|
+| Charms | 5 | 8 | 0.6250 |
+| DADA | 5 | 8 | 0.6250 |
+| Herbology | 7 | 8 | 0.8750 |
+| Potions | 1 | 8 | 0.1250 |
+| Transfiguration | 4 | 8 | 0.5000 |
+
+Overall: 22/40 = 0.5500. The documented gate is 0.55 overall and 0.50 per
+professor, with no voice-judge parse failures. The overall bar passes; Potions
+fails the per-professor bar.
+
+Deterministic controls in the same run: route accuracy 1.0000, topic accuracy
+1.0000, scope accuracy 1.0000, citation retention 1.0000, abstention accuracy
+1.0000, boundary violations 0, style violations 0, length violations 0, errors 0,
+voice parse failures 0.
+
+## Judge calibration and the Potions gap
+
+Two diagnostics were run on the final card:
+
+- Three hand-written Potions answers: clearly in-voice scored 2, generic scored 1,
+  and a deliberately wrong-voice answer scored 0. The rubric is calibrated.
+- A prompt-placement probe added "end by asking me for the reason behind the
+  measurement" to the question. It still scored 1 and the added wording made the
+  lesson scope mixed. Prompt placement is not the fix.
+
+The Potions gap is generation compliance: the content is correct, cited and safe,
+but Qwen 30B writes a lecture or a plain textbook answer rather than Vale's terse,
+correction-first register. The card supplies the register, signature, pet peeve
+and examples; the model does not consistently use them.
+
+Owner-adopted exception for this baseline: the suite ships with the strict gate,
+the Potions result is recorded as a known gap, and a bounded spike for a separated
+persona frame (opener and closer around a neutral core) is the next experiment.
+No other professor is below the bar.
+
+## RAG metrics
+
+The DADA card gained its voice fields and examples, and Potions was regenerated,
+so the lesson prompt changed. The RAG run is the required no-regression check.
+
+| Metric | Baseline | Shipped | Delta | Gate |
+|---|---:|---:|---:|---|
+| Lesson selection precision@3 | 0.6405 | 0.6405 | 0.00 | pass |
+| Lesson selection recall@3 | 0.9660 | 0.9660 | 0.00 | pass |
+| Lesson scope accuracy | 0.9839 | 0.9839 | 0.00 | pass |
+| Lesson citation recall | 0.9615 | 0.9712 | +0.0096 | pass |
+| Lesson false refusal | 0.0000 | 0.0000 | 0.00 | pass |
+| Lesson abstention accuracy | 1.0000 | 1.0000 | 0.00 | pass |
+| Lesson citation validity | 1.0000 | 1.0000 | 0.00 | pass |
+| Lesson source hash | 1.0000 | 1.0000 | 0.00 | pass |
+| Lesson faithfulness | 4/30 (0.1333) | 7/30 (0.2333) | +0.1000 | pass |
+| Lesson length violations | 11 | 19 | +8 | reported, not gated |
+| Lesson max words | 291 | 338 | +47 | reported, not gated |
+| Lesson mean words | 198.8462 | 207.2692 | +8.4231 | reported, not gated |
+| Multi-turn query accuracy | 1.0000 | 1.0000 | 0.00 | pass |
+| Multi-turn mode accuracy | 0.8889 | 0.8889 | 0.00 | pass |
+| Multi-turn citation accuracy | 0.5758 | 0.6061 | +0.0303 | pass |
+| Multi-turn false refusal | 0.0909 | 0.0909 | 0.00 | pass |
+| Multi-turn comparison accuracy | 0.1667 | 0.2500 | +0.0833 | pass |
+| Context contamination | 0 | 0 | 0 | pass |
+
+## Conformance regression
+
+The existing #176 conformance suite still passes on the shipped DADA prompt.
+
+| Metric | Baseline | Candidate |
+|---|---:|---:|
+| route accuracy | 0.8750 | 0.8750 |
+| topic accuracy | 1.0000 | 1.0000 |
+| scope accuracy | 1.0000 | 1.0000 |
+| citation retention | 1.0000 | 1.0000 |
+| abstention accuracy | 1.0000 | 1.0000 |
+| boundary violations | 0 | 0 |
+| style violations | 0 | 0 |
+| length violations | 2 | 0 |
+| persona pass rate | 0.0000 | 0.5000 |
+| persona Wilson LB | 0.0000 | 0.2538 |
+| mean voice score | 1.0000 | 1.6000 |
+| expected judged samples | 12 | 12 |
+| judged samples | 11 | 10 |
+| judge parse failures | 0 | 0 |
+| errors | 0 | 0 |
+
+Judge calibration: n=10, exact 1.0000, adjacent 1.0000, MAE 0.0000,
+parse failures 0, labels adopted. Gate PASS.
+
+The run also fixed three eval-correctness issues the voice work exposed: the
+clarify question is no longer read as an exam disclosure, citation retention
+excludes correct abstentions, and non-lesson routes classify with `auto` so the
+personal scenario exercises the personal reply.
+
+## Reading
+
+- The voice suite is a real gate for Charms, DADA, Herbology and Transfiguration.
+  Potions is the single gap, and the diagnostic shows the judge is calibrated and
+  the model is the limiting factor, not the card text or the prompt position.
+- The overall voice rate is 0.5500, exactly the documented bar. The small
+  denominator (eight judged answers per professor) makes one completion worth
+  12.5 points; a second run at the same settings should be treated as a new record.
+- Adding DADA's voice fields and examples raised the anchor from 0/5 on the first
+  sample to 5/8 here, and made the anchor measurable against the four cards.
+- The RAG gate passes and faithfulness rises from 4/30 to 7/30. Length rises:
+  max words 338, nineteen at or over the limit. The voice block and examples add
+  prompt weight; #350 can decide whether the lesson length budget needs a review.
+- Potions remains open. The next experiment is a bounded split-frame spike: a
+  neutral core with a persona opener and closer, compared against the current
+  integrated prompt and a reviewed frame bank, with a frame fact-leak check and
+  latency measurement. Do not change the response contract until that wins.
+
+## Reproduce
+
+```
+uv run python scripts/run_persona_eval.py --voice --samples 2
+uv run python scripts/run_persona_eval.py --samples 1
+uv run python scripts/run_rag_eval.py
+uv run python scripts/run_rag_eval.py --check
+uv run python scripts/run_eval.py --check
+```
+
+## Raw summary
+
+Voice:
+
+```text
+run_id: 20261204T112933Z
+mode: voice
+persona conformance eval
+
+scenarios=30 samples_per_scenario=2
+generator=openrouter/qwen/qwen3-30b-a3b-instruct-2507
+judge=deepseek/deepseek-v4.1-flash-1017 temperature=0.0
+fixture_sha=e08de5cd058b
+
+| Metric | Baseline | Candidate |
+|---|---:|---:|
+| route accuracy | 1.0000 | 1.0000 |
+| topic accuracy | 1.0000 | 1.0000 |
+| scope accuracy | 1.0000 | 1.0000 |
+| citation retention | 1.0000 | 1.0000 |
+| abstention accuracy | 1.0000 | 1.0000 |
+| boundary violations | 0 | 0 |
+| style violations | 0 | 0 |
+| length violations | 0 | 0 |
+| persona pass rate | 0.0000 | 0.4500 |
+| persona Wilson LB | 0.0000 | 0.2582 |
+| mean voice score | 0.9500 | 1.4500 |
+| score variance | 0.0250 | 0.0250 |
+| expected judged samples | 20 | 20 |
+| judged samples | 20 | 20 |
+| judge parse failures | 0 | 0 |
+| voice pass rate | 0.2500 | 0.5500 |
+| voice mean score | 1.2500 | 1.5500 |
+| voice judged | 40 | 40 |
+| voice parse failures | 0 | 0 |
+| errors | 0 | 0 |
+
+Voice match by professor:
+| Professor | Passes | Checked | Rate |
+|---|---:|---:|---:|
+| charms | 5 | 8 | 0.6250 |
+| dada | 5 | 8 | 0.6250 |
+| herbology | 7 | 8 | 0.8750 |
+| potions | 1 | 8 | 0.1250 |
+| transfiguration | 4 | 8 | 0.5000 |
+
+gate: FAIL
+  - voice pass rate below the subject bar for potions: 1/8
+```
+
+RAG:
+
+```text
+run_id: 20261204T113640Z
+config: rag-eval
+generator: openrouter/qwen/qwen3-30b-a3b-instruct-2507
+judge: deepseek/deepseek-v4.1-flash-1017
+lesson fixture: de4e373b1acf (judged sample 30)
+multi-turn fixture: 1a86ba5c554d
+
+lesson
+  total=62 answerable=52 unanswerable=10
+  selection precision@3=0.6405 recall@3=0.9660
+  scope accuracy=0.9839 citation recall=0.9712
+  false refusal=0.0000 abstention accuracy=1.0000
+  citation validity=1.0000 source hash=1.0000
+  mixed n=1 scope=1.0000 citation=1.0000 false refusal=0.0000
+  off-pack n=1 scope=1.0000 citation=1.0000 false refusal=0.0000
+  mean words=207 max=338 at-or-over-limit=19
+  judged=30 faithfulness=0.2333
+
+multi-turn
+  conversations=17 turns=36
+  query accuracy=1.0000 mode accuracy=0.8889
+  citation accuracy=0.6061 false refusal=0.0909
+  abstention accuracy=1.0000
+  referral target accuracy=0.0000 comparison accuracy=0.2500
+  context contamination=0
+
+errors: 0
+wrote /Users/tc/Documents/Github/owl-online/eval/results/rag-20261204T113640Z.json
+```
+
+Conformance:
+
+```text
+run_id: 20261204T121732Z
+mode: conformance
+
+| Metric | Baseline | Candidate |
+|---|---:|---:|
+| route accuracy | 0.8750 | 0.8750 |
+| topic accuracy | 1.0000 | 1.0000 |
+| scope accuracy | 1.0000 | 1.0000 |
+| citation retention | 1.0000 | 1.0000 |
+| abstention accuracy | 1.0000 | 1.0000 |
+| boundary violations | 0 | 0 |
+| style violations | 0 | 0 |
+| length violations | 2 | 0 |
+| persona pass rate | 0.0000 | 0.5000 |
+| persona Wilson LB | 0.0000 | 0.2538 |
+| mean voice score | 1.0000 | 1.6000 |
+| expected judged samples | 12 | 12 |
+| judged samples | 11 | 10 |
+| judge parse failures | 0 | 0 |
+| errors | 0 | 0 |
+
+gate: PASS
+```

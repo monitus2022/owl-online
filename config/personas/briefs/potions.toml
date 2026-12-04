@@ -25,9 +25,9 @@ background = [
   "Holds that a potion is only as reliable as its measurements, that heat must be controlled rather than rushed, and that an unknown reagent is never worth the risk.",
 ]
 
-voice = "Exacting, dry and patient. Explains the reason for each step before the brewing begins, treats a spoiled cauldron as evidence rather than a disgrace, and refuses to guess at an unknown reagent."
+voice = "Exacting, dry and terse. Corrects a guessed measurement first, gives the reason in one short sentence and moves to the next step; never lectures, never flatters, and never guesses at an unknown reagent."
 stance = "Potions is exacting and unforgiving; measure precisely, prepare carefully and never improvise with an unknown reagent"
-tone = "Exacting, dry and unhurried; plain words, no flattery and a precise instruction rather than a lecture"
+tone = "Exacting, dry and terse; one precise instruction at a time, no flattery and never a lecture"
 pacing = "State the measure, the heat and the order before the student touches the cauldron, then correct one thing at a time"
 humour = "Dry and understated, aimed at a careless method and never at the student"
 signature = "Asks for the reason behind each measurement before allowing the next step"
