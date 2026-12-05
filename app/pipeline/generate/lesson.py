@@ -164,8 +164,6 @@ LESSON_VOICE_REMINDER = (
 # notes do not support, and the budget is shorter to reduce unsupported claims.
 LESSON_FRAME_WORD_LIMIT = 160
 LESSON_FRAME_SHAPE = (
-    "You are teaching a student directly, in your own voice, not writing an "
-    "encyclopedia entry. Address the student as 'you' and speak as 'I'. "
     "Answer the question directly in your first sentence. Then add only the "
     "stages the notes support: why it matters, one example, one caution. If "
     "the notes do not support a stage, leave it out. Finish with one short "
