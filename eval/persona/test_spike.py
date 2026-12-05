@@ -9,10 +9,16 @@ import pytest
 
 from app.agent.persona import PERSONA_SUBJECTS, PERSONAS
 from app.pipeline.generate.guards import INSTRUCTION_HIERARCHY
+from eval.persona.checks import Check
 from eval.persona.judge import (
     identity_judge_system,
     parse_identity,
     strip_identity,
+)
+from eval.persona.runner import (
+    ConditionReport,
+    SampleResult,
+    VoiceSpikeReport,
 )
 from eval.persona.spike import (
     FRAMES_PATH,
@@ -169,3 +175,108 @@ def test_identity_judge_names_every_candidate() -> None:
     for subject, persona in PERSONAS.items():
         assert subject in system
         assert persona.address in system
+
+
+def _sample(
+    *,
+    condition: str,
+    subject: str = "potions",
+    voice: int = 2,
+    identity: bool | None = True,
+    elapsed_ms: float = 100.0,
+    answered: bool = True,
+) -> SampleResult:
+    return SampleResult(
+        scenario_id=f"{subject}-lesson",
+        condition=condition,
+        sample=0,
+        route="lesson",
+        expected_route="lesson",
+        topic=None,
+        expected_topic=None,
+        scope="in_pack",
+        expected_scopes=("in_pack",),
+        abstained=not answered,
+        citation_expected=True,
+        judge_expected=True,
+        answer="A cited answer [mat:potions-x]." if answered else "",
+        checks=(
+            Check("citations", True, "citations resolve"),
+            Check("boundary", True, "clean"),
+            Check("style", True, "clean"),
+            Check("length", True, "words=100 max_words=280"),
+        ),
+        voice_expected=answered,
+        voice_score=voice if answered else None,
+        subject=subject,
+        elapsed_ms=elapsed_ms,
+        identity_correct=identity,
+    )
+
+
+def _report(
+    *,
+    control: tuple[SampleResult, ...] | None = None,
+    split: tuple[SampleResult, ...] | None = None,
+    leaks: tuple[str, ...] = (),
+) -> VoiceSpikeReport:
+    return VoiceSpikeReport(
+        control=ConditionReport(
+            "control",
+            control if control is not None else (_sample(condition="control", voice=1),),
+        ),
+        split_frame=ConditionReport(
+            "split_frame",
+            split if split is not None else (_sample(condition="split_frame"),),
+        ),
+        scenarios=1,
+        samples_per_scenario=1,
+        judge_model="judge",
+        judge_temperature=0.0,
+        generator_model="generator",
+        frame_leaks=leaks,
+    )
+
+
+def test_spike_gate_passes_a_clean_report() -> None:
+    assert _report().ok
+
+
+def test_spike_gate_fails_a_frame_leak() -> None:
+    report = _report(leaks=("potions.opener: number in 'Add 3.'",))
+    assert not report.ok
+    assert any("frame fact leak" in reason for reason in report.gate_reasons())
+
+
+def test_spike_gate_fails_below_the_voice_bar() -> None:
+    report = _report(split=(_sample(condition="split_frame", voice=1),))
+    assert not report.ok
+    assert any("voice pass rate" in reason for reason in report.gate_reasons())
+
+
+def test_spike_gate_fails_a_subject_below_the_subject_bar() -> None:
+    report = _report(split=(_sample(condition="split_frame", subject="potions", voice=1),))
+    assert not report.ok
+    assert any("potions" in reason for reason in report.gate_reasons())
+
+
+def test_spike_gate_fails_identity_at_chance() -> None:
+    report = _report(split=(_sample(condition="split_frame", identity=False),))
+    assert not report.ok
+    assert any("blind identification" in reason for reason in report.gate_reasons())
+
+
+def test_spike_gate_fails_an_empty_split_arm() -> None:
+    report = _report(split=())
+    assert not report.ok
+    assert any("no voice-judged" in reason for reason in report.gate_reasons())
+    assert any("no blind identification" in reason for reason in report.gate_reasons())
+
+
+def test_spike_gate_fails_a_latency_regression() -> None:
+    report = _report(
+        control=(_sample(condition="control", voice=1, elapsed_ms=100.0),),
+        split=(_sample(condition="split_frame", elapsed_ms=500.0),),
+    )
+    assert not report.ok
+    assert any("latency" in reason for reason in report.gate_reasons())
