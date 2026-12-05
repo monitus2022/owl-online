@@ -288,6 +288,16 @@ unchanged. The frame replaces
 the card's voice lines, not its contract. Practice and feedback still compose
 the integrated card.
 
+The stateless lesson route then validates the completed core (#375): a separate
+Mistral-Small claim judge checks each factual sentence against the notes,
+unsupported sentences are dropped, the citations are re-grounded, and the
+answer abstains when less than 0.30 of the factual sentences are supported. The
+reviewed opener and closer are never edited. The route buffers until the check
+finishes and then sends the validated answer as one token; answer, practice,
+feedback and threaded follow-ups keep streaming. Threaded follow-ups are
+unvalidated for this release because a validated reply becomes the next turn's
+context.
+
 The frame pair is chosen by a hash of the question, so the same question always
 composes the same prompt while different questions rotate through the bank. A
 retry, a cached answer and an eval replay therefore agree, and a frame edit
@@ -310,9 +320,12 @@ above the 0.50 bar and Potions at 6/8. Core faithfulness is 8/30, whole-answer
 5/30, and citation recall is 0.9808. The core teaching shape is 0/20: the body
 is a shared cited explanation rather than the professor speaking to a student,
 and that is the recorded core-shape exception. A compact register was measured
-as the body fix and rejected because it dropped faithfulness to 1/30; the
-validator in #375 is the next step. The run record is
-`docs/runs/2026-12-05-370-three-layer-contract.md`.
+as the body fix and rejected because it dropped faithfulness to 1/30. The #375
+validator then lifted binary core faithfulness from 0.2667 to 0.4000 and claim
+support from 0.9079 to 0.9856 with no deterministic regression on the stateless
+lesson route. The run records are
+`docs/runs/2026-12-05-370-three-layer-contract.md` and
+`docs/runs/2026-12-06-375-claim-validator.md`.
 
 ## Fact IDs and templates
 

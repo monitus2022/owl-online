@@ -29,7 +29,7 @@ Pipeline stages, in order:
 | Ingest | `app/pipeline/ingest/` | `ingest_corpus`, `make_chunks`, `parse_chapters` |
 | Index | `app/pipeline/index/` | `build_index`, `build_lexical_index` (uses `Chunk.context` when present) |
 | Retrieve | `app/pipeline/retrieve/` | `compose_retriever`, `HybridRetriever.retrieve` (filter + decompose + hybrid + rerank), `diagnose` |
-| Generate | `app/pipeline/generate/` | `ask`, `ask_multi_book` (flag-gated), `ask_lesson` (pack-first scope with a labelled corpus fallback), `student_note`, `build_prompt`, `ground_answer`, `ground_lesson_answer`, `verify_draft` |
+| Generate | `app/pipeline/generate/` | `ask`, `ask_multi_book` (flag-gated), `ask_lesson` (pack-first scope with a labelled corpus fallback), `student_note`, `build_prompt`, `ground_answer`, `ground_lesson_answer`, `verify_draft`, frame segmentation and the claim-level `ClaimVerifier` (#375) |
 | Agent | `app/agent/` | `build_graph`, `route`, `ResidualClassifier`, `resolve_node`, `remember_node`, `answer_node`, `practice_node`, `feedback_node`, `meta_node`, `personal_node`, `lesson_node`, `fact_node`, `clarify_node`, `policy_node`, `abstain_node` |
 
 `parse_chapters` drops the front matter before book 1 and trims the previous
@@ -472,7 +472,7 @@ SSE events:
 | Event | Payload | When |
 |---|---|---|
 | `mode` | `{"mode": "answer"}` | after the router update |
-| `token` | `{"text": "..."}` | for each streamed token |
+| `token` | `{"text": "..."}` | for each streamed token; a validated stateless lesson sends the finished answer as one token after the claim check |
 | `reset` | `{"reason": "retry"}` before a retry draft, `{"reason": "fallback"}` before a routing fallback; `{}` before `error` and before `final` when `abstained` | clears the draft; a no-op when nothing was streamed |
 | `final` | `answer`, `citations`, `lore_citations`, `material_citations`, `typed_citations`, `citation_errors`, `scope`, `abstained`, `needs_input`, `attempts`, `mode`, `thread_id` | once, authoritative |
 | `error` | `{"detail": "..."}` | provider or internal failure after headers, always preceded by `reset` |
@@ -594,6 +594,20 @@ department)" sections, and requires the matching citation space. `scope` is
 `in_pack`, `mixed`, `off_pack` or `abstained`; an off-pack answer starts with
 "This is not in the department's notes" and a mixed answer cites both spaces.
 The final payload carries `material_citations`, book `citations`, typed `typed_citations`, `citation_errors` and `scope`.
+
+With `OWL_GROUNDING_VERIFY` on (the rollout default), the stateless lesson
+route runs a post-generation claim check before display: the reviewed frame is
+segmented off, the core is split into sentence-level claims, a Mistral-Small
+judge marks each factual sentence supported or not against the notes, and
+unsupported factual sentences are dropped. The citations are then re-grounded,
+so the final payload only names notes still cited. The answer abstains with
+`unsupported` when less than `OWL_GROUNDING_VERIFY_MIN_SUPPORT` (default 0.30)
+of the factual sentences are supported. The route buffers until the check
+finishes and then emits the answer as one token, so an unvalidated draft is
+never shown. Answer, practice, feedback and threaded follow-ups keep token
+streaming; threaded follow-ups are unvalidated because a validated reply becomes
+the next turn's context, which the measured comparison fixture shows can drop
+expected content.
 The selector records the selected material ids, their cosine scores where the
 material came from the embedding leg, and the uncovered question terms on
 `AskResult`; the `lesson_select` trace span carries the ids, scores, uncovered

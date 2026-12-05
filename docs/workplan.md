@@ -711,13 +711,15 @@ Exit criteria:
 ## Phase C.3: Differentiated professor voices
 
 Status: implementation delivered with a recorded core-shape exception (#334);
-the epic stays open for the practice/feedback slice and the faithfulness
-validator. #340, #341, #354, #342, #355, #350, #368 and #370 are delivered. The
+the epic stays open for the practice/feedback slice and threaded validation.
+#340, #341, #354, #342, #355, #350, #368, #370 and #375 are delivered. The
 production frame ships on lesson and answer under `three-layer-v1`; #373 covers
-the voice fixture and practice/feedback, and #375 covers claim-level
-faithfulness and the lesson-core validator. DADA stays the anchor voice, and
-the other four cards differentiate within the existing silhouettes and the
-unchanged policy, abstention and citation contracts.
+the voice fixture and practice/feedback. #375 adds the claim-level metric and
+the lesson-core validator on the stateless lesson route, with threaded
+follow-ups left unvalidated because validation cascades into the next turn.
+DADA stays the anchor voice, and the other four cards differentiate within the
+existing silhouettes and the unchanged policy, abstention and citation
+contracts.
 
 The card gains a reviewed voice schema. `tone` and `pacing` default to the
 shared spine and a card may override either; `humour`, `signature`, `pet_peeve`
@@ -743,9 +745,16 @@ v4 bank scores 0.8500 voice with every professor above the bar, core
 faithfulness 8/30 (whole 5/30) and zero frame leaks. The core teaching shape is
 0/20: the body is a shared cited explanation, not second-person teaching. A
 compact register was measured and rejected because it dropped faithfulness to
-1/30. That body shape is the recorded exception; #375 is the validator that can
-improve both the shape and the claim-level faithfulness, and #373 strengthens
-the fixture before the bar is used to choose between close designs.
+1/30. That body shape is the recorded exception. #375 then shipped the
+claim-level metric and a Mistral-Small validator: the stateless lesson route
+drops unsupported factual sentences, abstains below a 0.30 support floor and
+buffers before display. Binary core faithfulness moved from 0.2667 to 0.4000
+and claim support from 0.9079 to 0.9856 with no deterministic regression;
+threaded follow-ups stay unvalidated because the validated reply becomes the
+next turn's context. The DeepSeek claim judge was measured and rejected on
+latency (one check took 44s). The run record is
+`docs/runs/2026-12-06-375-claim-validator.md`. #373 still strengthens the
+fixture before the bar is used to choose between close designs.
 
 | Ticket | Scope |
 |---|---|
@@ -759,7 +768,7 @@ the fixture before the bar is used to choose between close designs.
 | #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer |
 | #370 | Delivered: production split-frame prompt under three-layer-v1, with the core-shape exception |
 | #373 | Follow-up: stronger voice fixture and practice/feedback coverage |
-| #375 | Follow-up: claim-level faithfulness and the lesson-core validator |
+| #375 | Delivered: claim-level metric and the stateless lesson-core validator |
 
 Exit criteria:
 
@@ -838,7 +847,7 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 | #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer | V3 - Product |
 | #370 | Delivered: production split-frame prompt under three-layer-v1, with the core-shape exception | V3 - Product |
 | #373 | Follow-up: stronger voice fixture and practice/feedback coverage | V3 - Product |
-| #375 | Follow-up: claim-level faithfulness and the lesson-core validator | V3 - Product |
+| #375 | Delivered: claim-level metric and the stateless lesson-core validator | V3 - Product |
 
 ### Now - stability
 
