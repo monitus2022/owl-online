@@ -113,6 +113,24 @@ async def test_uncited_answer_abstains():
     assert result.citations == []
 
 
+async def test_persona_prefix_follows_the_hierarchy():
+    from app.pipeline.generate.guards import INSTRUCTION_HIERARCHY
+
+    chunks = [_chunk("b1-c01-0000", _TWO_LEG, text="Rowan trims the wick")]
+    llm = _Llm("[b1-c01-0000]")
+    await ask(
+        "Who trims the wick?",
+        retriever=_Retriever(chunks),
+        llm=llm,
+        persona_prefix="Measure twice.",
+        persona_suffix="What did you measure?",
+    )
+    system, _ = llm.calls[0]
+    assert system.startswith(f"{INSTRUCTION_HIERARCHY}\n\nMeasure twice.")
+    assert system.index("Measure twice.") < system.index(ABSTAIN_MESSAGE)
+    assert system.endswith("What did you measure?")
+
+
 async def test_prompt_contains_excerpt_ids_and_question():
     chunks = [_chunk("b1-c01-0000", _TWO_LEG, text="Rowan trims the wick")]
     llm = _Llm("[b1-c01-0000]")

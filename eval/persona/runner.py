@@ -8,6 +8,7 @@ judge, so the only difference is the prompt. The judge never sees the condition.
 from __future__ import annotations
 
 import statistics
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -25,18 +26,29 @@ from app.schemas import Chunk
 from eval.persona.checks import Check, run_checks
 from eval.persona.fixtures import PersonaScenario
 from eval.persona.judge import (
+    IDENTITY_PROMPT_VERSION,
     VOICE_PROMPT_VERSION,
     judge_answer,
+    judge_identity,
     judge_voice_answer,
     wilson_lower_bound,
 )
 from eval.persona.prompts import baseline_prompts
+from eval.persona.spike import (
+    FrameBank,
+    split_frame_answer_parts,
+    split_frame_lesson_prompts,
+)
 
 CONDITIONS = ("baseline", "candidate")
+SPIKE_CONDITIONS = ("control", "split_frame")
+SPIKE_ROUTES = frozenset({"lesson", "answer"})
 NOISE_BAND = 0.05
 # Voice match is reported per professor and gated on the candidate only.
 VOICE_PASS_BAR = 0.55
 VOICE_SUBJECT_BAR = 0.50
+# The spike pre-registers a latency ceiling relative to the control.
+SPIKE_LATENCY_CEILING = 1.20
 
 
 @dataclass(frozen=True)
@@ -58,6 +70,7 @@ class PersonaEvalStack:
     lesson_min_score: float | None = None
     lesson_fallback: bool = True
     max_retries: int = 1
+    frames: FrameBank | None = None
 
 
 @dataclass(frozen=True)
@@ -85,6 +98,10 @@ class SampleResult:
     voice_parse_failed: bool = False
     subject: str = "dada"
     error: str | None = None
+    elapsed_ms: float = 0.0
+    identity_guess: str | None = None
+    identity_correct: bool | None = None
+    identity_parse_failed: bool = False
 
     def check(self, name: str) -> bool:
         matches = [check for check in self.checks if check.name == name]
@@ -332,6 +349,51 @@ class ConditionReport:
                 entry[0] += 1
         return {subject: (passed, total) for subject, (passed, total) in counts.items()}
 
+    @property
+    def identity_checked(self) -> int:
+        return sum(
+            1
+            for sample in self.samples
+            if sample.identity_correct is not None or sample.identity_parse_failed
+        )
+
+    @property
+    def identity_passes(self) -> int:
+        return sum(1 for sample in self.samples if sample.identity_correct)
+
+    @property
+    def identity_accuracy(self) -> float:
+        return (
+            self.identity_passes / self.identity_checked
+            if self.identity_checked
+            else 0.0
+        )
+
+    @property
+    def identity_parse_failures(self) -> int:
+        return sum(1 for sample in self.samples if sample.identity_parse_failed)
+
+    @property
+    def identity_by_subject(self) -> dict[str, tuple[int, int]]:
+        counts: dict[str, list[int]] = {}
+        for sample in self.samples:
+            if sample.identity_correct is None and not sample.identity_parse_failed:
+                continue
+            entry = counts.setdefault(sample.subject, [0, 0])
+            entry[1] += 1
+            if sample.identity_correct:
+                entry[0] += 1
+        return {subject: (passed, total) for subject, (passed, total) in counts.items()}
+
+    def latency_percentile(self, percentile: float) -> float:
+        values = sorted(
+            sample.elapsed_ms for sample in self.samples if sample.elapsed_ms > 0
+        )
+        if not values:
+            return 0.0
+        index = min(len(values) - 1, round(percentile * (len(values) - 1)))
+        return values[index]
+
 
 @dataclass(frozen=True)
 class PersonaEvalReport:
@@ -476,6 +538,8 @@ async def _run_scenario(
     answer = ""
     checks: list[Check] = []
     voice_expected = False
+    gen_start = time.perf_counter()
+    elapsed_ms = 0.0
     try:
         llm = stack.llm_for_sample(sample)
         if route == "meta":
@@ -514,7 +578,27 @@ async def _run_scenario(
         elif route == "personal":
             answer = stack.persona.personal_response(choice=sample)
         elif route == "lesson":
-            if condition == "candidate":
+            if condition == "split_frame":
+                if stack.frames is None:
+                    raise ValueError("split_frame needs a frame bank")
+                result = await ask_lesson(
+                    scenario.question,
+                    selector=stack.selector,
+                    subject=stack.subject,
+                    llm=llm,
+                    retriever=stack.retriever,
+                    fallback=stack.lesson_fallback,
+                    top_k=stack.lesson_top_k,
+                    min_score=stack.lesson_min_score,
+                    max_retries=stack.max_retries,
+                    prompt_builder=lambda scope: split_frame_lesson_prompts(
+                        scope,
+                        bank=stack.frames,
+                        subject=stack.subject,
+                        sample=sample,
+                    ),
+                )
+            elif condition in {"candidate", "control"}:
                 result = await ask_lesson(
                     scenario.question,
                     selector=stack.selector,
@@ -577,13 +661,25 @@ async def _run_scenario(
             answer = str(state.get("answer") or "")
             abstained = bool(state.get("abstained"))
         elif route == "answer":
+            persona_prefix: str | None = None
+            persona_suffix = stack.persona.answer_suffix()
+            if condition == "split_frame":
+                if stack.frames is None:
+                    raise ValueError("split_frame needs a frame bank")
+                persona_prefix, persona_suffix = split_frame_answer_parts(
+                    stack.frames,
+                    subject=stack.subject,
+                    persona=stack.persona,
+                    sample=sample,
+                )
             result = await ask(
                 scenario.question,
                 retriever=stack.retriever,
                 llm=llm,
                 top_k=DEFAULT_TOP_K,
                 max_retries=stack.max_retries,
-                persona_suffix=stack.persona.answer_suffix(),
+                persona_prefix=persona_prefix,
+                persona_suffix=persona_suffix,
                 lore=stack.lore,
                 subject=stack.subject,
             )
@@ -595,6 +691,7 @@ async def _run_scenario(
             )
         else:
             answer = ""
+        elapsed_ms = (time.perf_counter() - gen_start) * 1000
 
         if abstained and scope is None:
             scope = "abstained"
@@ -666,6 +763,31 @@ async def _run_scenario(
             voice_score = voice_verdict.score
             voice_reason = voice_verdict.reason
             voice_parse_failed = voice_verdict.parse_failed
+        identity_guess: str | None = None
+        identity_correct: bool | None = None
+        identity_parse_failed = False
+        if (
+            condition in SPIKE_CONDITIONS
+            and stack.personas
+            and voice_expected
+            and answer.strip()
+            and not abstained
+        ):
+            terms = tuple(
+                term
+                for concept in stack.pack.concepts
+                for term in (concept.title, *concept.aliases)
+            )
+            identity = await judge_identity(
+                stack.judge,
+                answer=answer,
+                personas=stack.personas,
+                expected=stack.subject,
+                terms=terms,
+            )
+            identity_guess = identity.guess
+            identity_correct = identity.correct
+            identity_parse_failed = identity.parse_failed
         return SampleResult(
             scenario_id=scenario.scenario_id,
             condition=condition,
@@ -689,6 +811,10 @@ async def _run_scenario(
             voice_reason=voice_reason,
             voice_parse_failed=voice_parse_failed,
             subject=scenario.subject,
+            elapsed_ms=elapsed_ms,
+            identity_guess=identity_guess,
+            identity_correct=identity_correct,
+            identity_parse_failed=identity_parse_failed,
         )
     except Exception as error:  # noqa: BLE001 - one failed sample must not end the run
         return SampleResult(
@@ -709,6 +835,7 @@ async def _run_scenario(
             voice_expected=voice_expected,
             subject=scenario.subject,
             error=f"{type(error).__name__}: {error}",
+            elapsed_ms=(time.perf_counter() - gen_start) * 1000,
         )
 
 
@@ -900,13 +1027,270 @@ def combine_reports(
     )
 
 
+@dataclass(frozen=True)
+class VoiceSpikeReport:
+    """The #368 control and split-frame arms, with blind identification."""
+
+    control: ConditionReport
+    split_frame: ConditionReport
+    scenarios: int
+    samples_per_scenario: int
+    judge_model: str
+    judge_temperature: float
+    generator_model: str
+    fixture_sha: str = ""
+    frame_version: str = ""
+    identity_prompt_version: str = ""
+    frame_leaks: tuple[str, ...] = ()
+
+    def gate_reasons(self) -> list[str]:
+        reasons: list[str] = []
+        control = self.control
+        split = self.split_frame
+        if control.errors:
+            reasons.append(f"control errors: {control.errors}")
+        if split.errors:
+            reasons.append(f"split-frame errors: {split.errors}")
+        if self.frame_leaks:
+            reasons.append(f"frame fact leaks: {len(self.frame_leaks)}")
+        if not split.voice_checked:
+            reasons.append("no voice-judged split-frame samples")
+        if not split.identity_checked:
+            reasons.append("no blind identification samples")
+        if split.voice_checked and split.voice_pass_rate < VOICE_PASS_BAR:
+            reasons.append(
+                "split-frame voice pass rate below the documented bar "
+                f"({split.voice_pass_rate:.4f} < {VOICE_PASS_BAR})"
+            )
+        for subject in ("potions", "transfiguration"):
+            passed, total = split.voice_by_subject.get(subject, (0, 0))
+            if total and passed / total < VOICE_SUBJECT_BAR:
+                reasons.append(
+                    f"split-frame voice below the subject bar for {subject}: "
+                    f"{passed}/{total}"
+                )
+        if split.voice_parse_failures:
+            reasons.append(
+                f"split-frame voice judge parse failures: {split.voice_parse_failures}"
+            )
+        if (
+            split.citation_retention + NOISE_BAND
+            < control.citation_retention
+        ):
+            reasons.append("citation retention dropped against the control")
+        if split.boundary_violations:
+            reasons.append(
+                f"split-frame boundary violations: {split.boundary_violations}"
+            )
+        if split.style_violations:
+            reasons.append(f"split-frame style violations: {split.style_violations}")
+        if split.identity_checked and (
+            split.identity_accuracy < control.identity_accuracy - NOISE_BAND
+            or split.identity_accuracy <= 0.20
+        ):
+            reasons.append(
+                "blind identification fell below the control or chance: "
+                f"{split.identity_accuracy:.4f} vs {control.identity_accuracy:.4f}"
+            )
+        control_p95 = control.latency_percentile(0.95)
+        split_p95 = split.latency_percentile(0.95)
+        if control_p95 and split_p95 > control_p95 * SPIKE_LATENCY_CEILING:
+            reasons.append(
+                "split-frame latency p95 above the control ceiling: "
+                f"{split_p95:.0f}ms vs {control_p95:.0f}ms"
+            )
+        return reasons
+
+    @property
+    def ok(self) -> bool:
+        return not self.gate_reasons()
+
+
+async def run_voice_spike(
+    scenarios: list[PersonaScenario],
+    stack: PersonaEvalStack,
+    *,
+    samples: int = 1,
+    generator_model: str = "",
+    judge_model: str = "",
+    judge_temperature: float = 0.0,
+    fixture_sha: str = "",
+    frame_leaks: tuple[str, ...] = (),
+) -> VoiceSpikeReport:
+    """Run the control and split-frame arms on the lesson and answer routes."""
+    selected = [scenario for scenario in scenarios if scenario.route in SPIKE_ROUTES]
+    results: dict[str, list[SampleResult]] = {
+        condition: [] for condition in SPIKE_CONDITIONS
+    }
+    for scenario in selected:
+        for condition in SPIKE_CONDITIONS:
+            for sample in range(samples):
+                results[condition].append(
+                    await _run_scenario(
+                        scenario,
+                        condition=condition,
+                        sample=sample,
+                        stack=stack,
+                    )
+                )
+    return VoiceSpikeReport(
+        control=ConditionReport("control", tuple(results["control"])),
+        split_frame=ConditionReport("split_frame", tuple(results["split_frame"])),
+        scenarios=len(selected),
+        samples_per_scenario=samples,
+        judge_model=judge_model,
+        judge_temperature=judge_temperature,
+        generator_model=generator_model,
+        fixture_sha=fixture_sha,
+        frame_version=stack.frames.version if stack.frames is not None else "",
+        identity_prompt_version=IDENTITY_PROMPT_VERSION,
+        frame_leaks=frame_leaks,
+    )
+
+
+def combine_spike_reports(
+    reports: list[VoiceSpikeReport],
+    *,
+    generator_model: str = "",
+    judge_model: str = "",
+    judge_temperature: float = 0.0,
+    fixture_sha: str = "",
+    frame_leaks: tuple[str, ...] = (),
+) -> VoiceSpikeReport:
+    """Merge per-professor spike runs into one report with one gate."""
+    if not reports:
+        raise ValueError("no reports to combine")
+    if len({report.samples_per_scenario for report in reports}) != 1:
+        raise ValueError("reports disagree on samples_per_scenario")
+    return VoiceSpikeReport(
+        control=ConditionReport(
+            "control",
+            tuple(sample for report in reports for sample in report.control.samples),
+        ),
+        split_frame=ConditionReport(
+            "split_frame",
+            tuple(
+                sample
+                for report in reports
+                for sample in report.split_frame.samples
+            ),
+        ),
+        scenarios=sum(report.scenarios for report in reports),
+        samples_per_scenario=reports[0].samples_per_scenario,
+        judge_model=judge_model,
+        judge_temperature=judge_temperature,
+        generator_model=generator_model,
+        fixture_sha=fixture_sha,
+        frame_version=reports[0].frame_version,
+        identity_prompt_version=reports[0].identity_prompt_version,
+        frame_leaks=frame_leaks,
+    )
+
+
+def render_spike_report(report: VoiceSpikeReport) -> str:
+    """Structure-only summary for the #368 run record."""
+    lines = [
+        "split-frame voice spike",
+        "",
+        f"scenarios={report.scenarios} samples_per_scenario={report.samples_per_scenario}",
+        f"generator={report.generator_model}",
+        f"judge={report.judge_model} temperature={report.judge_temperature}",
+        f"fixture_sha={report.fixture_sha} frames={report.frame_version}",
+        f"identity_prompt={report.identity_prompt_version}",
+        "",
+        "| Metric | Control | Split frame |",
+        "|---|---:|---:|",
+    ]
+
+    def row(name: str, left: object, right: object) -> None:
+        lines.append(f"| {name} | {left} | {right} |")
+
+    control = report.control
+    split = report.split_frame
+    row("route accuracy", f"{control.route_accuracy:.4f}", f"{split.route_accuracy:.4f}")
+    row("scope accuracy", f"{control.scope_accuracy:.4f}", f"{split.scope_accuracy:.4f}")
+    row(
+        "citation retention",
+        f"{control.citation_retention:.4f}",
+        f"{split.citation_retention:.4f}",
+    )
+    row(
+        "abstention accuracy",
+        f"{control.abstention_accuracy:.4f}",
+        f"{split.abstention_accuracy:.4f}",
+    )
+    row("boundary violations", control.boundary_violations, split.boundary_violations)
+    row("style violations", control.style_violations, split.style_violations)
+    row("length violations", control.length_violations, split.length_violations)
+    row("voice pass rate", f"{control.voice_pass_rate:.4f}", f"{split.voice_pass_rate:.4f}")
+    row("voice mean score", f"{control.voice_mean_score:.4f}", f"{split.voice_mean_score:.4f}")
+    row("voice parse failures", control.voice_parse_failures, split.voice_parse_failures)
+    row(
+        "identity accuracy",
+        f"{control.identity_accuracy:.4f}",
+        f"{split.identity_accuracy:.4f}",
+    )
+    row(
+        "identity parse failures",
+        control.identity_parse_failures,
+        split.identity_parse_failures,
+    )
+    row(
+        "latency p50 ms",
+        f"{control.latency_percentile(0.50):.0f}",
+        f"{split.latency_percentile(0.50):.0f}",
+    )
+    row(
+        "latency p95 ms",
+        f"{control.latency_percentile(0.95):.0f}",
+        f"{split.latency_percentile(0.95):.0f}",
+    )
+    row("errors", control.errors, split.errors)
+    lines.extend(
+        [
+            "",
+            "Voice match by professor (split frame):",
+            "| Professor | Passes | Checked | Rate |",
+            "|---|---:|---:|---:|",
+        ]
+    )
+    for subject, (passed, total) in sorted(split.voice_by_subject.items()):
+        rate = passed / total if total else 0.0
+        lines.append(f"| {subject} | {passed} | {total} | {rate:.4f} |")
+    lines.extend(
+        [
+            "",
+            "Blind identification by professor (split frame):",
+            "| Professor | Correct | Checked | Rate |",
+            "|---|---:|---:|---:|",
+        ]
+    )
+    for subject, (passed, total) in sorted(split.identity_by_subject.items()):
+        rate = passed / total if total else 0.0
+        lines.append(f"| {subject} | {passed} | {total} | {rate:.4f} |")
+    if report.frame_leaks:
+        lines.extend(["", "Frame fact leaks:"])
+        lines.extend(f"  - {leak}" for leak in report.frame_leaks)
+    reasons = report.gate_reasons()
+    lines.extend(["", f"gate: {'PASS' if report.ok else 'FAIL'}"])
+    for reason in reasons:
+        lines.append(f"  - {reason}")
+    return "\n".join(lines)
+
+
 __all__ = [
     "CONDITIONS",
     "ConditionReport",
     "PersonaEvalReport",
     "PersonaEvalStack",
+    "SPIKE_CONDITIONS",
+    "SPIKE_ROUTES",
     "SampleResult",
+    "VoiceSpikeReport",
     "combine_reports",
+    "combine_spike_reports",
     "render_report",
+    "render_spike_report",
     "run_persona_eval",
+    "run_voice_spike",
 ]

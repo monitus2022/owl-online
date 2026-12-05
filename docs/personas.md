@@ -238,13 +238,31 @@ calibration scores exact agreement with the bands (exact 1.0000, adjacent
 scored in-voice 2, generic 1 and wrong-voice 0, and a one-shot prompt-placement
 probe still scored 1; the probe changed the scope, so the cause is not proven.
 The owner adopted the labels and kept the strict bar; the gap is recorded and
-#368 tracks the bounded split-frame spike. A 2026-12-05 production spot check on
+#368 was the bounded split-frame spike. A 2026-12-05 production spot check on
 https://owl.monitus.org confirmed the same gap: DADA, Charms and Herbology
 answer in voice, while Potions and Transfiguration return a generic teacher
 lecture. The judge scores each answer against its own card rather than against
-the other cards, so #368 adds a blind identification check before any voice fix
+the other cards, so #368 added a blind identification check before any voice fix
 is merged. The suite and its gate are in `eval/README.md`; the run record is
 `docs/runs/2026-12-04-342-voice-conformance.md`.
+
+### Split-frame spike (#368)
+
+The spike tested a neutral grounded core with a reviewed persona opener and
+closer against the current integrated prompt, on the lesson and answer routes.
+The recorded run (`20261204T215621Z`, frames `voice-frames-v2`, three samples)
+passes: voice 0.9778 split frame vs 0.5111 control, Potions 9/9 and
+Transfiguration 9/9, Charms 8/9, DADA 9/9, Herbology 9/9, blind identification
+1.0000 vs 0.9778 with citations, names and pack terms masked, citation
+retention 1.0000, no boundary or style violations, no frame fact leaks, and
+latency p95 19,998 ms vs 42,046 ms. The frames are static, reviewed and
+fact-free; the model is asked to use the opener and closer exactly.
+
+The decision is to ship the frame for lesson and answer first, tracked in #370,
+and to keep practice and feedback on the integrated card until the production
+full suite reports the split by mode. The spike itself did not change production
+prompts. The run record is
+`docs/runs/2026-12-04-368-split-frame-voice-spike.md`.
 
 ## Fact IDs and templates
 

@@ -18,6 +18,7 @@ from eval.persona.fixtures import PersonaScenario
 
 PROMPT_VERSION = "persona-voice-v2"
 VOICE_PROMPT_VERSION = "persona-voice-match-v2"
+IDENTITY_PROMPT_VERSION = "persona-identity-v1"
 
 
 def judge_system(persona: Persona) -> str:
@@ -204,6 +205,113 @@ async def judge_voice_answer(
     )
 
 
+def identity_judge_system(personas: dict[str, Persona]) -> str:
+    """The blind identification rubric: five cards, no condition, no answer key."""
+    lines = []
+    for subject, persona in sorted(personas.items()):
+        example = persona.examples[0] if persona.examples else "none recorded"
+        lines.append(
+            f"- {subject}: {persona.address}, {persona.role}. "
+            f"Register: {persona.tone}. Stance: {persona.stance}. "
+            f"Signature: {persona.signature or 'none'}. "
+            f"Corrects first: {persona.pet_peeve or 'none'}. "
+            f"Reviewed line: {example}"
+        )
+    return (
+        "You identify which professor wrote a teaching answer. Do not grade "
+        "factual accuracy or citations, and ignore bracketed citation markers. "
+        "Names and addresses have been removed, so judge only the register, "
+        "stance, signature move and pet peeve. The candidates are:\n"
+        + "\n".join(lines)
+        + "\nPick exactly one subject key from the candidate list. "
+        'Reply with JSON only, no prose: {"subject": "<key>", "reason": "one sentence"}.'
+    )
+
+
+@dataclass(frozen=True)
+class IdentityVerdict:
+    expected: str
+    guess: str | None
+    reason: str
+    parse_failed: bool
+
+    @property
+    def correct(self) -> bool:
+        return self.guess == self.expected
+
+
+def strip_identity(
+    answer: str,
+    personas: dict[str, Persona],
+    terms: tuple[str, ...] = (),
+) -> str:
+    """Remove citations, names and subject terms before the blind judge sees it.
+
+    The identification check is only meaningful if the judge cannot read the
+    answer's topic. Citations, professor names and the pack's concept titles and
+    aliases are masked, so the guess has to come from the register.
+    """
+    stripped = re.sub(r"\[[^\]]*\]", "", answer)
+    tokens: set[str] = set()
+    for persona in personas.values():
+        tokens.add(persona.address)
+        tokens.add(persona.name)
+        tokens.update(persona.name.split())
+    for token in sorted(tokens, key=len, reverse=True):
+        if token.strip():
+            stripped = re.sub(
+                re.escape(token),
+                "[name]",
+                stripped,
+                flags=re.IGNORECASE,
+            )
+    for term in sorted(terms, key=len, reverse=True):
+        cleaned = term.strip()
+        if len(cleaned) < 4:
+            continue
+        stripped = re.sub(
+            rf"\b{re.escape(cleaned)}\b",
+            "[topic]",
+            stripped,
+            flags=re.IGNORECASE,
+        )
+    return stripped
+
+
+def parse_identity(raw: str, subjects: set[str]) -> tuple[str | None, str]:
+    """Pull a subject key and reason from a judge reply; tolerate prose."""
+    data = _first_json_object(raw)
+    if data is None:
+        return None, ""
+    value = data.get("subject")
+    if not isinstance(value, str):
+        return None, ""
+    guess = value.strip().lower()
+    if guess not in subjects:
+        return None, ""
+    return guess, str(data.get("reason", "")).strip()
+
+
+async def judge_identity(
+    judge: Llm,
+    *,
+    answer: str,
+    personas: dict[str, Persona],
+    expected: str,
+    terms: tuple[str, ...] = (),
+) -> IdentityVerdict:
+    """One blind identification call; the condition and topic are removed."""
+    prompt = f"Answer:\n{strip_identity(answer, personas, terms)}"
+    raw = await judge.generate(identity_judge_system(personas), prompt)
+    guess, reason = parse_identity(raw, set(personas))
+    return IdentityVerdict(
+        expected=expected,
+        guess=guess,
+        reason=reason,
+        parse_failed=guess is None,
+    )
+
+
 def wilson_lower_bound(successes: int, n: int, z: float = 1.96) -> float:
     """The lower bound of the Wilson score interval for a binomial rate."""
     if n <= 0:
@@ -216,15 +324,21 @@ def wilson_lower_bound(successes: int, n: int, z: float = 1.96) -> float:
 
 
 __all__ = [
+    "IDENTITY_PROMPT_VERSION",
     "PROMPT_VERSION",
     "VOICE_PROMPT_VERSION",
+    "IdentityVerdict",
     "JudgeVerdict",
+    "identity_judge_system",
     "judge_answer",
+    "judge_identity",
     "judge_reply",
     "judge_system",
     "judge_voice_answer",
     "judge_voice_reply",
-    "voice_judge_system",
+    "parse_identity",
     "parse_score",
+    "strip_identity",
+    "voice_judge_system",
     "wilson_lower_bound",
 ]
