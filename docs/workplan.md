@@ -769,6 +769,7 @@ fixture before the bar is used to choose between close designs.
 | #370 | Delivered: production split-frame prompt under three-layer-v1, with the core-shape exception |
 | #373 | Follow-up: stronger voice fixture and practice/feedback coverage |
 | #375 | Delivered: claim-level metric and the stateless lesson-core validator |
+| #377 | Follow-up: comparison-aware threaded lesson validation |
 
 Exit criteria:
 
@@ -848,6 +849,7 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 | #370 | Delivered: production split-frame prompt under three-layer-v1, with the core-shape exception | V3 - Product |
 | #373 | Follow-up: stronger voice fixture and practice/feedback coverage | V3 - Product |
 | #375 | Delivered: claim-level metric and the stateless lesson-core validator | V3 - Product |
+| #377 | Follow-up: comparison-aware threaded lesson validation | V3 - Product |
 
 ### Now - stability
 

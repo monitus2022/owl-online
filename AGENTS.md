@@ -25,7 +25,7 @@ validator that runs on the stateless lesson route, drops unsupported factual
 sentences and abstains below a 0.30 support floor, lifting binary core
 faithfulness from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9856
 without a deterministic regression, with threaded follow-ups recorded as the
-remaining gap; each subject's static room
+remaining gap tracked by #377; each subject's static room
 copy owns the first-turn greeting, abstain note and Ask placeholder, with one
 owner per line (#355); the web room sends explicit
 Ask, Practice or Feedback on every chat request, and practice and feedback are

@@ -822,7 +822,7 @@ buffers until the check finishes and then sends the validated answer as one
 token; answer, practice, feedback and threaded follow-ups keep token streaming.
 Threaded follow-ups are unvalidated for this release: a validated reply becomes
 the next turn's context, and the measured arm changed later comparison drafts
-and lost expected citations. That is the remaining gap.
+and lost expected citations. That is the remaining gap (#377).
 
 The 2026-12-05 runs (`20261205T193428Z` off, `20261205T193926Z` on) lift binary
 core faithfulness from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9856,
