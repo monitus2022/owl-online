@@ -33,6 +33,8 @@ fixture-quality fix, not a voice change.
 - Every professor >= 0.50.
 - Calibration on the nine owner-adopted cases with the current thresholds.
 - Per-route results reported; no separate route gate.
+- No calibration labels changed: the nine voice cases and ten core cases are
+  the same owner-adopted sets.
 
 ## Results
 
@@ -71,7 +73,8 @@ core calibration 10/10 exact.
 - Feedback is the weakest route at 0.5333 and practice next at 0.5667. Both
   clear the 0.50 per-professor bar with the integrated card. Potions practice
   is the weakest slice (0/6 in the first larger run). The Transfiguration
-  practice fix moved that slice from 1/6 to 4/6; the feedback cap removed the
+  practice fix moved that slice from 1/6 to 4/6 (the pre-fix three unjudged
+  samples count as fails in the six-answer slice); the feedback cap removed the
   length violations rather than moving the practice register.
 - The core teaching shape is 1/45, against a 0 baseline. The gate still fails
   because it requires an improvement beyond the noise band. This is the

@@ -253,3 +253,34 @@ def test_a_voice_report_still_gates_the_persona_improvement():
         "core teaching-shape pass rate did not improve" in reason
         for reason in reasons
     )
+
+
+def test_feedback_needs_a_student_answer_and_other_routes_reject_one():
+    import pytest
+
+    from eval.persona.fixtures import parse_scenario
+
+    base = {
+        "id": "x",
+        "question": "q",
+        "route": "feedback",
+        "category": "feedback",
+        "citation": "book",
+    }
+    with pytest.raises(ValueError, match="needs student_answer"):
+        parse_scenario(base, "inline")
+    assert (
+        parse_scenario({**base, "student_answer": "a"}, "inline").student_answer
+        == "a"
+    )
+    with pytest.raises(ValueError, match="only used by feedback"):
+        parse_scenario(
+            {
+                **base,
+                "route": "lesson",
+                "category": "lesson",
+                "citation": "material",
+                "student_answer": "a",
+            },
+            "inline",
+        )
