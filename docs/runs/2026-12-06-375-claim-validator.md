@@ -122,13 +122,15 @@ validated and the threaded route keeps its previous behaviour until a
 comparison-aware validator can avoid that cascade. This is the remaining gap
 (#377), not a hidden pass.
 
-## Gate
+## Gate (metric comparison)
 
 The gate baseline is pinned to the post-review reproduction
 (`20261205T200424Z`), so the shipped state is the reference for the next run.
 The default eval command runs the validated arm and `--no-grounding-verify`
-runs the comparison arm. The before arm is reported, not gated against the
-validated baseline: the `verification` block is part of the fixture check.
+runs the comparison arm. The before arm is a comparison run, not a valid gate
+target: the `verification` block is part of the fixture check, so `--check` on
+it reports a fixture mismatch. The block above is the metric comparison against
+the pre-#375 baseline; it is not the shipped gate.
 
 ```
 lesson_faithfulness_rate                     0.2667 -> 0.4000 (+0.1333)

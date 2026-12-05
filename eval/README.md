@@ -813,7 +813,7 @@ Calibrate and run:
 uv run python scripts/run_rag_eval.py --calibrate-claims
 uv run python scripts/run_rag_eval.py                              # validated (shipped)
 uv run python scripts/run_rag_eval.py --no-grounding-verify        # before arm
-uv run python scripts/run_rag_eval.py --min-support 0.4            # floor override
+uv run python scripts/run_rag_eval.py --min-support 0.4            # report-only; re-pin for a gate
 ```
 
 The validator segments the reviewed frame off, checks only the core, drops
@@ -833,7 +833,8 @@ metrics unchanged. The post-validation claim rate is measured by the same judge
 that selected the drops, so the binary judge carries the independent evidence.
 The run record is `docs/runs/2026-12-06-375-claim-validator.md`. The gate
 baseline is pinned to the validated run and the `verification` block is part of
-the fixture check, so the before arm is reported rather than gated against it.
+the fixture check, so the before arm is a comparison run, not a valid gate
+ target.
 
 ## Routing contracts (#217)
 

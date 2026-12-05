@@ -299,3 +299,29 @@ async def test_memory_graph_skips_the_verifier_but_the_stateless_graph_keeps_it(
     assert calls[0]["checkpointer"] is not None
     assert calls[1]["verifier"] is not None
     assert calls[1]["checkpointer"] is None
+
+
+async def test_bad_claim_judge_pair_disables_verification(monkeypatch, tmp_path):
+    async def fake_compose(*args, **kwargs):
+        return SimpleNamespace(
+            retriever=object(), dims=1024, text_hash="hash", chunks_by_id={}
+        )
+
+    monkeypatch.setattr(runtime_module, "compose_retriever", fake_compose)
+    monkeypatch.setattr(runtime_module, "make_embedder", lambda *a, **k: object())
+    monkeypatch.setattr(runtime_module, "make_reranker", lambda *a, **k: object())
+    monkeypatch.setattr(runtime_module, "make_llm", lambda *a, **k: object())
+    monkeypatch.setattr(runtime_module, "build_graph", lambda *a, **k: object())
+
+    built = await runtime_module.build_runtime(
+        Settings(
+            lesson_mode=True,
+            grounding_verify=True,
+            grounding_verify_provider="bedrock",
+            lore_path=tmp_path / "absent-lore",
+            subjects_path=tmp_path / "absent-subjects",
+        )
+    )
+
+    assert built.verifier is None
+    assert built.agent is not None

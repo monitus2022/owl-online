@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     # On by default at rollout; OWL_GROUNDING_VERIFY=false is the rollback.
     grounding_verify: bool = True
     grounding_verify_provider: Literal["bedrock", "openrouter"] = "openrouter"
+    # Mirrored in config/manifest.toml under [judge.claim]; eval/test_manifest.py
+    # keeps the two honest. The provider/model form is checked when the adapter
+    # is built, so a bad pin disables verification instead of failing startup.
     grounding_verify_model: str = "mistralai/mistral-small-3.2-24b-instruct"
     # A lesson is served only when at least this share of its factual sentences
     # is supported. Calibrated in eval/rag/calibration.py (#375).
@@ -135,21 +138,6 @@ class Settings(BaseSettings):
             if self.small_provider == "bedrock" and "/" in self.small_model:
                 raise ValueError(
                     "Bedrock small models use the provider.model-id form, not a slug"
-                )
-        if self.grounding_verify:
-            if (
-                self.grounding_verify_provider == "openrouter"
-                and "/" not in self.grounding_verify_model
-            ):
-                raise ValueError(
-                    "OpenRouter claim judges use the vendor/model slug"
-                )
-            if (
-                self.grounding_verify_provider == "bedrock"
-                and "/" in self.grounding_verify_model
-            ):
-                raise ValueError(
-                    "Bedrock claim judges use the provider.model-id form, not a slug"
                 )
         if self.intent_classifier != "off":
             if (

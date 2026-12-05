@@ -918,9 +918,15 @@ async def ask_lesson(
                     dropped=len(check.dropped),
                     support_rate=round(check.support_rate, 4),
                     parse_failed=check.parse_failed,
+                    judge_failed=check.judge_failed,
                     too_low=check.too_low,
                 )
-            if check.parse_failed:
+            if check.judge_failed:
+                logger.warning(
+                    "grounding verify: judge call failed; serving the "
+                    "unverified lesson core"
+                )
+            elif check.parse_failed:
                 logger.warning(
                     "grounding verify: judge reply was unusable; serving the "
                     "unverified lesson core"

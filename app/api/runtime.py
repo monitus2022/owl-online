@@ -180,6 +180,18 @@ async def build_runtime(settings: Settings) -> Runtime:
     verifier: ClaimVerifier | None = None
     if settings.grounding_verify and settings.lesson_mode:
         try:
+            if (
+                settings.grounding_verify_provider == "openrouter"
+                and "/" not in settings.grounding_verify_model
+            ):
+                raise ValueError("OpenRouter claim judges use the vendor/model slug")
+            if (
+                settings.grounding_verify_provider == "bedrock"
+                and "/" in settings.grounding_verify_model
+            ):
+                raise ValueError(
+                    "Bedrock claim judges use the provider.model-id form, not a slug"
+                )
             grounding_judge = make_llm(
                 settings.grounding_verify_provider,
                 model=settings.grounding_verify_model,

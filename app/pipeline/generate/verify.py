@@ -28,6 +28,10 @@ from app.providers.contracts import Llm
 
 logger = logging.getLogger(__name__)
 
+
+class ClaimJudgeError(RuntimeError):
+    """The claim judge call failed; verification cannot run this turn."""
+
 if TYPE_CHECKING:
     from app.pipeline.generate.generate import AskResult
 
@@ -198,17 +202,19 @@ async def judge_claims(
     notes: str,
     sentences: list[str],
 ) -> list[tuple[bool, bool]] | None:
-    """Ask the pinned judge for (factual, supported) per sentence."""
+    """Ask the pinned judge for (factual, supported) per sentence.
+
+    Returns None on parser drift. Raises ClaimJudgeError when the provider call
+    itself fails; the runtime verifier catches that and serves the unverified
+    core, while the eval lets it fail the run like any other judge outage.
+    """
     if not sentences:
         return []
     prompt = build_claim_prompt(question, notes, sentences)
     try:
         reply = await llm.generate(CLAIM_SYSTEM, prompt)
-    except Exception:
-        # Verification is additive. A provider failure must serve the
-        # unverified core, not turn an answerable lesson into an SSE error.
-        logger.warning("claim judge call failed; serving the unverified core", exc_info=True)
-        return None
+    except Exception as error:
+        raise ClaimJudgeError("claim judge call failed") from error
     return parse_claim_checks(reply, len(sentences))
 
 
@@ -221,6 +227,7 @@ class ClaimCheck:
     supported: int = 0
     dropped: tuple[str, ...] = ()
     parse_failed: bool = False
+    judge_failed: bool = False
     too_low: bool = False
 
     @property
@@ -264,9 +271,18 @@ class ClaimVerifier:
         sentences = [unit for group in groups for unit in group]
         if not sentences:
             return ClaimCheck(answer=answer)
-        verdicts = await judge_claims(
-            self.llm, question=question, notes=notes, sentences=sentences
-        )
+        try:
+            verdicts = await judge_claims(
+                self.llm, question=question, notes=notes, sentences=sentences
+            )
+        except ClaimJudgeError:
+            # Verification is additive. A provider failure serves the
+            # unverified core instead of turning the lesson into an error.
+            logger.warning(
+                "claim judge call failed; serving the unverified core",
+                exc_info=True,
+            )
+            return ClaimCheck(answer=answer, judge_failed=True)
         if verdicts is None:
             return ClaimCheck(answer=answer, parse_failed=True)
 
@@ -319,6 +335,7 @@ class ClaimVerifier:
 __all__ = [
     "CLAIM_SYSTEM",
     "ClaimCheck",
+    "ClaimJudgeError",
     "ClaimVerifier",
     "Verification",
     "build_claim_prompt",

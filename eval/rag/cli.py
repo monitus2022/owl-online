@@ -193,6 +193,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--calibrate-claims cannot be combined with --check or --write-baseline")
     if args.min_support is not None and not 0.0 <= args.min_support <= 1.0:
         parser.error("--min-support must be between 0 and 1")
+    if args.calibrate_claims and args.min_support is not None:
+        parser.error("--calibrate-claims does not use --min-support")
     if args.latest is not None and not args.check:
         parser.error("--latest is only used with --check")
     if args.sample < 1:

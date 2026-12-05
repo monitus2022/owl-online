@@ -161,3 +161,21 @@ async def test_verifier_is_a_no_op_without_notes():
     check = await verifier.check(question="q", answer="Claim.", notes="")
     assert check.changed is False
     assert check.factual == 0
+
+
+@pytest.mark.asyncio
+async def test_verifier_marks_a_provider_failure_separately_from_parser_drift():
+    class _Broken:
+        name = "fake/broken"
+
+        async def generate(self, system, prompt, *, context=None):
+            raise RuntimeError("provider down")
+
+    verifier = ClaimVerifier(_Broken(), min_support=0.3)
+    answer = "A boggart takes your fear's shape [mat:x]."
+    check = await verifier.check(
+        question="What is a boggart?", answer=answer, notes="notes"
+    )
+    assert check.judge_failed is True
+    assert check.parse_failed is False
+    assert check.answer == answer
