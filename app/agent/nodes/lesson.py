@@ -62,7 +62,7 @@ async def lesson_node(
         on_token=emit,
         on_reset=reset,
         max_retries=max_retries,
-        persona=None if frame is not None else active,
+        persona=active,
         frame=frame,
         student_name=state.get("student_name"),
         prompt_question=state["question"],

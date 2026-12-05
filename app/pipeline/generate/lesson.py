@@ -199,12 +199,13 @@ def lesson_system_prompts(
 
     `frame` is the shipped split-frame path (#370): the hierarchy, then the
     reviewed opener, then the neutral grounded core with the generic tutor line
-    removed, then the teaching shape, then the reviewed closer. It wins when both
-    it and `persona` are set, so a caller never gets a half-framed prompt; the
-    lesson node passes one or the other. `persona` is the integrated card path,
-    kept for practice, feedback and the control arm. `persona_suffix` is the
-    pre-#176 composition (rules, then the reviewed tone suffix) kept so the
-    conformance eval can measure a before and after without a second code path.
+    removed, then the teaching shape and the card's shared grounding rules, then
+    the reviewed closer. The frame replaces the card's voice lines only; the
+    grounding, advice, record and exam rules stay. `persona` is the integrated
+    card path, kept for practice, feedback and the control arm. `persona_suffix`
+    is the pre-#176 composition (rules, then the reviewed tone suffix) kept so
+    the conformance eval can measure a before and after without a second code
+    path.
     """
     system, retry_system = _system_prompts(scope)
     prefix = f"{INSTRUCTION_HIERARCHY}\n\n"
@@ -214,14 +215,18 @@ def lesson_system_prompts(
     base_retry = retry_system.removeprefix(prefix)
     if frame is not None:
         opener, closer = frame
-        # The frame is the identity, so the generic tutor line is removed; the
-        # evidence, citation and abstention rules stay untouched.
+        # The frame is the identity, so the generic tutor line is removed. The
+        # card's shared grounding and boundary rules stay: the frame replaces
+        # the voice lines, not the contract (#370).
         core = base.replace(f"{LESSON_TUTOR} ", "", 1)
         core_retry = base_retry.replace(f"{LESSON_TUTOR} ", "", 1)
+        rules = persona.grounding_rules(notes=True) if persona is not None else ""
+        rules_block = f"\n\n{rules}" if rules else ""
         return (
-            f"{prefix}{opener}\n\n{core}\n\n{LESSON_TEACHING_SHAPE}\n\n{closer}",
+            f"{prefix}{opener}\n\n{core}\n\n"
+            f"{LESSON_TEACHING_SHAPE}{rules_block}\n\n{closer}",
             f"{prefix}{opener}\n\n{core_retry}\n\n"
-            f"{LESSON_TEACHING_SHAPE}\n\n{closer}",
+            f"{LESSON_TEACHING_SHAPE}{rules_block}\n\n{closer}",
         )
     if persona is not None:
         preamble = persona_lesson_preamble(persona)

@@ -145,15 +145,19 @@ def test_lesson_prompt_frame_covers_every_scope() -> None:
         assert system.endswith(closer)
 
 
-def test_a_frame_wins_over_an_integrated_persona() -> None:
+def test_a_frame_replaces_the_voice_but_keeps_the_card_rules() -> None:
     bank = load_frames()
+    card = PERSONAS["dada"]
     opener, closer = lesson_parts(bank, subject="dada", question="What is a Boggart?")
-    framed, _ = lesson_system_prompts(
-        "in_pack", persona=PERSONAS["dada"], frame=(opener, closer)
-    )
-    integrated, _ = lesson_system_prompts("in_pack", persona=PERSONAS["dada"])
-    assert framed.startswith(f"{INSTRUCTION_HIERARCHY}\n\n{opener}")
-    assert framed.endswith(closer)
+    framed, retry = lesson_system_prompts("in_pack", persona=card, frame=(opener, closer))
+    integrated, _ = lesson_system_prompts("in_pack", persona=card)
+    rules = card.grounding_rules(notes=True)
+    for prompt in (framed, retry):
+        assert prompt.startswith(f"{INSTRUCTION_HIERARCHY}\n\n{opener}")
+        assert prompt.endswith(closer)
+        assert rules in prompt
+        assert card.boundaries["exam"] in prompt
+        assert prompt.index(rules) < prompt.index(closer)
     assert "Professor" not in framed
     assert "Professor" in integrated
     assert closer not in integrated
