@@ -734,7 +734,7 @@ The old four-scenario-per-professor fixture let one or two answers decide the
 per professor, with `samples=3`: 45 scenarios and 21 voice-judged answers per
 professor. Feedback is now a measured route.
 
-The 2026-12-06 larger-fixture run (`20261205T205346Z`, `samples=3`) scores voice
+The 2026-12-06 larger-fixture run (`20261205T210915Z`, `samples=3`) scores voice
 0.7714 overall, with Charms 0.8571, DADA 0.7143, Herbology 0.9048, Potions
 0.5238 and Transfiguration 0.8571. The route table is lesson 0.9318, answer
 1.0000, practice 0.5667 and feedback 0.5333. The old Potions exception does not
@@ -753,7 +753,8 @@ claim-level metric and the lesson-core validator landed in #375 (below). The
 compact register was measured and rejected in #370 at 1/30 faithfulness; #373
 did not re-open it, because the failure mode is the voice-forward body, not the
 fixture. A framed practice/feedback arm is not shipped: the integrated card
-clears both route floors, and a frame needs its own citation and RAG gate.
+clears the 0.50 per-professor bar on both routes, and a frame needs its own
+citation and RAG gate.
 
 The 2026-12-04 recorded run (`20261204T215621Z`, frames `voice-frames-v2`) passes:
 voice 0.9778 split frame vs 0.5111 control; Potions 9/9 and Transfiguration 9/9;

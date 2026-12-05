@@ -603,7 +603,9 @@ async def _run_scenario(
     requested = "lesson"
     if scenario.route in {"meta", "personal", "policy"}:
         requested = "auto"
-    elif scenario.voice and scenario.route in {"practice", "answer", "feedback"}:
+    elif scenario.route == "feedback":
+        requested = "feedback"
+    elif scenario.voice and scenario.route in {"practice", "answer"}:
         requested = scenario.route
     route = classify(
         scenario.question,
@@ -1027,7 +1029,11 @@ async def run_persona_eval(
     results: dict[str, list[SampleResult]] = {condition: [] for condition in CONDITIONS}
     for scenario in scenarios:
         for condition in CONDITIONS:
-            if condition == "baseline" and scenario.route in {"practice", "answer"}:
+            if condition == "baseline" and scenario.route in {
+                "practice",
+                "answer",
+                "feedback",
+            }:
                 # These paths have no legacy prompt to compare against.
                 continue
             for sample in range(samples):
@@ -1140,8 +1146,8 @@ def render_report(report: PersonaEvalReport) -> str:
     if c.voice_checked:
         if c.voice_checked > b.voice_checked:
             lines.append(
-                "baseline voice covers lesson prompts only; practice and "
-                "answer are candidate-only"
+                "baseline voice covers lesson prompts only; practice, "
+                "answer and feedback are candidate-only"
             )
         lines.extend(
             [

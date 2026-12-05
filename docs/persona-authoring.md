@@ -201,7 +201,7 @@ Before publishing a card, run:
 uv run pytest tests/test_persona_authoring.py tests/test_personas.py tests/test_persona.py tests/test_persona_graph.py
 uv run pytest eval/
 uv run python scripts/author_persona.py check
-uv run python scripts/run_persona_eval.py --voice --samples 2
+uv run python scripts/run_persona_eval.py --voice --samples 3
 ```
 
 `eval/persona/` holds the persona conformance suite that CI runs; every card

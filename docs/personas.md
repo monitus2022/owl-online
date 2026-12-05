@@ -327,7 +327,8 @@ against a 0 baseline: the body is a shared cited explanation rather than the
 professor speaking to a student, and that is the recorded core-shape exception.
 A compact register was measured as the body fix and rejected because it dropped
 faithfulness to 1/30; #373 did not re-open it, and no framed practice/feedback
-arm is shipped because the integrated card clears both route floors. The #375
+arm is shipped because the integrated card clears the 0.50 per-professor bar on
+both routes. The #375
 validator lifted binary core faithfulness from 0.2667 to 0.4000 and claim
 support from 0.9079 to 0.9856 with no deterministic regression on the stateless
 lesson route. The run records are

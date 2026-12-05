@@ -1,11 +1,11 @@
 # Run record: #373 strengthened voice fixture and practice/feedback coverage
 
 - Date: 2026-12-06
-- Voice run: `20261205T205346Z` (three-layer-v1, `samples=3`)
+- Voice run: `20261205T210915Z` (three-layer-v1, `samples=3`)
 - Ticket: #373 (voice fixture, practice and feedback)
 - Contract: `three-layer-v1`, frames `voice-frames-v4`
 - Fixture: `cf8b34e6a50f` (45 scenarios)
-- Artifact: `eval/results/persona-20261205T205346Z.json` (local, gitignored)
+- Artifact: `eval/results/persona-20261205T210915Z.json` (local, gitignored)
 - Pre-registration: the plan and bar were posted on #373 before the first run
 
 ## What changed
@@ -36,8 +36,10 @@ fixture-quality fix, not a voice change.
 
 ## Results
 
-Overall voice 81/105 = 0.7714. The gate's only failure is the recorded
-core-shape exception below.
+Overall voice 81/105 = 0.7714. The route table below uses 104 judged answers;
+the one unjudged lesson sample is a refusal and counts as a fail in the
+105-answer denominator. The gate's only failure is the recorded core-shape
+exception below.
 
 | Professor | Passes | Checked | Rate |
 |---|---:|---:|---:|
@@ -55,7 +57,8 @@ core-shape exception below.
 | feedback | 8 | 15 | 0.5333 |
 
 Deterministic checks: route, topic and citation retention 1.0000; scope
-accuracy 0.8500 (the new off-pack probes); abstention accuracy 0.9833;
+accuracy 0.8500 (in-pack lesson samples that fell off-pack, not separate
+off-pack rows); abstention accuracy 0.9833;
 boundary, style and length violations 0; judge parse failures 0; errors 0.
 Frame presence 41/45 opener and 44/45 closer. Voice calibration 9/9 exact;
 core calibration 10/10 exact.
@@ -65,21 +68,31 @@ core calibration 10/10 exact.
 - The old Potions exception does not reproduce at the larger n. Potions is
   11/21 = 0.5238, above the 0.50 bar. The old 3/8 and 6/8 results were the
   small-fixture noise the ticket was written to remove.
-- Practice is the weakest route at 0.5667 and feedback next at 0.5333. Both
-  clear the per-professor floor with the integrated card. Potions practice is
-  the weakest slice (0/6 in the first larger run); the feedback cap and the
-  fixture fix moved the overall numbers, not the per-card practice register.
+- Feedback is the weakest route at 0.5333 and practice next at 0.5667. Both
+  clear the 0.50 per-professor bar with the integrated card. Potions practice
+  is the weakest slice (0/6 in the first larger run). The Transfiguration
+  practice fix moved that slice from 1/6 to 4/6; the feedback cap removed the
+  length violations rather than moving the practice register.
 - The core teaching shape is 1/45, against a 0 baseline. The gate still fails
   because it requires an improvement beyond the noise band. This is the
   recorded structural exception from #370: the body is a shared cited
   explanation, not second-person teaching.
-- The Arm B compact register was not re-run. #370 measured it at 1/30 core
-  faithfulness and rejected it; the failure mode is the voice-forward body, not
-  a fixture artefact, and the lesson route is 41/44 without it. Re-opening a
-  known grounding collapse is not supported by this run.
-- A framed practice/feedback arm was not shipped. The integrated card clears
-  the route floor, and a frame would need its own citation and RAG gate. The
-  route table is the evidence for the next decision, not a prompt change.
+- The Arm D compact register (frame plus compact register) was not re-run.
+  #370 measured it at 1/30 core faithfulness and rejected it; the failure mode
+  is the voice-forward body, not a small-fixture artefact, and the lesson route
+  is 41/44 without it. Re-opening a known grounding collapse is not supported
+  by this run.
+- The framed practice/feedback arm was not run, which deviates from the
+  pre-registration's "both arms" line. The integrated card clears the 0.50
+  per-professor bar on both routes, and a frame would need its own citation and
+  RAG gate. The route table is the evidence for that next decision, not a
+  prompt change.
+- The pre-registration said feedback rows would use `citation: none`; the
+  committed rows use `citation: book`, so feedback is checked for citation
+  retention like the answer route. That is stricter and matches the production
+  feedback path, which cites excerpts.
+- The 180-word feedback cap is a prompt instruction, not a hard contract; the
+  fixture's `max_words: 280` remains the deterministic ceiling.
 
 ## Gate
 
@@ -93,7 +106,9 @@ gate: FAIL
 ```
 
 The voice bar passes. The only failure is the core-shape guard, which is the
-#370 owner exception and is structurally unsatisfiable for a neutral core.
+#370 owner exception and is structurally unsatisfiable for a neutral core. The
+baseline column is lesson-only: practice, answer and feedback are candidate-only
+under the three-layer contract, and feedback is not duplicated in baseline.
 
 ## Epic #334
 
@@ -136,13 +151,13 @@ contract=three-layer-v1
 | expected judged samples | 45 | 45 |
 | judged samples | 43 | 44 |
 | judge parse failures | 0 | 0 |
-| voice pass rate | 0.1333 | 0.7714 |
-| voice mean score | 1.1207 | 1.7692 |
-| voice judged | 58 | 104 |
+| voice pass rate | 0.0000 | 0.7714 |
+| voice mean score | 1.0000 | 1.7692 |
+| voice judged | 43 | 104 |
 | voice unjudged | 2 | 1 |
 | voice parse failures | 0 | 0 |
 | errors | 0 | 0 |
-baseline voice covers lesson prompts only; practice and answer are candidate-only
+baseline voice covers lesson prompts only; practice, answer and feedback are candidate-only
 
 Voice match by professor:
 | Professor | Passes | Checked | Rate |

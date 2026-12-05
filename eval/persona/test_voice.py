@@ -45,6 +45,22 @@ def test_voice_fixture_covers_each_professor_and_route():
             "policy",
             "abstain",
         } <= routes, subject
+        per_route = {
+            route: sum(
+                1
+                for scenario in scenarios
+                if scenario.subject == subject and scenario.route == route
+            )
+            for route in ("lesson", "practice", "feedback", "answer", "policy", "abstain")
+        }
+        assert per_route == {
+            "lesson": 3,
+            "practice": 2,
+            "feedback": 1,
+            "answer": 1,
+            "policy": 1,
+            "abstain": 1,
+        }, subject
         voice = [
             scenario
             for scenario in scenarios

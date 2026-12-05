@@ -16,8 +16,8 @@ room's card, with per-room persona name and meta cues (#341), and an explicit
 lesson reaches the lesson node's semantic selector; the four non-DADA cards
 carry their own register, greeting and personal reply while the refusal and
 policy copy stay shared (#354); the voice conformance suite scores each card
-against its register with an owner-adopted nine-case calibration, and the final
-run records the Potions and Transfiguration gap under the strict bar (#342);
+against its register with an owner-adopted nine-case calibration, and the #342
+run records the Potions and Transfiguration gap under the strict bar;
 the #368 split-frame spike then passed on lesson and answer, and #370 ships
 the production frame under `three-layer-v1` with a recorded core-shape
 exception; #375 adds the claim-level metric and a Mistral-Small lesson-core
