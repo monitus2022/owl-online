@@ -653,3 +653,12 @@ def test_the_rag_eval_defaults_to_the_validated_arm():
 
     assert _parser().parse_args([]).grounding_verify is True
     assert _parser().parse_args(["--no-grounding-verify"]).grounding_verify is False
+
+
+def test_calibrate_claims_rejects_a_floor_override():
+    import pytest
+
+    from eval.rag.cli import main
+
+    with pytest.raises(SystemExit):
+        main(["--calibrate-claims", "--min-support", "0.4"])

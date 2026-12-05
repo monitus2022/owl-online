@@ -48,3 +48,11 @@ def test_rag_forwards_the_off_switch_and_the_floor(monkeypatch):
         "--min-support",
         "0.4",
     ]
+
+
+def test_the_off_switch_is_rejected_without_rag(monkeypatch):
+    import pytest
+
+    monkeypatch.setattr(sys, "argv", ["run_eval.py", "--no-grounding-verify"])
+    with pytest.raises(SystemExit):
+        _script().main()

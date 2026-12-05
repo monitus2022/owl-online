@@ -129,8 +129,9 @@ The gate baseline is pinned to the post-review reproduction
 The default eval command runs the validated arm and `--no-grounding-verify`
 runs the comparison arm. The before arm is a comparison run, not a valid gate
 target: the `verification` block is part of the fixture check, so `--check` on
-it reports a fixture mismatch. The block above is the metric comparison against
-the pre-#375 baseline; it is not the shipped gate.
+it reports a fixture mismatch. The block below is the metric comparison against
+the pre-#375 baseline; it is not the shipped gate. It ends with `gate: PASS`
+because that check did not yet compare the `verification` block.
 
 ```
 lesson_faithfulness_rate                     0.2667 -> 0.4000 (+0.1333)
