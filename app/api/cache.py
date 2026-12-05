@@ -8,7 +8,6 @@ answer, and practice is meant to vary.
 from __future__ import annotations
 
 import hashlib
-import re
 import time
 from collections import OrderedDict
 from collections.abc import Callable
@@ -19,19 +18,11 @@ from app.pipeline.generate import (
     AskResult,
     build_prompt,
 )
+from app.text import normalize_question
 
 PROMPT_VERSION = hashlib.sha256(
     f"{SYSTEM_PROMPT}\n{RETRY_SYSTEM_PROMPT}\n{build_prompt('{question}', [])}".encode()
 ).hexdigest()[:12]
-
-_PUNCTUATION = re.compile(r"[^\w\s]")
-_SPACES = re.compile(r"\s+")
-
-
-def normalize_question(question: str) -> str:
-    """Lowercase, drop punctuation and collapse whitespace."""
-    return _SPACES.sub(" ", _PUNCTUATION.sub(" ", question.lower())).strip()
-
 
 def cache_key(question: str, index_hash: str, model: str) -> str:
     """Stable key for the exact cache."""

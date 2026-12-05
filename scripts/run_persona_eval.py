@@ -162,6 +162,14 @@ async def _voice_report(
     if missing:
         print(f"voice subjects missing from the selector: {', '.join(missing)}")
         return None
+    packs = {
+        subject: runtime.pack_store.get(subject)
+        for subject in groups
+        if runtime.pack_store is not None
+    }
+    frame_leaks = tuple(
+        frame_fact_leaks(load_frames(), packs=packs, personas=PERSONAS)
+    )
     voice_calibration = None
     if not args.no_calibration:
         voice_calibration = await run_voice_calibration(
@@ -201,6 +209,7 @@ async def _voice_report(
         judge_temperature=0.0,
         fixture_sha=_fixture_sha(args.voice_fixture),
         voice_calibration=voice_calibration,
+        frame_leaks=frame_leaks,
     )
 
 

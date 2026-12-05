@@ -410,9 +410,12 @@ class PersonaEvalReport:
     calibration: object | None = None
     voice_calibration: object | None = None
     notes: tuple[str, ...] = field(default_factory=tuple)
+    frame_leaks: tuple[str, ...] = ()
 
     def gate_reasons(self) -> list[str]:
         reasons: list[str] = []
+        if self.frame_leaks:
+            reasons.append(f"frame fact leaks: {len(self.frame_leaks)}")
         if self.candidate.errors:
             reasons.append(f"candidate errors: {self.candidate.errors}")
         if (
@@ -596,6 +599,7 @@ async def _run_scenario(
                         scope,
                         bank=stack.frames,
                         subject=stack.subject,
+                        persona=stack.persona,
                         sample=sample,
                     ),
                 )
@@ -612,6 +616,7 @@ async def _run_scenario(
                     top_k=stack.lesson_top_k,
                     min_score=stack.lesson_min_score,
                     max_retries=stack.max_retries,
+                    persona=stack.persona,
                     frame=lesson_parts(
                         stack.frames,
                         subject=stack.subject,
@@ -949,6 +954,9 @@ def render_report(report: PersonaEvalReport) -> str:
         row("voice unjudged", b.voice_unjudged, c.voice_unjudged)
         row("voice parse failures", b.voice_parse_failures, c.voice_parse_failures)
     row("errors", b.errors, c.errors)
+    if report.frame_leaks:
+        lines.extend(["", "Frame fact leaks:"])
+        lines.extend(f"  - {leak}" for leak in report.frame_leaks)
     if report.calibration is not None:
         calibration = report.calibration
         lines.extend(
@@ -1025,6 +1033,7 @@ def combine_reports(
     fixture_sha: str = "",
     calibration: object | None = None,
     voice_calibration: object | None = None,
+    frame_leaks: tuple[str, ...] = (),
 ) -> PersonaEvalReport:
     """Merge per-professor runs into one report with one gate."""
     if not reports:

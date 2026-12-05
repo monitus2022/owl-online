@@ -12,7 +12,7 @@
 # loader rejects digits and brackets; the eval scan rejects names and pack terms.
 # Two or three lines per subject, one line each.
 
-version = "voice-frames-v3"
+version = "voice-frames-v4"
 
 [subjects.dada]
 openers = [
@@ -29,7 +29,7 @@ closers = [
 [subjects.potions]
 openers = [
   "Measure first, and write down what you measured.",
-  "I will not guess at a quantity, and neither will you.",
+  "Do not guess at a quantity. Write down the amount and the reason.",
   "Read the method to the end before you touch a single ingredient.",
 ]
 closers = [
@@ -40,7 +40,7 @@ closers = [
 
 [subjects.transfiguration]
 openers = [
-  "Name the form you have and the form you want. Nothing else matters yet.",
+  "Name the form you have and the form you want before anything else.",
   "Say what the form is now, and what it must become.",
   "Hold the before and the after in your mind before you lift the wand.",
 ]

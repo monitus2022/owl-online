@@ -181,6 +181,9 @@ async def test_charms_lesson_uses_the_charms_card_and_pack():
     assert all(
         not any(line in prompt for line in dada_frames) for prompt in prompts
     )
+    # The candidate must measure the shipped prompt: frame plus card rules.
+    rules = PERSONAS["charms"].grounding_rules(notes=True)
+    assert any(rules in prompt for prompt in prompts)
     assert "Professor Raman" in samples["c2"].answer
     assert "Crane" not in samples["c2"].answer
     assert "examination" in samples["c3"].answer.lower()

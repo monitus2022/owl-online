@@ -1110,6 +1110,8 @@ def test_lesson_mode_uses_the_request_subject_card():
         any(line in system for line in bank.openers["dada"])
         for system in llm.systems
     )
+    rules = PERSONAS["charms"].grounding_rules(notes=True)
+    assert any(rules in system for system in llm.systems)
     finals = [data for name, data in _parse_sse(body) if name == "final"]
     assert selector.subjects_seen == ["charms"]
     assert finals and finals[0]["material_citations"] == ["charms-test-material"]

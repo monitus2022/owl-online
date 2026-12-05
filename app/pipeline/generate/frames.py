@@ -25,12 +25,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from app.text import normalize_question
+
 if TYPE_CHECKING:
     from app.agent.persona import Persona
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 FRAMES_PATH = REPO_ROOT / "config" / "voice_frames.toml"
-FRAME_VERSION = "voice-frames-v3"
+FRAME_VERSION = "voice-frames-v4"
 MIN_FRAMES = 2
 _DIGIT = re.compile(r"\d")
 _CITATION = re.compile(r"[\[\]]")
@@ -127,11 +129,11 @@ def frames() -> FrameBank:
 def frame_choice(question: str) -> int:
     """A stable frame choice per question.
 
-    Hashing the question keeps the same question on the same frame, so a retry,
-    a cached answer and an eval replay all compose the same prompt, while
-    different questions rotate through the bank.
+    The normalisation matches the answer cache, so two questions that share a
+    cache key also share a frame. Without that, a cached answer could be served
+    for a request that would have composed a different prompt.
     """
-    digest = hashlib.sha256(question.strip().casefold().encode("utf-8")).digest()
+    digest = hashlib.sha256(normalize_question(question).encode("utf-8")).digest()
     return int.from_bytes(digest[:8], "big")
 
 
@@ -141,6 +143,26 @@ def opener_instruction(opener: str) -> str:
 
 def closer_instruction(closer: str) -> str:
     return f'Close with this question, exactly: "{closer}"'
+
+
+def validate_coverage(bank: FrameBank, subjects: tuple[str, ...]) -> None:
+    """Fail loudly if a registered subject has no reviewed frame."""
+    missing = sorted(set(subjects) - set(bank.subjects()))
+    if missing:
+        raise ValueError(
+            "voice_frames has no frame for: " + ", ".join(missing)
+        )
+
+
+def answer_scope(bank: FrameBank, *, subject: str, persona: Persona) -> str:
+    """The answer-cache scope for a framed subject.
+
+    Covers the frame lines and the card grounding rules, because both are in the
+    answer prompt. A frame or boundary edit changes the scope and invalidates
+    cached answers.
+    """
+    payload = f"{bank.scope(subject)}\n{persona.grounding_rules()}"
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:8]
 
 
 def lesson_parts(
@@ -166,7 +188,8 @@ def answer_parts(
     contract.
     """
     opener, closer = lesson_parts(bank, subject=subject, question=question)
-    return opener, f"{closer} {persona.grounding_rules()}"
+    # The closer is the last line the model reads, the same as the lesson path.
+    return opener, f"{persona.grounding_rules()} {closer}"
 
 
 __all__ = [
@@ -174,10 +197,12 @@ __all__ = [
     "FRAMES_PATH",
     "FrameBank",
     "answer_parts",
+    "answer_scope",
     "closer_instruction",
     "frame_choice",
     "frames",
     "lesson_parts",
     "load_frames",
     "opener_instruction",
+    "validate_coverage",
 ]

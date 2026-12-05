@@ -137,6 +137,16 @@ The split-frame p95 is below the control, so the 20 percent ceiling holds. The
 control p95 is inflated by one long generation; this is a prompt-length
 observation, not a causal claim about the frame.
 
+## Harness limitation found later
+
+The #370 review found that this spike's split-frame lesson arm composed the
+prompt with `lesson_system_prompts(frame=...)` and no persona, so that arm did
+not carry the card's grounding and boundary rules while the control did. The
+numbers above are what ran, and the deterministic checks were clean, but the
+lesson comparison was not voice-only. #370 passes the card to both arms; its
+record measures the production prompt. The answer-route comparison was not
+affected.
+
 ## Reading notes
 
 - The frame is doing the work the integrated prompt was not: every Potions and

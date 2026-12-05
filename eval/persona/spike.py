@@ -65,6 +65,7 @@ def split_frame_lesson_prompts(
     *,
     bank: FrameBank,
     subject: str,
+    persona: Persona | None = None,
     sample: int = 0,
 ) -> tuple[str, str]:
     """The split-frame lesson prompt, composed by the shipped path.
@@ -75,6 +76,7 @@ def split_frame_lesson_prompts(
     opener, closer = bank.pick(subject, sample)
     return lesson_system_prompts(
         scope,
+        persona=persona,
         frame=(opener_instruction(opener), closer_instruction(closer)),
     )
 
@@ -88,9 +90,10 @@ def split_frame_answer_parts(
 ) -> tuple[str, str]:
     """The split-frame answer parts, with the card's grounding rules kept."""
     opener, closer = bank.pick(subject, sample)
+    # Keep the closer last, the same as production and the lesson path.
     return (
         opener_instruction(opener),
-        f"{closer_instruction(closer)} {persona.grounding_rules()}",
+        f"{persona.grounding_rules()} {closer_instruction(closer)}",
     )
 
 

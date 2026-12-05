@@ -188,6 +188,7 @@ async def run_lesson(
                 top_k=stack.settings.lesson_top_k,
                 min_score=stack.settings.lesson_min_score,
                 max_retries=stack.settings.retry_budget,
+                persona=persona,
                 # The candidate is the shipped split frame; the RAG gate must
                 # measure the prompt production sends, not the integrated card.
                 frame=(

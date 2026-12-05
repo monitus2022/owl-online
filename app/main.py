@@ -57,7 +57,12 @@ from app.knowledge.citations import check_authority, typed_from_legacy
 from app.knowledge.taxonomy import SUBJECT_KEYS, SUBJECTS
 from app.logging import configure_logging, get_request_id, set_request_id
 from app.pipeline.generate import DEFAULT_TOP_K, SYSTEM_PROMPT, AskResult, ask
-from app.pipeline.generate.frames import answer_parts, frames
+from app.pipeline.generate.frames import (
+    answer_parts,
+    answer_scope,
+    frames,
+    validate_coverage,
+)
 from app.providers.contracts import Llm, Retriever
 from app.providers.errors import ProviderError
 from app.storage.exam_store import ExamStore
@@ -187,6 +192,7 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
     """Build the app; tests inject a Runtime so startup builds nothing real."""
     app_settings = app_settings or settings
     configure_logging(app_settings.log_level)
+    validate_coverage(frames(), tuple(PERSONAS))
     if app_settings.multi_book and app_settings.persona:
         logger.warning(
             "OWL_MULTI_BOOK and OWL_PERSONA are both on; the multi-book path "
@@ -366,7 +372,9 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
         """
         card = PERSONAS.get(subject)
         persona_scope = (
-            frames().scope(subject) if persona_enabled and card is not None else "off"
+            answer_scope(frames(), subject=subject, persona=card)
+            if persona_enabled and card is not None
+            else "off"
         )
         name_scope = (
             hashlib.sha256(student_name.encode("utf-8")).hexdigest()[:8]

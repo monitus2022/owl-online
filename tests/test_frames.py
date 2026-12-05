@@ -7,6 +7,8 @@ beyond the bank's own contents.
 
 from __future__ import annotations
 
+import dataclasses
+import re
 import tomllib
 
 import pytest
@@ -17,12 +19,14 @@ from app.pipeline.generate.frames import (
     FRAMES_PATH,
     FrameBank,
     answer_parts,
+    answer_scope,
     closer_instruction,
     frame_choice,
     frames,
     lesson_parts,
     load_frames,
     opener_instruction,
+    validate_coverage,
 )
 from app.pipeline.generate.guards import INSTRUCTION_HIERARCHY
 from app.pipeline.generate.lesson import LESSON_TUTOR, lesson_system_prompts
@@ -111,9 +115,50 @@ def test_pick_cycles_and_fails_loudly_for_a_missing_subject() -> None:
 
 def test_frame_choice_is_stable_and_varies_by_question() -> None:
     same = "What is a Boggart?"
-    assert frame_choice(same) == frame_choice("  what is a boggart?  ")
+    # Same normalisation as the answer cache: punctuation and whitespace drop.
+    assert frame_choice(same) == frame_choice("  what is a boggart  ")
+    assert frame_choice("Who trims the wick?!") == frame_choice("Who trims the wick")
     choices = {frame_choice(f"Question {index}") for index in range(40)}
     assert len(choices) > 1
+
+
+def test_answer_scope_covers_the_card_grounding_rules() -> None:
+    bank = load_frames()
+    card = PERSONAS["potions"]
+    edited = dataclasses.replace(
+        card, boundaries={**card.boundaries, "exam": "A changed rule."}
+    )
+    assert answer_scope(bank, subject="potions", persona=card) == answer_scope(
+        bank, subject="potions", persona=card
+    )
+    assert answer_scope(bank, subject="potions", persona=card) != answer_scope(
+        bank, subject="potions", persona=edited
+    )
+
+
+def test_validate_coverage_rejects_a_missing_subject() -> None:
+    bank = load_frames()
+    validate_coverage(bank, PERSONA_SUBJECTS)
+    with pytest.raises(ValueError, match="no frame for"):
+        validate_coverage(bank, (*PERSONA_SUBJECTS, "muggle-studies"))
+
+
+def test_the_shipped_bank_has_no_professor_names() -> None:
+    bank = load_frames()
+    names = {
+        token.lower()
+        for persona in PERSONAS.values()
+        for token in (persona.address, persona.name, *persona.name.split())
+        if token.strip()
+    }
+    for subject in bank.subjects():
+        for line in (*bank.openers[subject], *bank.closers[subject]):
+            for name in names:
+                assert not re.search(rf"\b{re.escape(name)}\b", line.lower()), (
+                    subject,
+                    name,
+                    line,
+                )
 
 
 def test_lesson_parts_use_the_reviewed_lines_for_that_question() -> None:
@@ -173,8 +218,9 @@ def test_answer_parts_keep_the_grounding_rules_and_the_frame() -> None:
         bank, subject="potions", persona=card, question=question
     )
     assert prefix == opener
-    assert suffix.startswith(closer)
+    assert suffix.endswith(closer)
     assert card.grounding_rules() in suffix
+    assert suffix.index(card.grounding_rules()) < suffix.index(closer)
     # The frame replaces the voice lines; the address is not repeated.
     assert card.address not in prefix
     assert card.address not in suffix
