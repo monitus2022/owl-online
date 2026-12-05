@@ -107,6 +107,7 @@ async def _run(args: argparse.Namespace) -> int:
                     "multiturn_fixture_sha",
                     "lesson_sample",
                     "settings",
+                    "score_contract",
                 )
                 if existing.get(key) != payload.get(key)
             ]

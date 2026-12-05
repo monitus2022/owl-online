@@ -48,6 +48,7 @@ from eval.persona import (  # noqa: E402
     render_report,
     render_spike_report,
     run_calibration,
+    run_core_calibration,
     run_persona_eval,
     run_voice_calibration,
     run_voice_spike,
@@ -131,6 +132,7 @@ async def _conformance_report(
         persona=PERSONA,
         cache_dir=cache_dir,
         variant="persona-eval",
+        frames=load_frames(),
     )
     return await run_persona_eval(
         scenarios,
@@ -161,12 +163,30 @@ async def _voice_report(
     if missing:
         print(f"voice subjects missing from the selector: {', '.join(missing)}")
         return None
+    packs = {
+        subject: runtime.pack_store.get(subject)
+        for subject in groups
+        if runtime.pack_store is not None
+    }
+    frame_leaks = tuple(
+        frame_fact_leaks(load_frames(), packs=packs, personas=PERSONAS)
+    )
     voice_calibration = None
+    core_calibration = None
     if not args.no_calibration:
         voice_calibration = await run_voice_calibration(
             load_voice_calibration(args.voice_calibration),
             judge,
             personas=PERSONAS,
+        )
+        # The shipped calibration fixture is DADA; a custom file would need
+        # its subject passed here too.
+        core_calibration = await run_core_calibration(
+            load_calibration(args.calibration),
+            judge,
+            persona=PERSONAS["dada"],
+            bank=load_frames(),
+            subject="dada",
         )
     reports = []
     for subject, group in sorted(groups.items()):
@@ -180,6 +200,7 @@ async def _voice_report(
             persona=PERSONAS[subject],
             cache_dir=cache_dir,
             variant=f"persona-voice-{subject}",
+            frames=load_frames(),
         )
         reports.append(
             await run_persona_eval(
@@ -199,6 +220,8 @@ async def _voice_report(
         judge_temperature=0.0,
         fixture_sha=_fixture_sha(args.voice_fixture),
         voice_calibration=voice_calibration,
+        core_calibration=core_calibration,
+        frame_leaks=frame_leaks,
     )
 
 

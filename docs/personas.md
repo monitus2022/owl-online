@@ -264,6 +264,56 @@ full suite reports the split by mode. The spike itself did not change production
 prompts. The run record is
 `docs/runs/2026-12-04-368-split-frame-voice-spike.md`.
 
+### Production frames (#370)
+
+The frame bank moved to `config/voice_frames.toml` at `voice-frames-v4`. It is
+the single owner of the frame lines: the cards own register, stance and the
+scripted replies, and a frame edit is a reviewed content change in one file, not
+a prompt tweak in code. A frame carries voice only: no facts, numbers, names,
+citations, pack concept titles and no claim about the world. Prefer an
+imperative, a prohibition or a question, because the lesson faithfulness judge
+counts an unsupported claim as unfaithful even when the body cites its notes.
+The loader rejects a bank with a missing version, fewer than two lines per
+subject, a multi-line frame, a digit or a citation marker. The eval's pack-aware
+scan also rejects a pack concept title or a professor name.
+
+The lesson and corpus answer routes read the frame. The lesson prompt is the
+instruction hierarchy, the opener, the neutral grounded core with the generic
+tutor line removed, the teaching shape, the card's shared grounding rules and
+the closer. The answer prompt is the
+opener, the grounded core, the card's grounding rules and the closer, so the
+closer is the last persona line (the student and conversation notes may follow
+it) and the citation, advice, record and exam rules are
+unchanged. The frame replaces
+the card's voice lines, not its contract. Practice and feedback still compose
+the integrated card.
+
+The frame pair is chosen by a hash of the question, so the same question always
+composes the same prompt while different questions rotate through the bank. A
+retry, a cached answer and an eval replay therefore agree, and a frame edit
+changes the answer-cache scope. A room with no frame fails loudly instead of
+falling back to a generic voice.
+
+The candidate arm of the voice suite and the lesson path of the RAG eval now
+compose the shipped frame, so both gates measure the production prompt. The
+spike arms are kept for reproducing the #368 comparison.
+
+The eval scores under the `three-layer-v1` contract (#370): the reviewed frame
+is removed deterministically and the teaching shape and lesson faithfulness
+judges score the core, while the whole-answer scores stay as reported guards.
+The frame is claim-free by rule, which is what makes excluding it from the
+correctness judge defensible instead of a way to hide errors. The contract is
+in `eval/README.md`.
+
+The shipped v4 bank scores 0.8500 on the voice suite, with every professor
+above the 0.50 bar and Potions at 6/8. Core faithfulness is 8/30, whole-answer
+5/30, and citation recall is 0.9808. The core teaching shape is 0/20: the body
+is a shared cited explanation rather than the professor speaking to a student,
+and that is the recorded core-shape exception. A compact register was measured
+as the body fix and rejected because it dropped faithfulness to 1/30; the
+validator in #375 is the next step. The run record is
+`docs/runs/2026-12-05-370-three-layer-contract.md`.
+
 ## Fact IDs and templates
 
 The four cards share these fact IDs and the education template. The per-card

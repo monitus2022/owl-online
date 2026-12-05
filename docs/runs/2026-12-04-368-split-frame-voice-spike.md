@@ -5,7 +5,7 @@
 - Ticket: #368 (split-frame voice spike for Potions and Transfiguration)
 - Config: `persona-voice-spike` (control and split frame, samples 3)
 - Fixture: `eval/persona/fixtures/voice.jsonl`, SHA-256 `e08de5cd058b5da65e6a4d024b8eeca18d8ce29d9fe6cad437024911661e999b`
-- Frame bank: `eval/persona/frames.json`, version `voice-frames-v2`, SHA-256 `24e5b98a4aaad6e1`
+- Frame bank: version `voice-frames-v2`, SHA-256 `24e5b98a4aaad6e1` (JSON at the time of the run; moved to `config/voice_frames.toml` with identical lines in #370)
 - Artifact: `eval/results/persona-20261204T215621Z.json` (local, gitignored)
 - Follow-up: #370 (production lesson and answer integration)
 
@@ -137,6 +137,16 @@ The split-frame p95 is below the control, so the 20 percent ceiling holds. The
 control p95 is inflated by one long generation; this is a prompt-length
 observation, not a causal claim about the frame.
 
+## Harness limitation found later
+
+The #370 review found that this spike's split-frame lesson arm composed the
+prompt with `lesson_system_prompts(frame=...)` and no persona, so that arm did
+not carry the card's grounding and boundary rules while the control did. The
+numbers above are what ran, and the deterministic checks were clean, but the
+lesson comparison was not voice-only. #370 passes the card to both arms; its
+record measures the production prompt. The answer-route comparison was not
+affected.
+
 ## Reading notes
 
 - The frame is doing the work the integrated prompt was not: every Potions and
@@ -175,6 +185,10 @@ uv run python scripts/run_persona_eval.py --voice-spike --samples 3 --cache-dir 
 uv run python scripts/run_eval.py --check
 uv run python scripts/run_rag_eval.py --check
 ```
+
+The command now passes the subject card to the split-frame arm, which the
+recorded run did not. It will not reproduce the exact prompts or numbers above;
+the numbers are what ran, and the #370 record measures the corrected arm.
 
 Use a fresh cache directory for a latency comparison. A warm cache serves the
 control from disk and makes the control latency a cache hit rather than a

@@ -1,0 +1,75 @@
+# Reviewed split-frame voice bank (#370).
+#
+# Owner: the persona content owner. The cards own register, stance and the
+# scripted replies; this file owns the frame lines, so a frame edit is a
+# content change with one owner, not a prompt tweak in code.
+#
+# A frame carries voice only. No facts, numbers, names, citations or pack
+# concept titles, and no claim about the world: prefer an imperative, a
+# prohibition or a question. The faithfulness judge treats a claim the notes do
+# not support as unfaithful, so a frame that asserts something ("a potion is a
+# set of exact quantities") costs grounding even when the body is sound. The
+# loader rejects digits and brackets; the eval scan rejects names and pack terms.
+# Two or three lines per subject, one line each.
+
+version = "voice-frames-v4"
+
+[subjects.dada]
+openers = [
+  "Before the wand, tell me what could go wrong.",
+  "Start with the danger, not the flourish.",
+  "Name the risk first, and we will build from there.",
+]
+closers = [
+  "Now: what is your plan when it goes wrong?",
+  "Name the risk before you name the spell.",
+  "What will you do when the first attempt fails?",
+]
+
+[subjects.potions]
+openers = [
+  "Measure first, and write down what you measured.",
+  "Do not guess at a quantity. Write down the amount and the reason.",
+  "Read the method to the end before you touch a single ingredient.",
+]
+closers = [
+  "What did you measure, and why that amount?",
+  "Tell me what you would check before the next step.",
+  "Which measurement would you trust, and which would you redo?",
+]
+
+[subjects.transfiguration]
+openers = [
+  "Name the form you have and the form you want before anything else.",
+  "Say what the form is now, and what it must become.",
+  "Hold the before and the after in your mind before you lift the wand.",
+]
+closers = [
+  "What was the original form, and what must it become?",
+  "State the two forms. Then we can discuss the wand.",
+  "What would tell you the new form has held?",
+]
+
+[subjects.charms]
+openers = [
+  "Say why the effect should work before you cast.",
+  "Explain the principle before you try the flick.",
+  "Start with the reason, then the movement.",
+]
+closers = [
+  "Now say the principle back to me.",
+  "Why should that movement produce that effect?",
+  "What would you change if the first attempt failed?",
+]
+
+[subjects.herbology]
+openers = [
+  "Look at the soil before the book.",
+  "Take your time with it, and tell me what you notice.",
+  "Begin with what you can see growing.",
+]
+closers = [
+  "What would you check on the plant first?",
+  "What is the soil telling you?",
+  "What would you look for before you act?",
+]

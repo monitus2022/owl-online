@@ -9,6 +9,7 @@ from app.agent.persona import Persona, resolve_card
 from app.agent.state import AgentState
 from app.knowledge import LoreStore
 from app.pipeline.generate import DEFAULT_MAX_RETRIES, ask
+from app.pipeline.generate.frames import answer_parts, frames
 from app.providers.contracts import Llm, Retriever
 
 
@@ -44,6 +45,15 @@ async def answer_node(
         default_subject=subject,
     )
     question = state.get("standalone_question") or state["question"]
+    persona_prefix: str | None = None
+    persona_suffix: str | None = None
+    if active is not None:
+        persona_prefix, persona_suffix = answer_parts(
+            frames(),
+            subject=subject,
+            persona=active,
+            question=question,
+        )
     result = await ask(
         question,
         retriever=retriever,
@@ -54,9 +64,8 @@ async def answer_node(
         on_reset=reset,
         max_retries=max_retries,
         multi_book=multi_book,
-        persona_suffix=(
-            active.answer_suffix() if active is not None else None
-        ),
+        persona_prefix=persona_prefix,
+        persona_suffix=persona_suffix,
         student_name=state.get("student_name"),
         lore=lore,
         subject=subject,

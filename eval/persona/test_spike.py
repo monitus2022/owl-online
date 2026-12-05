@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 
 import pytest
@@ -21,6 +20,7 @@ from eval.persona.runner import (
     VoiceSpikeReport,
 )
 from eval.persona.spike import (
+    FRAME_VERSION,
     FRAMES_PATH,
     FrameBank,
     frame_fact_leaks,
@@ -125,23 +125,22 @@ def test_frame_fact_leak_flags_names_and_citations() -> None:
 
 
 def test_load_frames_rejects_a_short_bank(tmp_path) -> None:
-    path = tmp_path / "frames.json"
+    path = tmp_path / "voice_frames.toml"
     path.write_text(
-        json.dumps(
-            {
-                "version": "voice-frames-v2",
-                "subjects": {
-                    "potions": {
-                        "openers": ["One line."],
-                        "closers": ["One line."],
-                    }
-                },
-            }
-        ),
+        f'version = "{FRAME_VERSION}"\n'
+        "[subjects.potions]\n"
+        'openers = ["One line."]\n'
+        'closers = ["One line."]\n',
         encoding="utf-8",
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="at least"):
         load_frames(path)
+
+
+def test_strip_identity_masks_subject_keys() -> None:
+    stripped = strip_identity("A Charms answer about DADA.", PERSONAS, ())
+    assert "Charms" not in stripped
+    assert "DADA" not in stripped
 
 
 def test_strip_identity_removes_names_citations_and_topic() -> None:

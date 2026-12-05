@@ -266,6 +266,10 @@ Diff the current run against the baseline:
 uv run python scripts/run_eval.py --check
 ```
 
+`--persona` keeps the legacy integrated answer suffix for this corpus slice, so
+its historical baseline stays comparable. The shipped split-frame prompt is
+measured by the RAG eval and the voice suite, not here.
+
 `--check` prints per-metric deltas, lists metrics that appear on only one side,
 and applies the gate in `eval/thresholds.toml`. It exits 0 with `gate: PASS` when
 every gated metric stays inside its band, and exits 1 with `gate: FAIL` when one
@@ -673,7 +677,10 @@ scenarios per card (two lesson prompts, practice, answer, and a policy and
 abstain control). The controls are deterministic and are not voice-judged.
 `scripts/run_persona_eval.py --voice --samples 2` runs the shipped prompt for
 each card and scores voice match 0-2 with a separate pinned judge prompt built
-from the card's register and examples. The report gives each
+from the card's register and examples. The shipped prompt on the lesson and
+answer routes is the split frame (#370): the candidate arm composes the
+production frame, so the suite measures what a student receives. The report
+gives each
 professor's pass rate and mean score beside the existing conformance metrics;
 the voice dimension does not replace the grounding, citation or contract checks.
 
@@ -701,12 +708,17 @@ was the bounded split-frame spike and the blind identification check.
 ### Split-frame voice spike (#368)
 
 `scripts/run_persona_eval.py --voice-spike --samples 3` runs the control and the
-split-frame arm on the lesson and answer routes. The control is the current
-integrated prompt. The split-frame arm keeps the neutral grounded core and wraps
-it in a reviewed opener and closer from `eval/persona/frames.json`, asking the
-model to use both exactly. The frame bank is versioned and shape-checked, and a
+split-frame arm on the lesson and answer routes. The control is the integrated
+card prompt. The split-frame arm keeps the neutral grounded core and wraps it in
+a reviewed opener and closer from `config/voice_frames.toml`, asking the model to
+use both exactly. The eval imports the shipped composition, so the arm measures
+the production prompt. The frame bank is versioned and shape-checked, and a
 deterministic scan fails a frame that carries a number, a citation marker, a
-professor name or a pack concept title.
+professor name or a pack concept title. The scan cannot see a claim, so the RAG
+lesson faithfulness judge is the check for it: a frame line that asserts
+something the notes do not support costs faithfulness even when the body is
+sound. The bank is written with imperatives, prohibitions and questions for that
+reason, and #370's first attempt is the recorded example.
 
 The run also makes one blind identification call per judged answer. The judge
 sees the answer only, with citations, professor names and pack concept titles
@@ -716,6 +728,19 @@ bar, keep citation retention and the boundary/style checks, stay above chance on
 identification without losing more than the noise band against the control, and
 keep latency p95 within 20 percent of the control.
 
+The voice fixture has two lesson prompts, one practice and one answer per
+professor, so four scenarios decide the 0.50 per-professor bar. Three prompt
+arms in #370 moved Charms between 7/8 and 3/8 while the byte-identical practice
+route moved 0/2 to 1/2; treat a single professor within one answer of the bar as
+undecided, and strengthen the fixture rather than tune lines against it.
+
+The 2026-12-05 three-layer run (`20261205T135228Z`, frames `voice-frames-v4`)
+scores voice 0.8500 with every professor above the bar, frame presence 19/20
+opener and 20/20 closer, and core teaching shape 0/20; the core body is a shared
+encyclopedic register. The companion RAG run (`20261205T134059Z`) reports core
+faithfulness 8/30 and whole-answer 5/30. The core shape is a recorded exception;
+claim-level faithfulness and a lesson-core validator are #375.
+
 The 2026-12-04 recorded run (`20261204T215621Z`, frames `voice-frames-v2`) passes:
 voice 0.9778 split frame vs 0.5111 control; Potions 9/9 and Transfiguration 9/9;
 Charms 8/9; DADA 9/9; Herbology 9/9; identity 1.0000 vs 0.9778; citation
@@ -723,6 +748,44 @@ retention 1.0000; boundary 0; style 0; length 0; frame leaks 0; latency p95
 19,998 ms vs 42,046 ms. The decision is to ship the frame for lesson and answer
 first in #370, then re-run the full suite and the RAG gate. The run record is
 `docs/runs/2026-12-04-368-split-frame-voice-spike.md`.
+
+### Three-layer scoring contract (#370)
+
+The persona response has three layers: a reviewed opener, the grounded teaching
+core, and a reviewed closer. Under the old `three-layer-v0` contract the judges
+saw one undifferentiated answer, so the opener was scored as the opening
+sentence and any frame claim was scored as an unsupported fact. The opener-first
+frame failed the shape judge for that reason, not because the explanation was
+weak.
+
+From `three-layer-v1` on (`eval/contract.py`):
+
+- the reviewed frame lines are removed deterministically before the shape and
+  faithfulness judges, because the eval knows the exact lines it sent;
+- the teaching-shape gate and the lesson-faithfulness gate score the core;
+- the whole-answer shape and faithfulness scores stay in the report as guards,
+  so a frame that smuggles a claim or displaces the answer is still visible;
+- the voice judge still sees the whole answer, because the frame is the voice;
+- frame presence is counted (`frame opener present`, `frame closer present`);
+- the core shape judge is calibrated by wrapping the ten owner-adopted
+  calibration cases in a reviewed frame and judging the core, which must still
+  meet the adopted agreement thresholds.
+
+A frame the model paraphrased or dropped stays in the core and is judged, which
+fails in the safe direction. The frame bank is required to be claim-free:
+imperatives, prohibitions and questions, no world claims. That rule is what
+makes excluding the frame from the correctness judge defensible rather than a
+way to hide errors.
+
+The old whole-answer runs remain valid records of `three-layer-v0`; they are not
+a baseline for `three-layer-v1`. The gate baseline was re-pinned to the first
+v1 run, and `check_rag` treats a contract change as a fixture mismatch.
+
+The core-shape gate is structurally unsatisfiable for a neutral core: both the
+baseline and the candidate sit at 0, while the gate requires an improvement
+beyond the noise band. Read the core-shape result as a reported guard with the
+recorded owner exception until #375 changes the body; do not read a 0/20 as a
+new regression.
 
 ## Routing contracts (#217)
 

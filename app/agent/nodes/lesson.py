@@ -8,6 +8,7 @@ from langgraph.config import get_stream_writer
 from app.agent.persona import Persona, resolve_card
 from app.agent.state import AgentState
 from app.knowledge.lesson import LessonSelector
+from app.pipeline.generate.frames import frames, lesson_parts
 from app.pipeline.generate.lesson import ask_lesson
 from app.providers.contracts import Llm, Retriever
 
@@ -44,6 +45,11 @@ async def lesson_node(
         default_subject=default_subject or active_subject,
     )
     question = state.get("standalone_question") or state["question"]
+    frame = (
+        lesson_parts(frames(), subject=active_subject, question=question)
+        if active is not None
+        else None
+    )
     result = await ask_lesson(
         question,
         selector=selector,
@@ -57,6 +63,7 @@ async def lesson_node(
         on_reset=reset,
         max_retries=max_retries,
         persona=active,
+        frame=frame,
         student_name=state.get("student_name"),
         prompt_question=state["question"],
         conversation_context=state.get("conversation_context"),

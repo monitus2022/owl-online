@@ -312,7 +312,7 @@ sequenceDiagram
   API->>API: resolve the subject card; cache.get (hit -> return)
   API->>API: session cookie, limiter.admit (429 / 503)
   API->>R: get_retriever / get_llm
-  API->>A: ask(question, retriever, llm, persona_suffix, student_name, lore, subject)
+  API->>A: ask(question, retriever, llm, persona_prefix, persona_suffix, student_name, lore, subject)
   A->>RET: retrieve(question, top_k)
   RET->>RET: classify single-hop vs multi-book from coverage cues
   RET->>RET: parse book/chapter reference
@@ -456,6 +456,12 @@ sequenceDiagram
   API-->>C: event: final {answer, citations, lore_citations, material_citations, typed_citations, citation_errors, scope, abstained, needs_input, attempts, mode, thread_id}
 ```
 
+The corpus answer and lesson prompts carry the reviewed split frame (#370): a
+short opener and closer from `config/voice_frames.toml` around the neutral
+grounded core, with the card's grounding rules kept. Practice and feedback keep
+the integrated card. The frame is chosen by a hash of the question, so a retry
+and a cache replay compose the same prompt.
+
 The diagram draws the corpus path. Practice skips retrieval whenever the
 selector yields a material. Lesson selects its notes first but still retrieves
 the corpus for the thin or off-pack fallback. The corpus step remains for
@@ -575,9 +581,9 @@ words or one that ends in a question is exempt. `paragraphs_cited` retries once
 with a paragraph-specific prompt when a factual paragraph is uncited. A retry
 that still leaves a paragraph uncited but keeps its citation space is served
 with its citations; a retry that refuses or loses a required citation space
-restores the earlier answerable draft. With the
-persona on (the default), the prompt asks for under 220 words. A deterministic
-coverage check compares
+restores the earlier answerable draft. With the persona on (the default), the
+prompt wraps the notes in the reviewed frame and asks for under 220 words. A
+deterministic coverage check compares
 the question's content terms with the material prose and the concept
 titles/aliases. If the pack covers the question, the draft must cite `[mat:<id>]`
 and the branch makes no retrieval call. If the pack is empty or leaves terms
@@ -726,12 +732,12 @@ abstains at the router, and the measured lesson residuals are the gaps where no
 material entails the answer.
 
 With the persona on, the lesson system prompt opens with the instruction
-hierarchy, then the persona preamble: identity, register, stance and pacing plus
-the optional voice lines from `Persona.voice_lines()`, then the grounding rules,
-and a short voice reminder closes. The teaching shape is a
-direct answer, why it matters, an example only when the notes support it, a
-caution only when the notes support it, and a short
-check, under 220 words. Every substantive paragraph carries a citation, and a
+hierarchy, then the reviewed frame opener, then the neutral grounded core and
+teaching shape, the card's shared grounding and boundary rules, and the reviewed
+closer. The frame replaces the card's voice block; the rules stay. The teaching
+shape is a direct answer, why it matters, an example only when the notes support
+it, a caution only when the notes support it, and a short check, under 220
+words. Every substantive paragraph carries a citation, and a
 draft with an uncited paragraph gets one paragraph-specific retry. The note prose
 is rendered without its inline book chunk ids, so the only note citation the
 model sees is the material id; the material source refs still resolve on the
@@ -752,9 +758,9 @@ request subject's card; DADA is the standalone seed in `config/persona.toml` and
 the other four cards merge over `config/personas/spine.toml`. The cards are the
 source of truth; `docs/persona.md` and `docs/personas.md` are the human copy.
 
-The answer path appends `Persona.answer_suffix()` after the grounding rules, so
-citations and abstention still apply. Practice and feedback compose the same
-`voice_lines()` behind one identity: the generic coach line is omitted when a
+The answer path composes the opener, the grounded core, the card grounding
+rules and the closer, so citations and abstention still apply. Practice and
+feedback compose the same `voice_lines()` behind one identity: the generic coach line is omitted when a
 card is active, so a prompt never carries two identities. The grounding rules
 are evidence-scoped: pack-backed practice names the lesson notes and omits the
 answer-path facts line, while the corpus paths and feedback keep the book
@@ -1022,7 +1028,8 @@ Corpus-only answers pass through an in-process exact cache keyed by prompt
 version, index text hash, retrieval settings, retry budget, multi-book flag,
 embedder and reranker config, model, normalised question, the request subject,
 the optional student name, the persona flag, a hash of
-that subject's persona suffix, the lore pack version, the lore selection
+that subject's frame scope and card grounding rules, the lore pack version, the
+lore selection
 version, and when lesson mode is on the pack fingerprints, lesson top-k, floor,
 fallback setting and subject. Practice,
 feedback, meta, personal and lesson never read or write it: feedback is personalised by the

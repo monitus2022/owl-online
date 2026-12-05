@@ -21,6 +21,7 @@ from app.api.runtime import Runtime, build_runtime
 from app.config import Settings
 from app.knowledge.packs import PackStore
 from app.pipeline.generate import render_evidence
+from app.pipeline.generate.frames import frame_choice, frames, lesson_parts
 from app.pipeline.generate.lesson import ask_lesson, cited_book_ids, render_materials
 from app.pipeline.index.builder import load_chunks
 from app.providers.contracts import Llm
@@ -28,6 +29,7 @@ from app.providers.factory import make_llm
 from app.schemas import Chunk
 from eval.harness import FAITHFUL_SYSTEM, JUDGE_MODEL, CachedLlm, parse_faithful
 from eval.persona.checks import check_citations, check_source_hashes
+from eval.persona.segmentation import segment_answer
 from eval.rag.fixtures import Conversation, LessonItem, load_conversations, load_lesson_items
 from eval.rag.metrics import (
     LessonResult,
@@ -136,6 +138,14 @@ def _sample_lesson(results: list[LessonResult], sample: int) -> list[LessonResul
     return picked
 
 
+def _faithful_prompt(parts: list[str], question: str, answer: str) -> str:
+    return (
+        "\n\n".join(parts)
+        + f"\n\nQuestion: {question}\n\n"
+        + f"Answer: {answer}"
+    )
+
+
 async def run_lesson(
     items: list[LessonItem],
     stack: RagStack,
@@ -188,6 +198,17 @@ async def run_lesson(
                 min_score=stack.settings.lesson_min_score,
                 max_retries=stack.settings.retry_budget,
                 persona=persona,
+                # The candidate is the shipped split frame; the RAG gate must
+                # measure the prompt production sends, not the integrated card.
+                frame=(
+                    lesson_parts(
+                        frames(),
+                        subject=item.subject,
+                        question=item.question,
+                    )
+                    if persona is not None
+                    else None
+                ),
             )
             citation_ok, _ = check_citations(
                 result.answer,
@@ -256,14 +277,31 @@ async def run_lesson(
             parts.append(f"Lesson notes:\n{render_materials(materials)}")
         if result.chunks:
             parts.append(f"Excerpts:\n{render_evidence(result.chunks)}")
-        prompt = (
-            "\n\n".join(parts)
-            + f"\n\nQuestion: {result.item.question}\n\n"
-            + f"Answer: {result.answer}"
+
+        opener, closer = frames().pick(
+            result.item.subject, frame_choice(result.item.question)
         )
-        reply = parse_faithful(await stack.judge.generate(FAITHFUL_SYSTEM, prompt))
+        segmented = segment_answer(
+            result.answer, opener=opener, closer=closer
+        )
+        reply = parse_faithful(
+            await stack.judge.generate(
+                FAITHFUL_SYSTEM,
+                _faithful_prompt(parts, result.item.question, segmented.core),
+            )
+        )
+        whole = reply
+        if segmented.frame_found:
+            whole = parse_faithful(
+                await stack.judge.generate(
+                    FAITHFUL_SYSTEM,
+                    _faithful_prompt(parts, result.item.question, result.answer),
+                )
+            )
         if reply is not None:
-            results[results.index(result)] = dataclasses.replace(result, faithful=reply)
+            results[results.index(result)] = dataclasses.replace(
+                result, faithful=reply, faithful_whole=whole
+            )
     return results
 
 

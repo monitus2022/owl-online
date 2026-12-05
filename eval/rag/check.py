@@ -126,6 +126,7 @@ def check_rag(
             "multiturn_fixture_sha",
             "lesson_sample",
             "settings",
+            "score_contract",
         )
         if baseline_report.get(key) != latest_report.get(key)
     )
