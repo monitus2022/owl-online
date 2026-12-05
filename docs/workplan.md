@@ -711,11 +711,12 @@ Exit criteria:
 ## Phase C.3: Differentiated professor voices
 
 Status: implementation delivered with the recorded voice exception (#334); the
-epic stays open for #370. #340, #341, #354, #342, #355, #350 and #368 are
-delivered; #370 is the production split-frame integration for lesson and answer.
-DADA stays the anchor voice, and the other four cards differentiate within the
-existing silhouettes and the unchanged policy, abstention and citation
-contracts.
+epic stays open for the practice and feedback slice. #340, #341, #354, #342,
+#355, #350, #368 and #370 are delivered. The production frame ships on lesson
+and answer under a recorded Potions voice exception, and practice, feedback and
+the Potions register remain. DADA stays the anchor voice, and the other four
+cards differentiate within the existing silhouettes and the unchanged policy,
+abstention and citation contracts.
 
 The card gains a reviewed voice schema. `tone` and `pacing` default to the
 shared spine and a card may override either; `humour`, `signature`, `pet_peeve`
@@ -734,8 +735,13 @@ then passed: 0.9778 split frame vs 0.5111 control, Potions 9/9 and
 Transfiguration 9/9, identity 1.0000 with the topic masked, no citation or
 boundary regression, and latency p95 below the control. The 2026-12-05
 production spot check reproduced the Potions and Transfiguration gap before the
-spike. The decision is to ship the frame for lesson and answer first in #370,
-then re-run the full suite and the RAG gate.
+spike. #370 shipped the frame for lesson and answer. Four prompt arms were measured:
+the v3 voice-only bank keeps lesson faithfulness within one answer of the
+integrated prompt (6/30 vs 7/30) and cuts length violations from 19 to 8, while
+the voice suite is 0.7750 overall with Potions 3/8. The Potions gap is a
+recorded owner exception; the arms also showed that the voice fixture at four
+scenarios per professor cannot separate close prompt designs, so the follow-up
+strengthens the measurement before the bar chooses between them.
 
 | Ticket | Scope |
 |---|---|
@@ -747,7 +753,7 @@ then re-run the full suite and the RAG gate.
 | #355 | Delivered: per-subject room copy and one owner per line |
 | #350 | Delivered: professor voice documentation |
 | #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer |
-| #370 | Follow-up: production split-frame prompt for lesson and answer |
+| #370 | Delivered: production split-frame prompt for lesson and answer, with the Potions voice exception |
 
 Exit criteria:
 
@@ -824,7 +830,7 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 | #355 | Delivered: per-subject room copy and one owner per line | V3 - Product |
 | #350 | Delivered: professor voice documentation | V3 - Product |
 | #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer | V3 - Product |
-| #370 | Follow-up: production split-frame prompt for lesson and answer | V3 - Product |
+| #370 | Delivered: production split-frame prompt for lesson and answer, with the Potions voice exception | V3 - Product |
 
 ### Now - stability
 

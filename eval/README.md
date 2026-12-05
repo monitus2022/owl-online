@@ -728,6 +728,12 @@ bar, keep citation retention and the boundary/style checks, stay above chance on
 identification without losing more than the noise band against the control, and
 keep latency p95 within 20 percent of the control.
 
+The voice fixture has two lesson prompts, one practice and one answer per
+professor, so four scenarios decide the 0.50 per-professor bar. Three prompt
+arms in #370 moved Charms between 7/8 and 3/8 while the byte-identical practice
+route moved 0/2 to 1/2; treat a single professor within one answer of the bar as
+undecided, and strengthen the fixture rather than tune lines against it.
+
 The 2026-12-04 recorded run (`20261204T215621Z`, frames `voice-frames-v2`) passes:
 voice 0.9778 split frame vs 0.5111 control; Potions 9/9 and Transfiguration 9/9;
 Charms 8/9; DADA 9/9; Herbology 9/9; identity 1.0000 vs 0.9778; citation

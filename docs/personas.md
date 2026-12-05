@@ -296,6 +296,15 @@ The candidate arm of the voice suite and the lesson path of the RAG eval now
 compose the shipped frame, so both gates measure the production prompt. The
 spike arms are kept for reproducing the #368 comparison.
 
+The shipped v3 bank scores 0.7750 overall on the voice suite, with Potions at
+3/8 against the 0.50 per-professor bar. The Potions gap is a recorded owner
+exception; the lesson faithfulness is 6/30 against the integrated prompt's 7/30
+and the length violations fall from 19 to 8. Three prompt arms were measured and
+moved Charms between 7/8 and 3/8 while the unchanged practice route moved 0/2 to
+1/2, so the follow-up strengthens the fixture before the bar is used to choose
+between close prompt designs. The run record is
+`docs/runs/2026-12-05-370-split-frame-production.md`.
+
 ## Fact IDs and templates
 
 The four cards share these fact IDs and the education template. The per-card
