@@ -225,5 +225,6 @@ def test_voice_calibration_hash_is_frozen():
 def test_a_voice_report_still_gates_the_persona_improvement():
     reasons = _report([_sample("charms", 2)]).gate_reasons()
     assert any(
-        "persona pass rate did not improve" in reason for reason in reasons
+        "core teaching-shape pass rate did not improve" in reason
+        for reason in reasons
     )

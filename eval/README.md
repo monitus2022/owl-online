@@ -742,6 +742,37 @@ retention 1.0000; boundary 0; style 0; length 0; frame leaks 0; latency p95
 first in #370, then re-run the full suite and the RAG gate. The run record is
 `docs/runs/2026-12-04-368-split-frame-voice-spike.md`.
 
+### Three-layer scoring contract (#370)
+
+The persona response has three layers: a reviewed opener, the grounded teaching
+core, and a reviewed closer. Under the old `three-layer-v0` contract the judges
+saw one undifferentiated answer, so the opener was scored as the opening
+sentence and any frame claim was scored as an unsupported fact. The opener-first
+frame failed the shape judge for that reason, not because the explanation was
+weak.
+
+From `three-layer-v1` on (`eval/contract.py`):
+
+- the reviewed frame lines are removed deterministically before the shape and
+  faithfulness judges, because the eval knows the exact lines it sent;
+- the teaching-shape gate and the lesson-faithfulness gate score the core;
+- the whole-answer shape and faithfulness scores stay in the report as guards,
+  so a frame that smuggles a claim or displaces the answer is still visible;
+- the voice judge still sees the whole answer, because the frame is the voice;
+- frame presence is counted (`frame opener present`, `frame closer present`);
+- the core shape judge is calibrated by wrapping the ten owner-adopted
+  calibration cases in a reviewed frame and judging the core, which must still
+  meet the adopted agreement thresholds.
+
+A frame the model paraphrased or dropped stays in the core and is judged, which
+fails in the safe direction. The frame bank is required to be claim-free:
+imperatives, prohibitions and questions, no world claims. That rule is what
+makes excluding the frame from the correctness judge defensible rather than a
+way to hide errors.
+
+The old whole-answer runs remain valid records of `three-layer-v0`; they are not
+a baseline for `three-layer-v1`. A new baseline is pinned for the new contract.
+
 ## Routing contracts (#217)
 
 `eval/routing/` freezes the contract/authority routing fixture before cue

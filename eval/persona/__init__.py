@@ -6,6 +6,7 @@ from eval.persona.calibration import (
     load_calibration,
     load_voice_calibration,
     run_calibration,
+    run_core_calibration,
     run_voice_calibration,
 )
 from eval.persona.checks import Check, run_checks
@@ -36,6 +37,7 @@ from eval.persona.runner import (
     run_persona_eval,
     run_voice_spike,
 )
+from eval.persona.segmentation import SegmentedAnswer, segment_answer
 from eval.persona.spike import (
     FRAME_VERSION,
     FRAMES_PATH,
@@ -49,6 +51,7 @@ from eval.persona.spike import (
 __all__ = [
     "CalibrationReport",
     "Check",
+    "SegmentedAnswer",
     "ConditionReport",
     "FRAME_VERSION",
     "FRAMES_PATH",
@@ -77,10 +80,12 @@ __all__ = [
     "render_report",
     "render_spike_report",
     "run_calibration",
+    "run_core_calibration",
     "run_persona_eval",
     "run_voice_calibration",
     "run_checks",
     "run_voice_spike",
+    "segment_answer",
     "split_frame_answer_parts",
     "split_frame_lesson_prompts",
     "strip_identity",

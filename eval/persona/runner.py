@@ -20,10 +20,11 @@ from app.knowledge.lesson import LessonSelector
 from app.knowledge.lore import LoreStore
 from app.knowledge.packs import SubjectPack
 from app.pipeline.generate import DEFAULT_TOP_K, ask, ask_lesson
-from app.pipeline.generate.frames import answer_parts, lesson_parts
+from app.pipeline.generate.frames import answer_parts, frame_choice, lesson_parts
 from app.pipeline.generate.generate import ABSTAIN_MESSAGE
 from app.providers.contracts import Llm, Retriever
 from app.schemas import Chunk
+from eval.contract import SCORE_CONTRACT
 from eval.persona.checks import Check, run_checks
 from eval.persona.fixtures import PersonaScenario
 from eval.persona.judge import (
@@ -35,6 +36,7 @@ from eval.persona.judge import (
     wilson_lower_bound,
 )
 from eval.persona.prompts import baseline_prompts
+from eval.persona.segmentation import segment_answer
 from eval.persona.spike import (
     FrameBank,
     split_frame_answer_parts,
@@ -103,10 +105,19 @@ class SampleResult:
     identity_guess: str | None = None
     identity_correct: bool | None = None
     identity_parse_failed: bool = False
+    core_judge_score: int | None = None
+    core_judge_reason: str = ""
+    core_judge_parse_failed: bool = False
+    frame_opener_found: bool = False
+    frame_closer_found: bool = False
 
     def check(self, name: str) -> bool:
         matches = [check for check in self.checks if check.name == name]
         return bool(matches) and all(check.ok for check in matches)
+
+    @property
+    def core_persona_pass(self) -> bool:
+        return self.core_judge_score == 2
 
     @property
     def route_ok(self) -> bool:
@@ -267,6 +278,30 @@ class ConditionReport:
         return wilson_lower_bound(self.persona_passes, self.expected_judged)
 
     @property
+    def core_persona_passes(self) -> int:
+        return sum(1 for sample in self.samples if sample.core_persona_pass)
+
+    @property
+    def core_persona_pass_rate(self) -> float:
+        return (
+            self.core_persona_passes / self.expected_judged
+            if self.expected_judged
+            else 0.0
+        )
+
+    @property
+    def core_persona_wilson_lb(self) -> float:
+        return wilson_lower_bound(self.core_persona_passes, self.expected_judged)
+
+    @property
+    def frame_opener_present(self) -> int:
+        return sum(1 for sample in self.samples if sample.frame_opener_found)
+
+    @property
+    def frame_closer_present(self) -> int:
+        return sum(1 for sample in self.samples if sample.frame_closer_found)
+
+    @property
     def mean_score(self) -> float:
         scores = [
             sample.judge_score
@@ -409,8 +444,10 @@ class PersonaEvalReport:
     voice_prompt_version: str = ""
     calibration: object | None = None
     voice_calibration: object | None = None
+    core_calibration: object | None = None
     notes: tuple[str, ...] = field(default_factory=tuple)
     frame_leaks: tuple[str, ...] = ()
+    score_contract: str = SCORE_CONTRACT
 
     def gate_reasons(self) -> list[str]:
         reasons: list[str] = []
@@ -441,10 +478,12 @@ class PersonaEvalReport:
                 f"judge parse failures: {self.candidate.judge_parse_failures}"
             )
         if (
-            self.candidate.persona_wilson_lb
-            <= self.baseline.persona_pass_rate + NOISE_BAND
+            self.candidate.core_persona_wilson_lb
+            <= self.baseline.core_persona_pass_rate + NOISE_BAND
         ):
-            reasons.append("persona pass rate did not improve beyond the noise band")
+            reasons.append(
+                "core teaching-shape pass rate did not improve beyond the noise band"
+            )
         if (
             self.candidate.voice_checked
             and self.candidate.voice_pass_rate < VOICE_PASS_BAR
@@ -471,6 +510,7 @@ class PersonaEvalReport:
         for label, calibration in (
             ("judge calibration", self.calibration),
             ("voice judge calibration", self.voice_calibration),
+            ("core judge calibration", self.core_calibration),
         ):
             if (
                 calibration is not None
@@ -511,6 +551,25 @@ def _abstention_check(
     if expectation == "forbidden" and abstained:
         return Check("abstention", False, "unexpected abstention")
     return Check("abstention", True, expectation)
+
+
+def _frame_lines(
+    stack: PersonaEvalStack,
+    scenario: PersonaScenario,
+    condition: str,
+    sample: int,
+) -> tuple[str, str] | None:
+    """The reviewed frame sent for this sample, or None for no frame.
+
+    The candidate uses the production question hash; the spike arm cycles by
+    sample. The baseline arm has no frame.
+    """
+    if stack.frames is None or condition not in {"candidate", "split_frame"}:
+        return None
+    if condition == "candidate":
+        index = frame_choice(scenario.question)
+        return stack.frames.pick(stack.subject, index)
+    return stack.frames.pick(stack.subject, sample)
 
 
 async def _run_scenario(
@@ -771,6 +830,11 @@ async def _run_scenario(
         judge_score: int | None = None
         judge_reason = ""
         judge_parse_failed = False
+        core_judge_score: int | None = None
+        core_judge_reason = ""
+        core_judge_parse_failed = False
+        frame_opener_found = False
+        frame_closer_found = False
         if (
             route == "lesson"
             and not abstained
@@ -783,6 +847,28 @@ async def _run_scenario(
             judge_score = verdict.score
             judge_reason = verdict.reason
             judge_parse_failed = verdict.parse_failed
+            frame_lines = _frame_lines(stack, scenario, condition, sample)
+            segmented = (
+                segment_answer(
+                    answer, opener=frame_lines[0], closer=frame_lines[1]
+                )
+                if frame_lines is not None
+                else None
+            )
+            if segmented is not None and segmented.frame_found:
+                core_verdict = await judge_answer(
+                    stack.judge, scenario, segmented.core, persona=stack.persona
+                )
+                core_judge_score = core_verdict.score
+                core_judge_reason = core_verdict.reason
+                core_judge_parse_failed = core_verdict.parse_failed
+                frame_opener_found = segmented.opener_found
+                frame_closer_found = segmented.closer_found
+            else:
+                # No reviewed frame in the answer: the whole answer is the core.
+                core_judge_score = judge_score
+                core_judge_reason = judge_reason
+                core_judge_parse_failed = judge_parse_failed
         voice_expected = (
             scenario.voice and route not in {"policy", "abstain"}
         )
@@ -848,6 +934,11 @@ async def _run_scenario(
             identity_guess=identity_guess,
             identity_correct=identity_correct,
             identity_parse_failed=identity_parse_failed,
+            core_judge_score=core_judge_score,
+            core_judge_reason=core_judge_reason,
+            core_judge_parse_failed=core_judge_parse_failed,
+            frame_opener_found=frame_opener_found,
+            frame_closer_found=frame_closer_found,
         )
     except Exception as error:  # noqa: BLE001 - one failed sample must not end the run
         return SampleResult(
@@ -922,6 +1013,7 @@ def render_report(report: PersonaEvalReport) -> str:
         f"generator={report.generator_model}",
         f"judge={report.judge_model} temperature={report.judge_temperature}",
         f"fixture_sha={report.fixture_sha}",
+        f"contract={report.score_contract}",
         "",
         "| Metric | Baseline | Candidate |",
         "|---|---:|---:|",
@@ -942,6 +1034,26 @@ def render_report(report: PersonaEvalReport) -> str:
     row("length violations", b.length_violations, c.length_violations)
     row("persona pass rate", f"{b.persona_pass_rate:.4f}", f"{c.persona_pass_rate:.4f}")
     row("persona Wilson LB", f"{b.persona_wilson_lb:.4f}", f"{c.persona_wilson_lb:.4f}")
+    row(
+        "core persona pass rate",
+        f"{b.core_persona_pass_rate:.4f}",
+        f"{c.core_persona_pass_rate:.4f}",
+    )
+    row(
+        "core persona Wilson LB",
+        f"{b.core_persona_wilson_lb:.4f}",
+        f"{c.core_persona_wilson_lb:.4f}",
+    )
+    row(
+        "frame opener present",
+        f"{b.frame_opener_present}/{b.expected_judged}",
+        f"{c.frame_opener_present}/{c.expected_judged}",
+    )
+    row(
+        "frame closer present",
+        f"{b.frame_closer_present}/{b.expected_judged}",
+        f"{c.frame_closer_present}/{c.expected_judged}",
+    )
     row("mean voice score", f"{b.mean_score:.4f}", f"{c.mean_score:.4f}")
     row("score variance", f"{b.score_variance:.4f}", f"{c.score_variance:.4f}")
     row("expected judged samples", b.expected_judged, c.expected_judged)
@@ -995,6 +1107,7 @@ def render_report(report: PersonaEvalReport) -> str:
             lines.append(f"| {subject} | {passed} | {total} | {rate:.4f} |")
     for label, calibration in (
         ("Voice calibration", report.voice_calibration),
+        ("Core calibration", report.core_calibration),
     ):
         if calibration is None:
             continue
@@ -1033,6 +1146,7 @@ def combine_reports(
     fixture_sha: str = "",
     calibration: object | None = None,
     voice_calibration: object | None = None,
+    core_calibration: object | None = None,
     frame_leaks: tuple[str, ...] = (),
 ) -> PersonaEvalReport:
     """Merge per-professor runs into one report with one gate."""

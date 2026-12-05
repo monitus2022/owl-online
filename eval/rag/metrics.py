@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from app.pipeline.generate.lesson import LESSON_WORD_LIMIT
 from app.schemas import Chunk
+from eval.contract import SCORE_CONTRACT
 from eval.rag.fixtures import Conversation, LessonItem, Turn
 
 
@@ -31,6 +32,7 @@ class LessonResult:
     source_hash_ok: bool
     chunks: tuple[Chunk, ...] = ()
     faithful: bool | None = None
+    faithful_whole: bool | None = None
     error: str | None = None
 
     @property
@@ -111,6 +113,7 @@ class LessonMetrics:
     length_violations: int
     judged: int
     faithfulness_rate: float
+    faithfulness_rate_whole: float
     errors: int
 
 
@@ -122,6 +125,9 @@ def summarize_lesson(results: list[LessonResult]) -> LessonMetrics:
     mixed = [result for result in results if result.item.slice_name == "mixed"]
     off_pack = [result for result in results if result.item.slice_name == "off_pack"]
     judged = [result for result in results if result.faithful is not None]
+    judged_whole = [
+        result for result in results if result.faithful_whole is not None
+    ]
     answered = [
         result
         for result in results
@@ -166,6 +172,9 @@ def summarize_lesson(results: list[LessonResult]) -> LessonMetrics:
         ),
         judged=len(judged),
         faithfulness_rate=mean([float(result.faithful is True) for result in judged]),
+        faithfulness_rate_whole=mean(
+            [float(result.faithful_whole is True) for result in judged_whole]
+        ),
         errors=sum(1 for result in results if result.error is not None),
     )
 
@@ -292,6 +301,7 @@ class RagReport:
     settings: dict[str, object]
     lesson: LessonMetrics
     multiturn: MultiTurnMetrics
+    score_contract: str = SCORE_CONTRACT
 
     @property
     def errors(self) -> int:

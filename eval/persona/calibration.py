@@ -13,8 +13,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.agent.persona import Persona
+from app.pipeline.generate.frames import FrameBank
 from app.providers.contracts import Llm
 from eval.persona.judge import judge_reply, judge_voice_reply
+from eval.persona.segmentation import segment_answer
 
 
 @dataclass(frozen=True)
@@ -255,6 +257,69 @@ async def run_calibration(
     )
 
 
+async def run_core_calibration(
+    cases: list[CalibrationCase],
+    judge: Llm,
+    *,
+    persona: Persona,
+    bank: FrameBank,
+    subject: str,
+) -> CalibrationReport:
+    """Judge the core after wrapping each labelled answer in a reviewed frame.
+
+    The frame is reviewed and claim-free, so the human label for the core is
+    unchanged. This checks the segmentation and the core rubric against the
+    labels the owner already adopted.
+    """
+    details: list[CalibrationDetail] = []
+    parse_failures = 0
+    exact = 0
+    adjacent = 0
+    total_delta = 0
+    scored = 0
+    for index, case in enumerate(cases):
+        opener, closer = bank.pick(subject, index)
+        wrapped = f"{opener}\n\n{case.answer}\n\n{closer}"
+        segmented = segment_answer(wrapped, opener=opener, closer=closer)
+        verdict = await judge_reply(
+            judge,
+            question=case.question,
+            answer=segmented.core,
+            anchors=case.anchors,
+            persona=persona,
+        )
+        if verdict.score is None:
+            parse_failures += 1
+            details.append(
+                CalibrationDetail(
+                    case.case_id, case.human_score, None, None, verdict.reason
+                )
+            )
+            continue
+        delta = abs(verdict.score - case.human_score)
+        exact += int(delta == 0)
+        adjacent += int(delta <= 1)
+        total_delta += delta
+        scored += 1
+        details.append(
+            CalibrationDetail(
+                case.case_id, case.human_score, verdict.score, delta, verdict.reason
+            )
+        )
+    n = len(cases)
+    return CalibrationReport(
+        n=n,
+        exact=exact / n if n else 0.0,
+        adjacent=adjacent / n if n else 0.0,
+        mae=total_delta / scored if scored else 0.0,
+        parse_failures=parse_failures,
+        details=tuple(details),
+        labels_adopted=all(
+            case.label_source == "owner-adopted" for case in cases
+        ),
+    )
+
+
 __all__ = [
     "CalibrationCase",
     "CalibrationDetail",
@@ -263,5 +328,6 @@ __all__ = [
     "load_calibration",
     "load_voice_calibration",
     "run_calibration",
+    "run_core_calibration",
     "run_voice_calibration",
 ]

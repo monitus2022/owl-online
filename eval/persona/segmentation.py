@@ -1,0 +1,66 @@
+"""Segment a generated answer into the reviewed frame and the teaching core.
+
+The three-layer contract (#370) treats the persona opener and closer as a
+reviewed voice layer and judges the core for correctness and teaching shape.
+The frame lines are known exactly, so the split is deterministic: remove the
+reviewed opener and closer if they appear, and judge what remains. A frame line
+the model paraphrased or dropped stays in the core and is judged, which fails in
+the safe direction.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+_BLANK_LINES = re.compile(r"\n{3,}")
+_SPACES = re.compile(r"[ \t]+")
+
+
+@dataclass(frozen=True)
+class SegmentedAnswer:
+    opener: str
+    closer: str
+    core: str
+    opener_found: bool
+    closer_found: bool
+
+    @property
+    def frame_found(self) -> bool:
+        return self.opener_found or self.closer_found
+
+
+def _clean(text: str) -> str:
+    text = "\n".join(line.rstrip() for line in text.splitlines())
+    text = _SPACES.sub(" ", text)
+    text = _BLANK_LINES.sub("\n\n", text)
+    return text.strip()
+
+
+def segment_answer(answer: str, *, opener: str, closer: str) -> SegmentedAnswer:
+    """Remove the reviewed opener and closer, and return the core.
+
+    The opener is removed from its first occurrence. The closer is removed from
+    its last occurrence, so a core sentence that happens to end with the same
+    question is not cut by accident.
+    """
+    text = answer
+    opener_found = False
+    closer_found = False
+    if opener:
+        index = text.find(opener)
+        if index >= 0:
+            text = text[:index] + text[index + len(opener):]
+            opener_found = True
+    if closer:
+        index = text.rfind(closer)
+        if index >= 0:
+            text = text[:index] + text[index + len(closer):]
+            closer_found = True
+    return SegmentedAnswer(
+        opener=opener,
+        closer=closer,
+        core=_clean(text),
+        opener_found=opener_found,
+        closer_found=closer_found,
+    )

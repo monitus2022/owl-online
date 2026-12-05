@@ -266,7 +266,7 @@ prompts. The run record is
 
 ### Production frames (#370)
 
-The frame bank moved to `config/voice_frames.toml` at `voice-frames-v3`. It is
+The frame bank moved to `config/voice_frames.toml` at `voice-frames-v4`. It is
 the single owner of the frame lines: the cards own register, stance and the
 scripted replies, and a frame edit is a reviewed content change in one file, not
 a prompt tweak in code. A frame carries voice only: no facts, numbers, names,
@@ -281,8 +281,9 @@ The lesson and corpus answer routes read the frame. The lesson prompt is the
 instruction hierarchy, the opener, the neutral grounded core with the generic
 tutor line removed, the teaching shape, the card's shared grounding rules and
 the closer. The answer prompt is the
-opener, the grounded core and the closer followed by the card's grounding rules,
-so the citation, advice, record and exam rules are unchanged. The frame replaces
+opener, the grounded core, the card's grounding rules and the closer, so the
+closer is the last line and the citation, advice, record and exam rules are
+unchanged. The frame replaces
 the card's voice lines, not its contract. Practice and feedback still compose
 the integrated card.
 
@@ -295,6 +296,13 @@ falling back to a generic voice.
 The candidate arm of the voice suite and the lesson path of the RAG eval now
 compose the shipped frame, so both gates measure the production prompt. The
 spike arms are kept for reproducing the #368 comparison.
+
+The eval scores under the `three-layer-v1` contract (#370): the reviewed frame
+is removed deterministically and the teaching shape and lesson faithfulness
+judges score the core, while the whole-answer scores stay as reported guards.
+The frame is claim-free by rule, which is what makes excluding it from the
+correctness judge defensible instead of a way to hide errors. The contract is
+in `eval/README.md`.
 
 The shipped v3 bank scores 0.7750 overall on the voice suite, with Potions at
 3/8 against the 0.50 per-professor bar. The Potions gap is a recorded owner

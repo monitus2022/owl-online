@@ -68,6 +68,7 @@ def render_report(report: RagReport) -> str:
         f"judge: {report.judge}",
         f"lesson fixture: {report.lesson_fixture_sha} (judged sample {report.lesson_sample})",
         f"multi-turn fixture: {report.multiturn_fixture_sha}",
+        f"contract: {report.score_contract}",
         "",
         "lesson",
         f"  total={lesson.total} answerable={lesson.answerable} unanswerable={lesson.unanswerable}",
@@ -88,7 +89,8 @@ def render_report(report: RagReport) -> str:
         f"false refusal={_rate(lesson.off_pack_false_refusal_rate)}",
         f"  mean words={lesson.mean_words:.0f} max={lesson.max_words} "
         f"at-or-over-limit={lesson.length_violations}",
-        f"  judged={lesson.judged} faithfulness={_rate(lesson.faithfulness_rate)}",
+        f"  judged={lesson.judged} faithfulness={_rate(lesson.faithfulness_rate)} "
+        f"whole={_rate(lesson.faithfulness_rate_whole)}",
         "",
         "multi-turn",
         f"  conversations={multiturn.conversations} turns={multiturn.turns}",
