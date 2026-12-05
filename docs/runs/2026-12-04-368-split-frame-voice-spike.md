@@ -142,9 +142,9 @@ observation, not a causal claim about the frame.
 - The frame is doing the work the integrated prompt was not: every Potions and
   Transfiguration answer opened with a measure-first or form-first move, and the
   judge scored the body as recognisably in register rather than only the opener.
-- The model did not use the exact frame in every sample. Some answers omitted
-  the opener or closer, but the body still carried the register and the voice
-  judge scored those 2 when the content stayed in voice.
+- The model used the closer in all 45 split-frame answers and the opener in 42
+  of 45. The three answers without the exact opener still carried the register,
+  and the voice judge scored them on the body rather than the frame line.
 - The frame does not weaken grounding. Citation retention, source hashes,
   boundary and style are unchanged, and the split frame has fewer length
   violations than the control.
