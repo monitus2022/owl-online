@@ -70,6 +70,7 @@ Voice 34/40 = 0.8500, every professor above the 0.50 bar.
 | answer | 10 | 10 | 1.0000 |
 | practice | 6 | 10 | 0.6000 |
 
+The fixture has no feedback scenario, so there is no feedback row; #373 adds one.
 Frame presence 19/20 opener and 20/20 closer. Deterministic checks: route, topic, scope, citation
 retention and abstention accuracy 1.0000; boundary, style and length violations
 0; judge and voice parse failures 0; errors 0.
@@ -84,7 +85,8 @@ The core judge was calibrated by wrapping the ten owner-adopted calibration
 cases in a reviewed frame and judging the core. Exact 0.7000, adjacent 1.0000,
 MAE 0.3000, no parse failures, labels adopted, inside the adopted thresholds.
 The three disagreements are all one band conservative (two 2s judged 1, one 0
-judged 1).
+judged 1). The shipped voice artifact predates the report wiring, so its
+`core_calibration` field is null; the next voice run carries it in the report.
 
 ## RAG (v1, gated)
 
@@ -99,8 +101,9 @@ judged 1).
 | Mean words / max / violations | 198.8 / 291 / 11 | 207.3 / 338 / 19 | 198.2 / 312 / 14 |
 | Multi-turn citation / comparison | 0.5758 / 0.1667 | 0.6061 / 0.2500 | 0.6364 / 0.2500 |
 
-The gate passes. The gate baseline was re-pinned to this `three-layer-v1` run,
-so the v0 column above is historical and is not the gate reference. Core
+The gate baseline is pinned to this `three-layer-v1` run, so the v0 column
+above is historical and is not the gate reference. The next run is the
+independent comparison against it. Core
 faithfulness is 8/30, three answers better than the whole-answer number because
 the frame lines were costing support, and one answer above the integrated
 prompt. The whole-answer guard stays visible at 5/30.

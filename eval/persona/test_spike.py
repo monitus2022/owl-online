@@ -137,6 +137,12 @@ def test_load_frames_rejects_a_short_bank(tmp_path) -> None:
         load_frames(path)
 
 
+def test_strip_identity_masks_subject_keys() -> None:
+    stripped = strip_identity("A Charms answer about DADA.", PERSONAS, ())
+    assert "Charms" not in stripped
+    assert "DADA" not in stripped
+
+
 def test_strip_identity_removes_names_citations_and_topic() -> None:
     answer = (
         "As Professor Edith Vale says, Polyjuice Potion needs a hair "

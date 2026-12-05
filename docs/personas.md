@@ -282,7 +282,8 @@ instruction hierarchy, the opener, the neutral grounded core with the generic
 tutor line removed, the teaching shape, the card's shared grounding rules and
 the closer. The answer prompt is the
 opener, the grounded core, the card's grounding rules and the closer, so the
-closer is the last line and the citation, advice, record and exam rules are
+closer is the last persona line (the student and conversation notes may follow
+it) and the citation, advice, record and exam rules are
 unchanged. The frame replaces
 the card's voice lines, not its contract. Practice and feedback still compose
 the integrated card.

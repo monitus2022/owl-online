@@ -13,13 +13,16 @@ def _sample(
     core: int | None,
     opener: bool = False,
     closer: bool = False,
+    route: str = "lesson",
+    voice: int | None = 2,
+    core_parse_failed: bool = False,
 ) -> SampleResult:
     return SampleResult(
         scenario_id="s",
         condition="candidate",
         sample=0,
-        route="lesson",
-        expected_route="lesson",
+        route=route,
+        expected_route=route,
         topic=None,
         expected_topic=None,
         scope="in_pack",
@@ -31,8 +34,11 @@ def _sample(
         checks=(Check("citations", True, "ok"),),
         judge_score=whole,
         core_judge_score=core,
+        core_judge_parse_failed=core_parse_failed,
         frame_opener_found=opener,
         frame_closer_found=closer,
+        voice_expected=voice is not None,
+        voice_score=voice,
     )
 
 
@@ -61,6 +67,29 @@ def test_the_core_score_decides_the_shape_gate() -> None:
     assert any(
         "core teaching-shape pass rate did not improve" in reason
         for reason in report.gate_reasons()
+    )
+
+
+def test_voice_by_route_is_reported() -> None:
+    report = _report(
+        _sample(whole=1, core=2, route="lesson", voice=2),
+        _sample(whole=1, core=2, route="answer", voice=2),
+        _sample(whole=1, core=1, route="practice", voice=1),
+    )
+    assert report.candidate.voice_by_route == {
+        "lesson": (1, 1),
+        "answer": (1, 1),
+        "practice": (0, 1),
+    }
+
+
+def test_core_judge_parse_failure_fails_the_gate() -> None:
+    report = _report(
+        _sample(whole=2, core=None, core_parse_failed=True),
+    )
+    assert report.candidate.core_judge_parse_failures == 1
+    assert any(
+        "core judge parse failures" in reason for reason in report.gate_reasons()
     )
 
 

@@ -240,6 +240,16 @@ def test_frame_scope_tracks_the_lines() -> None:
     assert base.scope("dada") != edited.scope("dada")
 
 
+def test_answer_scope_tracks_the_frame_template_version(monkeypatch) -> None:
+    import app.pipeline.generate.frames as frames_module
+
+    card = PERSONAS["potions"]
+    before = answer_scope(load_frames(), subject="potions", persona=card)
+    monkeypatch.setattr(frames_module, "FRAME_TEMPLATE_VERSION", "frame-templates-v2")
+    after = answer_scope(load_frames(), subject="potions", persona=card)
+    assert before != after
+
+
 def test_the_bank_file_is_readable_toml_with_a_version() -> None:
     data = tomllib.loads(FRAMES_PATH.read_text(encoding="utf-8"))
     assert data["version"] == frames().version

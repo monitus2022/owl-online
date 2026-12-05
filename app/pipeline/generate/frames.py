@@ -192,7 +192,8 @@ def answer_parts(
     contract. The student and conversation notes may follow the closer.
     """
     opener, closer = lesson_parts(bank, subject=subject, question=question)
-    # The closer is the last line the model reads, the same as the lesson path.
+    # The closer is the last persona line; the student and conversation notes
+    # may follow it in ask().
     return opener, f"{persona.grounding_rules()} {closer}"
 
 

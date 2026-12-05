@@ -40,9 +40,9 @@ def _clean(text: str) -> str:
 def segment_answer(answer: str, *, opener: str, closer: str) -> SegmentedAnswer:
     """Remove the reviewed opener and closer, and return the core.
 
-    The opener is removed from its first occurrence. The closer is removed from
-    its last occurrence, so a core sentence that happens to end with the same
-    question is not cut by accident.
+    The opener is removed from its first occurrence. The closer is removed only
+    when it ends the answer, because the reviewed closer is the final line; a
+    core sentence that happens to match it elsewhere is left in place.
     """
     text = answer
     opener_found = False

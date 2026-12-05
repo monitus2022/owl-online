@@ -1186,6 +1186,9 @@ def combine_reports(
         raise ValueError("no reports to combine")
     if len({report.samples_per_scenario for report in reports}) != 1:
         raise ValueError("reports disagree on samples_per_scenario")
+    contracts = {report.score_contract for report in reports}
+    if len(contracts) != 1:
+        raise ValueError("reports disagree on the scoring contract")
     baseline = tuple(
         sample for report in reports for sample in report.baseline.samples
     )
@@ -1209,7 +1212,7 @@ def combine_reports(
             note for report in reports for note in report.notes
         ),
         frame_leaks=frame_leaks,
-        score_contract=SCORE_CONTRACT,
+        score_contract=contracts.pop(),
     )
 
 
@@ -1348,6 +1351,9 @@ def combine_spike_reports(
         raise ValueError("no reports to combine")
     if len({report.samples_per_scenario for report in reports}) != 1:
         raise ValueError("reports disagree on samples_per_scenario")
+    contracts = {report.score_contract for report in reports}
+    if len(contracts) != 1:
+        raise ValueError("reports disagree on the scoring contract")
     return VoiceSpikeReport(
         control=ConditionReport(
             "control",
