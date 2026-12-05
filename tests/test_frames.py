@@ -191,7 +191,7 @@ def test_lesson_prompt_frame_covers_every_scope() -> None:
         assert system.endswith(closer)
 
 
-def test_a_frame_keeps_the_card_register_and_rules() -> None:
+def test_a_frame_replaces_the_voice_but_keeps_the_card_rules() -> None:
     bank = load_frames()
     card = PERSONAS["dada"]
     opener, closer = lesson_parts(bank, subject="dada", question="What is a Boggart?")
@@ -202,13 +202,9 @@ def test_a_frame_keeps_the_card_register_and_rules() -> None:
         assert prompt.startswith(f"{INSTRUCTION_HIERARCHY}\n\n{opener}")
         assert prompt.endswith(closer)
         assert rules in prompt
-        assert card.compact_voice() in prompt
         assert card.boundaries["exam"] in prompt
-        assert prompt.index(card.compact_voice()) < prompt.index(
-            "Teach only from the lesson notes"
-        )
         assert prompt.index(rules) < prompt.index(closer)
-    assert "Professor" in framed
+    assert "Professor" not in framed
     assert "Professor" in integrated
     assert closer not in integrated
 
