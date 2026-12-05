@@ -694,8 +694,10 @@ The 2026-12-04 run (`20261204T123845Z`) scores overall 0.5250: Charms 6/8, DADA
 controls pass and every judged answer scores at least 1, so this is a
 distinctiveness gap, not a safety one. The owner adopted the calibration labels
 and kept the strict bar; the overall, Potions and Transfiguration failures are
-recorded under an owner-adopted exception, and the bounded split-frame spike is
-the next experiment.
+recorded under an owner-adopted exception. The 2026-12-05 production spot check
+on https://owl.monitus.org reproduced the Potions and Transfiguration gap. #368
+tracks the bounded split-frame spike and a blind identification check before any
+voice fix is merged.
 
 ## Routing contracts (#217)
 

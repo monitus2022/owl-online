@@ -158,11 +158,24 @@ personal scenario exercises the personal reply.
   max words 338, nineteen at or over the limit. The voice block and examples add
   prompt weight; the length regression stays reported, not gated, and the
   split-frame experiment can revisit the budget.
-- Potions and Transfiguration remain the gap. The next experiment is a bounded
-  split-frame spike: a neutral core with a persona opener and closer, compared
-  against the current integrated prompt and a reviewed frame bank, with a frame
-  fact-leak check and latency measurement. Do not change the response contract
-  until that wins.
+- Potions and Transfiguration remain the gap. #368 tracks the bounded split-frame
+  spike: the control is the current integrated prompt, and the split-frame arm is
+  a neutral core with a reviewed persona opener and closer. The first pass also
+  runs a frame fact-leak check, a blind identification check, the deterministic
+  citation and source-hash checks, and latency measurement. An examples-led arm
+  follows only if the first pass shows signal. Do not change the response
+  contract until that wins.
+
+## Production spot check (2026-12-05)
+
+With the #355 room copy live, one lesson question was asked in each room on
+https://owl.monitus.org: "What is a Boggart?" (DADA), "What is Polyjuice
+Potion?" (Potions), "What is an Animagus?" (Transfiguration), "What is the
+Levitation Charm?" (Charms) and "What is a Mandrake?" (Herbology). DADA, Charms
+and Herbology answered in voice; Potions and Transfiguration returned a generic
+teacher lecture with no measure-first or form-first move. This is an
+observation, not an eval run, and it matches the Potions and Transfiguration
+result above. #368 owns the follow-up.
 
 ## Reproduce
 
