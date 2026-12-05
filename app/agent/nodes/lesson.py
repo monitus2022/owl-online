@@ -87,7 +87,10 @@ async def lesson_node(
     )
     if result.abstained and active is not None:
         # Keep the abstention contract; only the user-facing line changes.
-        result = replace(result, answer=active.abstain_response())
+        abstain_line = active.abstain_response()
+        result = replace(
+            result, answer=abstain_line, context_answer=abstain_line
+        )
     if verifier is not None and result.answer.strip():
         # The whole validated answer, including an abstention, is sent as one
         # token after the check.
@@ -98,6 +101,11 @@ async def lesson_node(
         "citations": result.citations,
         "material_citations": result.material_citations,
         "typed_citations": result.typed_citations,
+        "verify_status": result.verify_status,
+        "verify_factual": result.verify_factual,
+        "verify_supported": result.verify_supported,
+        "verify_dropped": result.verify_dropped,
+        "context_answer": result.context_answer or result.answer,
         "scope": result.scope,
         "abstained": result.abstained,
         "mode": "abstain" if result.abstained else "lesson",

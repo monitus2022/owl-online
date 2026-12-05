@@ -1994,6 +1994,12 @@ async def test_ask_lesson_drops_an_unsupported_claim_and_keeps_the_frame():
     assert "takes the shape of your fear" in result.answer
     assert result.material_citations == ["dada-dark-creatures-boggarts-nature"]
     assert result.citations == ["b3-c07-0050"]
+    assert result.verify_status == "checked"
+    assert result.verify_factual == 2
+    assert result.verify_supported == 1
+    assert result.verify_dropped == 1
+    assert "A boggart is a ghost" in result.context_answer
+    assert "A boggart is a ghost" not in result.answer
 
 
 @pytest.mark.asyncio
@@ -2043,6 +2049,7 @@ async def test_ask_lesson_serves_the_unverified_core_when_the_judge_fails():
 
     assert result.abstained is False
     assert "takes the shape of your fear" in result.answer
+    assert result.verify_status == "unverified"
 
 
 class StreamingLlm(StaticLlm):

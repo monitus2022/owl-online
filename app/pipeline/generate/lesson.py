@@ -884,6 +884,9 @@ async def ask_lesson(
             # A streaming client may already have rendered the refused draft.
             on_reset()
 
+    verification: ClaimCheck | None = None
+    verify_status: str | None = None
+    context_answer = ""
     if refusal:
         result = AskResult(
             ABSTAIN_MESSAGE,
@@ -902,7 +905,11 @@ async def ask_lesson(
         )
     else:
         result = replace(result, scope=scope)
-        if verifier is not None:
+        pre_verify_answer = _label_answer(result.answer, scope)
+        context_answer = pre_verify_answer
+        if verifier is None:
+            verify_status = "unchecked"
+        else:
             check: ClaimCheck = await verifier.check(
                 question=prompt_question,
                 answer=result.answer,
@@ -921,6 +928,11 @@ async def ask_lesson(
                     judge_failed=check.judge_failed,
                     too_low=check.too_low,
                 )
+            verification = check
+            if check.judge_failed or check.parse_failed or check.too_low:
+                verify_status = "unverified"
+            else:
+                verify_status = "checked"
             if check.judge_failed:
                 logger.warning(
                     "grounding verify: judge call failed; serving the "
@@ -971,6 +983,13 @@ async def ask_lesson(
                     )
         if not result.abstained:
             result = replace(result, answer=_label_answer(result.answer, scope))
+        if result.abstained:
+            context_answer = result.answer
+        elif verifier is None or verification is None or not verification.changed:
+            context_answer = result.answer
+
+    if not context_answer:
+        context_answer = result.answer
 
     final_system = attempt_system
     final_result = replace(
@@ -985,6 +1004,11 @@ async def ask_lesson(
         prompt_length=int(
             prompt_fingerprint(final_system, prompt)["prompt_chars"]
         ),
+        verify_status=verify_status,
+        verify_factual=verification.factual if verification is not None else 0,
+        verify_supported=verification.supported if verification is not None else 0,
+        verify_dropped=len(verification.dropped) if verification is not None else 0,
+        context_answer=context_answer or result.answer,
         selected_material_ids=selected_ids,
         selection_scores=selection_scores,
         uncovered_terms=uncovered_list,
@@ -994,6 +1018,7 @@ async def ask_lesson(
         final_result = replace(
             final_result,
             answer=ABSTAIN_MESSAGE,
+            context_answer=ABSTAIN_MESSAGE,
             abstained=True,
             abstain_reason="refused",
             scope="abstained",

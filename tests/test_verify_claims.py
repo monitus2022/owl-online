@@ -51,6 +51,13 @@ def test_split_claims_keeps_citations_with_their_sentence():
     ]
 
 
+def test_split_claims_merges_a_citation_only_tail():
+    text = "A boggart takes your fear [mat:x]. [b1-c01-0000]."
+    assert split_claims(text) == [
+        "A boggart takes your fear [mat:x]. [b1-c01-0000]."
+    ]
+
+
 def test_split_claims_keeps_paragraph_groups():
     groups = split_claim_paragraphs("One. Two.\n\nThree?")
     assert groups == [["One.", "Two."], ["Three?"]]

@@ -77,7 +77,9 @@ def remember_node(
 ) -> dict[str, object]:
     """Append the turn and keep the context under the configured budget."""
     question = state.get("question", "")
-    answer = state.get("answer", "")
+    # A validated lesson may show a shorter answer than the draft the model
+    # produced. Keep the draft as context so later turns do not cascade (#381).
+    answer = state.get("context_answer") or state.get("answer", "")
     mode = state.get("routed_mode") or state.get("mode", "answer")
     messages = list(state.get("messages", []))
     messages.append({"role": "user", "content": question})

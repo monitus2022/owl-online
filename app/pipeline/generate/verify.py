@@ -94,6 +94,8 @@ _OBJECT = re.compile(r"\{.*\}", re.DOTALL)
 _TERMINAL = re.compile(r"[.!?]+[\"'\u2019\u201d)\]]?(?=\s|$)")
 _PARAGRAPH_BREAK = re.compile(r"\n\s*\n")
 _SPACES = re.compile(r"\s+")
+_CITATION_MARKER = re.compile(r"\[[^\]]*\]")
+_WORD = re.compile(r"[A-Za-z]{2,}")
 
 
 def split_claim_paragraphs(text: str) -> list[list[str]]:
@@ -117,8 +119,16 @@ def split_claim_paragraphs(text: str) -> list[list[str]]:
         tail = flat[start:].strip()
         if tail:
             units.append(tail)
-        if units:
-            groups.append(units)
+        # A sentence that is only citation markers or punctuation is not a
+        # claim; keep it attached to the sentence it follows.
+        merged: list[str] = []
+        for unit in units:
+            if merged and not _WORD.search(_CITATION_MARKER.sub("", unit)):
+                merged[-1] = f"{merged[-1]} {unit}"
+            else:
+                merged.append(unit)
+        if merged:
+            groups.append(merged)
     return groups
 
 

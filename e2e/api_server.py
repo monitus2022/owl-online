@@ -44,6 +44,7 @@ from app.knowledge.packs import (
     Topic,
 )
 from app.main import create_app
+from app.pipeline.generate.verify import ClaimVerifier
 from app.schemas import Chunk, ChunkMetadata  # noqa: E402
 from app.storage.exam_store import ExamStore  # noqa: E402
 from eval.exam.fixtures import build_bank  # noqa: E402
@@ -122,6 +123,25 @@ class StubLlm:
         )
         for piece in text.split(" "):
             yield piece + " "
+
+
+class StubClaimJudge:
+    """Every sentence is supported; the E2E checks the panel states."""
+
+    name = "e2e/claim"
+
+    async def generate(self, system: str, prompt: str, *, context=None) -> str:
+        import re
+
+        count = len(re.findall(r"^\d+\. ", prompt, re.MULTILINE)) or 1
+        return json.dumps(
+            {
+                "sentences": [
+                    {"index": index, "factual": True, "supported": True}
+                    for index in range(1, count + 1)
+                ]
+            }
+        )
 
 
 class StubSelector:
@@ -252,6 +272,7 @@ def build_app():
     lore = load_lore(REPO / "eval" / "fixtures" / "lore")
     retriever = StubRetriever()
     llm = StubLlm()
+    verifier = ClaimVerifier(StubClaimJudge())
 
     def graph(checkpointer: MemorySaver | None):
         return build_graph(
@@ -263,6 +284,7 @@ def build_app():
             personas=PERSONAS,
             default_subject="dada",
             lore=lore,
+            verifier=verifier,
             checkpointer=checkpointer,
         )
 

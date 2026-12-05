@@ -338,11 +338,10 @@ async def build_runtime(settings: Settings) -> Runtime:
             lesson_top_k=settings.lesson_top_k,
             lesson_min_score=settings.lesson_min_score,
             lesson_fallback=settings.lesson_fallback,
-            # Threaded follow-ups keep the unvalidated streaming path for this
-            # release: a validated reply becomes the next turn's context, and
-            # the RAG comparison fixture shows that cascade can drop expected
-            # content. Stateless lesson turns are validated (#375).
-            verifier=verifier if checkpointer is None else None,
+            # Both graphs validate the current turn. The memory graph keeps
+            # the unvalidated draft as context (`context_answer`), so the
+            # cascade measured in #375 does not return (#381).
+            verifier=verifier,
             checkpointer=checkpointer,
             memory_window=settings.memory_window,
             memory_token_budget=settings.memory_token_budget,

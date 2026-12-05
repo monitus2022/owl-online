@@ -37,6 +37,10 @@ interface Message {
   typedCitations?: string[];
   materials?: string[];
   scope?: LessonScope;
+  verifyStatus?: "checked" | "unverified" | "unchecked";
+  verifyFactual?: number;
+  verifySupported?: number;
+  verifyDropped?: number;
   abstained?: boolean;
   failed?: boolean;
   needsInput?: boolean;
@@ -230,6 +234,10 @@ export function ChatPanel({
             material_citations?: string[];
             typed_citations?: string[];
             scope?: LessonScope | null;
+            verify_status?: "checked" | "unverified" | "unchecked" | null;
+            verify_factual?: number;
+            verify_supported?: number;
+            verify_dropped?: number;
             abstained: boolean;
             needs_input?: boolean;
             mode?: ChatMode;
@@ -252,6 +260,10 @@ export function ChatPanel({
             citations: chips,
             typedCitations: data.typed_citations ?? [],
             scope: data.scope ?? undefined,
+            verifyStatus: data.verify_status ?? undefined,
+            verifyFactual: data.verify_factual ?? 0,
+            verifySupported: data.verify_supported ?? 0,
+            verifyDropped: data.verify_dropped ?? 0,
             abstained: data.abstained,
             needsInput: data.needs_input ?? false,
             mode: data.mode ?? draft.mode,
@@ -492,6 +504,10 @@ export function ChatPanel({
                     materials={message.materials}
                     citations={message.citations}
                     typedCitations={message.typedCitations}
+                    verifyStatus={message.verifyStatus}
+                    verifyFactual={message.verifyFactual}
+                    verifySupported={message.verifySupported}
+                    verifyDropped={message.verifyDropped}
                   />
                 )}
                 {import.meta.env.DEV && message.evidence && (

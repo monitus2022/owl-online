@@ -131,9 +131,7 @@ async def build_stack(settings: Settings, cache_dir: Path) -> RagStack:
         lesson_top_k=settings.lesson_top_k,
         lesson_min_score=settings.lesson_min_score,
         lesson_fallback=settings.lesson_fallback,
-        # Threaded follow-ups are measured unvalidated, matching production;
-        # the single-turn lesson path calls ask_lesson with the verifier.
-        verifier=None,
+        verifier=verifier,
         checkpointer=memory_saver(),
         memory_window=settings.memory_window,
         memory_token_budget=settings.memory_token_budget,
@@ -519,6 +517,7 @@ async def run_rag_eval(
         multiturn=summarize_multiturn(multiturn_results),
         verification={
             "enabled": settings.grounding_verify,
+            "threaded": settings.grounding_verify,
             "claim_judge": CLAIM_JUDGE_MODEL,
             # The eval builds the judge from the pinned manifest slug, not
             # from the runtime setting; report what actually ran.

@@ -50,6 +50,14 @@ test("a lesson question returns prose and citations", async ({ page }) => {
   await expect(answer).not.toContainText("[b1-c01-0000]");
   await expect(page.getByText("Passages", { exact: true })).toBeVisible();
   await expect(
+    page.getByText(
+      /Grounded: \d+ of \d+ factual sentences supported by the cited notes\./,
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Checked by a pinned judge against the cited notes/),
+  ).toBeVisible();
+  await expect(
     page.getByRole("button", { name: "Test · Material" }),
   ).toBeVisible();
   await expect(
