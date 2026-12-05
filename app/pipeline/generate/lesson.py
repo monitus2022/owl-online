@@ -220,12 +220,15 @@ def lesson_system_prompts(
         # the voice lines, not the contract (#370).
         core = base.replace(f"{LESSON_TUTOR} ", "", 1)
         core_retry = base_retry.replace(f"{LESSON_TUTOR} ", "", 1)
+        register = (
+            f"{persona.compact_voice()}\n\n" if persona is not None else ""
+        )
         rules = persona.grounding_rules(notes=True) if persona is not None else ""
         rules_block = f"\n\n{rules}" if rules else ""
         return (
-            f"{prefix}{opener}\n\n{core}\n\n"
+            f"{prefix}{opener}\n\n{register}{core}\n\n"
             f"{LESSON_TEACHING_SHAPE}{rules_block}\n\n{closer}",
-            f"{prefix}{opener}\n\n{core_retry}\n\n"
+            f"{prefix}{opener}\n\n{register}{core_retry}\n\n"
             f"{LESSON_TEACHING_SHAPE}{rules_block}\n\n{closer}",
         )
     if persona is not None:
