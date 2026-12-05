@@ -179,6 +179,8 @@ async def _voice_report(
             judge,
             personas=PERSONAS,
         )
+        # The shipped calibration fixture is DADA; a custom file would need
+        # its subject passed here too.
         core_calibration = await run_core_calibration(
             load_calibration(args.calibration),
             judge,
