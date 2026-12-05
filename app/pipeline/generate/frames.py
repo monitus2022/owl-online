@@ -2,9 +2,14 @@
 
 The split-frame prompt keeps the grounded core neutral and wraps it in a short,
 reviewed persona opener and closer. The frames carry voice only: no facts, no
-numbers, no names and no citations. They live in `config/voice_frames.toml`, so a
-frame edit is a reviewed content change with one owner rather than a prompt
-change buried in code.
+numbers, no names, no citations and no claim about the world. They live in
+`config/voice_frames.toml`, so a frame edit is a reviewed content change with one
+owner rather than a prompt change buried in code.
+
+A claim in the frame is expensive: the lesson faithfulness judge counts an
+unsupported claim as unfaithful even when the body cites the notes. That is why
+the loader and the reviewed bank prefer imperatives, prohibitions and questions.
+
 
 The lesson route and the corpus answer route read the frame. Practice and
 feedback keep the integrated card until their own slice is measured.
@@ -25,7 +30,7 @@ if TYPE_CHECKING:
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 FRAMES_PATH = REPO_ROOT / "config" / "voice_frames.toml"
-FRAME_VERSION = "voice-frames-v2"
+FRAME_VERSION = "voice-frames-v3"
 MIN_FRAMES = 2
 _DIGIT = re.compile(r"\d")
 _CITATION = re.compile(r"[\[\]]")

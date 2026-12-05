@@ -13,6 +13,7 @@ import pytest
 
 from app.agent.persona import PERSONA_SUBJECTS, PERSONAS
 from app.pipeline.generate.frames import (
+    FRAME_VERSION,
     FRAMES_PATH,
     FrameBank,
     answer_parts,
@@ -58,7 +59,7 @@ def test_load_rejects_a_wrong_version(tmp_path) -> None:
 def test_load_rejects_a_short_bank(tmp_path) -> None:
     path = _write(
         tmp_path,
-        "version = \"voice-frames-v2\"\n"
+        f'version = "{FRAME_VERSION}"\n'
         "[subjects.dada]\nopeners = [\"one\"]\nclosers = [\"two\"]\n",
     )
     with pytest.raises(ValueError, match="at least"):
@@ -68,7 +69,7 @@ def test_load_rejects_a_short_bank(tmp_path) -> None:
 def test_load_rejects_a_number_in_a_frame(tmp_path) -> None:
     path = _write(
         tmp_path,
-        "version = \"voice-frames-v2\"\n"
+        f'version = "{FRAME_VERSION}"\n'
         "[subjects.dada]\n"
         "openers = [\"Add 3 measures.\", \"Second line.\"]\n"
         "closers = [\"What did you measure?\", \"Why?\"]\n",
@@ -80,7 +81,7 @@ def test_load_rejects_a_number_in_a_frame(tmp_path) -> None:
 def test_load_rejects_a_citation_in_a_frame(tmp_path) -> None:
     path = _write(
         tmp_path,
-        "version = \"voice-frames-v2\"\n"
+        f'version = "{FRAME_VERSION}"\n'
         "[subjects.dada]\n"
         "openers = [\"See [mat:x].\", \"Second line.\"]\n"
         "closers = [\"What did you measure?\", \"Why?\"]\n",
@@ -92,7 +93,7 @@ def test_load_rejects_a_citation_in_a_frame(tmp_path) -> None:
 def test_load_rejects_a_multiline_frame(tmp_path) -> None:
     path = _write(
         tmp_path,
-        "version = \"voice-frames-v2\"\n"
+        f'version = "{FRAME_VERSION}"\n'
         "[subjects.dada]\n"
         'openers = ["one\\ntwo", "second"]\n'
         'closers = ["three", "four"]\n',

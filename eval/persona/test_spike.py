@@ -20,6 +20,7 @@ from eval.persona.runner import (
     VoiceSpikeReport,
 )
 from eval.persona.spike import (
+    FRAME_VERSION,
     FRAMES_PATH,
     FrameBank,
     frame_fact_leaks,
@@ -126,7 +127,7 @@ def test_frame_fact_leak_flags_names_and_citations() -> None:
 def test_load_frames_rejects_a_short_bank(tmp_path) -> None:
     path = tmp_path / "voice_frames.toml"
     path.write_text(
-        'version = "voice-frames-v2"\n'
+        f'version = "{FRAME_VERSION}"\n'
         "[subjects.potions]\n"
         'openers = ["One line."]\n'
         'closers = ["One line."]\n',

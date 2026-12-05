@@ -714,7 +714,11 @@ a reviewed opener and closer from `config/voice_frames.toml`, asking the model t
 use both exactly. The eval imports the shipped composition, so the arm measures
 the production prompt. The frame bank is versioned and shape-checked, and a
 deterministic scan fails a frame that carries a number, a citation marker, a
-professor name or a pack concept title.
+professor name or a pack concept title. The scan cannot see a claim, so the RAG
+lesson faithfulness judge is the check for it: a frame line that asserts
+something the notes do not support costs faithfulness even when the body is
+sound. The bank is written with imperatives, prohibitions and questions for that
+reason, and #370's first attempt is the recorded example.
 
 The run also makes one blind identification call per judged answer. The judge
 sees the answer only, with citations, professor names and pack concept titles

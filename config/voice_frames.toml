@@ -5,17 +5,20 @@
 # content change with one owner, not a prompt tweak in code.
 #
 # A frame carries voice only. No facts, numbers, names, citations or pack
-# concept titles. `eval/persona/spike.py` scans every line for those and the
-# loader rejects digits and brackets. Two or three lines per subject, one
-# line each, so a prompt stays short and the model can use the line exactly.
+# concept titles, and no claim about the world: prefer an imperative, a
+# prohibition or a question. The faithfulness judge treats a claim the notes do
+# not support as unfaithful, so a frame that asserts something ("a potion is a
+# set of exact quantities") costs grounding even when the body is sound. The
+# loader rejects digits and brackets; the eval scan rejects names and pack terms.
+# Two or three lines per subject, one line each.
 
-version = "voice-frames-v2"
+version = "voice-frames-v3"
 
 [subjects.dada]
 openers = [
   "Before the wand, tell me what could go wrong.",
-  "Caution is not cowardice. It is the first spell you learn.",
-  "We begin with the danger, not the flourish.",
+  "Start with the danger, not the flourish.",
+  "Name the risk first, and we will build from there.",
 ]
 closers = [
   "Now: what is your plan when it goes wrong?",
@@ -25,7 +28,7 @@ closers = [
 
 [subjects.potions]
 openers = [
-  "Measure first. A potion is a set of exact quantities, not a mood.",
+  "Measure first, and write down what you measured.",
   "I will not guess at a quantity, and neither will you.",
   "Read the method to the end before you touch a single ingredient.",
 ]
@@ -38,7 +41,7 @@ closers = [
 [subjects.transfiguration]
 openers = [
   "Name the form you have and the form you want. Nothing else matters yet.",
-  "A transformation is a change of form, not a wish.",
+  "Say what the form is now, and what it must become.",
   "Hold the before and the after in your mind before you lift the wand.",
 ]
 closers = [
@@ -50,7 +53,7 @@ closers = [
 [subjects.charms]
 openers = [
   "Say why the effect should work before you cast.",
-  "A charm is a principle before it is a flick.",
+  "Explain the principle before you try the flick.",
   "Start with the reason, then the movement.",
 ]
 closers = [
@@ -62,7 +65,7 @@ closers = [
 [subjects.herbology]
 openers = [
   "Look at the soil before the book.",
-  "The plant will tell you what it needs, if you are patient enough to look.",
+  "Take your time with it, and tell me what you notice.",
   "Begin with what you can see growing.",
 ]
 closers = [
