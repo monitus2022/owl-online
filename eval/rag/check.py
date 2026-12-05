@@ -52,6 +52,7 @@ COUNT_METRICS = frozenset(
         "lesson_mixed_count",
         "lesson_off_pack_count",
         "lesson_judged",
+        "lesson_claim_parse_failures",
         "multiturn_conversations",
         "multiturn_turns",
     }

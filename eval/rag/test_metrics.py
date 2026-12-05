@@ -166,6 +166,41 @@ def test_summarize_lesson_reports_the_whole_answer_guard():
     assert metrics.faithfulness_rate_whole == 0.5
 
 
+def test_summarize_lesson_reports_claim_level_support():
+    item = _lesson_item()
+    supported = dataclasses.replace(
+        _lesson_result(item=item),
+        claim_checked=True,
+        claim_factual=3,
+        claim_supported=2,
+    )
+    unsupported = dataclasses.replace(
+        _lesson_result(item=item),
+        claim_checked=True,
+        claim_factual=1,
+        claim_supported=0,
+    )
+    metrics = summarize_lesson([supported, unsupported])
+    assert metrics.claim_judged == 2
+    assert metrics.claim_support_rate == 2 / 4
+    assert metrics.claim_unsupported == 2
+    assert metrics.claim_parse_failures == 0
+
+
+def test_summarize_lesson_counts_claim_parse_failures():
+    metrics = summarize_lesson(
+        [
+            dataclasses.replace(
+                _lesson_result(item=_lesson_item()),
+                claim_checked=True,
+                claim_parse_failed=True,
+            )
+        ]
+    )
+    assert metrics.claim_judged == 1
+    assert metrics.claim_parse_failures == 1
+
+
 def test_summarize_lesson_reports_false_refusal_and_abstention():
     metrics = summarize_lesson(
         [
@@ -550,6 +585,23 @@ def test_check_rag_fails_when_the_contract_changes(tmp_path: Path):
     report = check_rag(baseline, latest)
     assert report.passed is False
     assert report.fixture_mismatch == ("score_contract",)
+
+
+def test_check_rag_fails_on_a_claim_parse_failure(tmp_path: Path):
+    baseline = tmp_path / "baseline.json"
+    latest = tmp_path / "latest.json"
+    baseline_payload = _report_dict()
+    baseline_payload["lesson"]["claim_parse_failures"] = 0
+    latest_payload = _report_dict()
+    latest_payload["lesson"]["claim_parse_failures"] = 1
+    baseline.write_text(json.dumps(baseline_payload), encoding="utf-8")
+    latest.write_text(json.dumps(latest_payload), encoding="utf-8")
+    report = check_rag(baseline, latest)
+    assert report.passed is False
+    assert any(
+        failure.delta.name == "lesson_claim_parse_failures"
+        for failure in report.failures
+    )
 
 
 def test_check_rag_fails_when_the_settings_change(tmp_path: Path):

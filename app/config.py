@@ -59,6 +59,18 @@ class Settings(BaseSettings):
     # When the pack does not cover the question, answer from the corpus with a
     # labelled second tier instead of abstaining. Off restores pack-only lesson.
     lesson_fallback: bool = True
+    # Grounding verification (#375): after the lesson core is generated, check
+    # it sentence by sentence against the notes, drop unsupported claims, and
+    # abstain when support is too low. The stateless lesson route buffers while
+    # this runs; off keeps token streaming. Threaded follow-ups stay unvalidated
+    # for this release. The judge must be a different family from the generator.
+    # On by default at rollout; OWL_GROUNDING_VERIFY=false is the rollback.
+    grounding_verify: bool = True
+    grounding_verify_provider: Literal["bedrock", "openrouter"] = "openrouter"
+    grounding_verify_model: str = "mistralai/mistral-small-3.2-24b-instruct"
+    # A lesson is served only when at least this share of its factual sentences
+    # is supported. Calibrated in eval/rag/calibration.py (#375).
+    grounding_verify_min_support: float = Field(default=0.3, ge=0.0, le=1.0)
 
     # Deadline for one /ask request (retrieve plus generate). /ask/stream is not
     # bounded because a legitimate stream can outlive it.

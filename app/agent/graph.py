@@ -33,6 +33,7 @@ from app.knowledge.lesson import DEFAULT_MIN_SCORE as LESSON_MIN_SCORE
 from app.knowledge.lesson import DEFAULT_TOP_K as LESSON_TOP_K
 from app.knowledge.lesson import LessonSelector
 from app.pipeline.generate import DEFAULT_MAX_RETRIES, DEFAULT_TOP_K
+from app.pipeline.generate.verify import ClaimVerifier
 from app.providers.contracts import Llm, Retriever
 
 
@@ -57,6 +58,7 @@ def build_graph(
     lesson_top_k: int = LESSON_TOP_K,
     lesson_min_score: float = LESSON_MIN_SCORE,
     lesson_fallback: bool = True,
+    verifier: ClaimVerifier | None = None,
     checkpointer: BaseCheckpointSaver | None = None,
     memory_window: int = WINDOW_MESSAGES,
     memory_token_budget: int = TOKEN_BUDGET,
@@ -234,6 +236,7 @@ def build_graph(
                 personas=personas,
                 default_subject=default_subject,
                 fallback=lesson_fallback,
+                verifier=verifier,
             ),
         )
         graph.add_edge("lesson", "remember")

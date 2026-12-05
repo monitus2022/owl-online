@@ -8,7 +8,7 @@ a judge failure cannot hide behind a retrieval number.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.pipeline.generate.lesson import LESSON_WORD_LIMIT
 from app.schemas import Chunk
@@ -33,6 +33,12 @@ class LessonResult:
     chunks: tuple[Chunk, ...] = ()
     faithful: bool | None = None
     faithful_whole: bool | None = None
+    # Claim-level faithfulness (#375): factual sentences the judge checked and
+    # how many it supported. The binary metric stays the gated one.
+    claim_checked: bool = False
+    claim_factual: int = 0
+    claim_supported: int = 0
+    claim_parse_failed: bool = False
     error: str | None = None
 
     @property
@@ -114,6 +120,10 @@ class LessonMetrics:
     judged: int
     faithfulness_rate: float
     faithfulness_rate_whole: float
+    claim_judged: int
+    claim_support_rate: float
+    claim_unsupported: int
+    claim_parse_failures: int
     errors: int
 
 
@@ -128,6 +138,9 @@ def summarize_lesson(results: list[LessonResult]) -> LessonMetrics:
     judged_whole = [
         result for result in results if result.faithful_whole is not None
     ]
+    claim_judged = [result for result in results if result.claim_checked]
+    claim_factual = sum(result.claim_factual for result in claim_judged)
+    claim_supported = sum(result.claim_supported for result in claim_judged)
     answered = [
         result
         for result in results
@@ -174,6 +187,14 @@ def summarize_lesson(results: list[LessonResult]) -> LessonMetrics:
         faithfulness_rate=mean([float(result.faithful is True) for result in judged]),
         faithfulness_rate_whole=mean(
             [float(result.faithful_whole is True) for result in judged_whole]
+        ),
+        claim_judged=len(claim_judged),
+        claim_support_rate=(
+            claim_supported / claim_factual if claim_factual else 0.0
+        ),
+        claim_unsupported=claim_factual - claim_supported,
+        claim_parse_failures=sum(
+            1 for result in claim_judged if result.claim_parse_failed
         ),
         errors=sum(1 for result in results if result.error is not None),
     )
@@ -302,6 +323,9 @@ class RagReport:
     lesson: LessonMetrics
     multiturn: MultiTurnMetrics
     score_contract: str = SCORE_CONTRACT
+    # The post-generation claim pass (#375) is reported separately from
+    # `settings` so the gate's fixture comparison stays stable when it flips.
+    verification: dict[str, object] = field(default_factory=dict)
 
     @property
     def errors(self) -> int:

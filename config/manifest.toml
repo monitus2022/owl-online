@@ -12,6 +12,12 @@ model = "qwen/qwen3-30b-a3b-instruct-2507"
 model = "deepseek/deepseek-v4.1-flash-1017"
 # AGENTS.md: the judge must be a different family from the generator.
 
+[judge.claim]
+# The production claim validator (#375) and the claim-level metric. A separate
+# role from the binary faithfulness judge: it must answer fast enough to keep a
+# buffered lesson inside the chat budget.
+model = "mistralai/mistral-small-3.2-24b-instruct"
+
 [reranker]
 model = "amazon.rerank-v1:0"
 pool = 50

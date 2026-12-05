@@ -5,6 +5,7 @@ keyword embedder so the ranking is deterministic and offline.
 """
 
 import json
+import re
 
 import pytest
 
@@ -18,6 +19,7 @@ from app.knowledge.packs import (
     SubjectPack,
     Topic,
 )
+from app.pipeline.generate import ABSTAIN_MESSAGE
 from app.pipeline.generate.lesson import (
     LESSON_PARAGRAPH_RETRY,
     ask_lesson,
@@ -1926,3 +1928,190 @@ async def test_ask_lesson_checks_paragraphs_after_stripping_invented_ids():
     assert result.abstained is False
     assert "invented" not in result.answer
     assert result.attempts == 1
+
+
+class ClaimJudge:
+    """A judge stub that returns a fixed claim verdict per call."""
+
+    name = "fake/claim-judge"
+
+    def __init__(self, reply: str) -> None:
+        self.reply = reply
+        self.prompts: list[str] = []
+
+    async def generate(self, system, prompt, context=None):
+        self.prompts.append(prompt)
+        return self.reply
+
+    def stream(self, system, prompt, context=None):
+        async def gen():
+            yield self.reply
+
+        return gen()
+
+
+def _claim_reply(*pairs: tuple[bool, bool]) -> str:
+    return json.dumps(
+        {
+            "sentences": [
+                {"index": index, "factual": factual, "supported": supported}
+                for index, (factual, supported) in enumerate(pairs, 1)
+            ]
+        }
+    )
+
+
+@pytest.mark.asyncio
+async def test_ask_lesson_drops_an_unsupported_claim_and_keeps_the_frame():
+    from app.pipeline.generate.verify import ClaimVerifier
+
+    selector = await LessonSelector.build(_store(), KeywordEmbedder())
+    llm = StaticLlm(
+        "Start here.\n\n"
+        "A boggart takes the shape of your fear "
+        "[mat:dada-dark-creatures-boggarts-nature]. "
+        "A boggart is a ghost that haunts houses "
+        "[mat:dada-dark-creatures-boggarts-nature].\n\n"
+        "Name the fear."
+    )
+    verifier = ClaimVerifier(
+        ClaimJudge(_claim_reply((True, True), (True, False))), min_support=0.5
+    )
+
+    result = await ask_lesson(
+        "How does a boggart work?",
+        selector=selector,
+        subject="dada",
+        llm=llm,
+        frame_lines=("Start here.", "Name the fear."),
+        verifier=verifier,
+    )
+
+    assert result.abstained is False
+    assert result.answer.startswith("Start here.")
+    assert result.answer.endswith("Name the fear.")
+    assert "A boggart is a ghost" not in result.answer
+    assert "takes the shape of your fear" in result.answer
+    assert result.material_citations == ["dada-dark-creatures-boggarts-nature"]
+    assert result.citations == ["b3-c07-0050"]
+
+
+@pytest.mark.asyncio
+async def test_ask_lesson_abstains_when_claim_support_is_too_low():
+    from app.pipeline.generate.verify import ClaimVerifier
+
+    selector = await LessonSelector.build(_store(), KeywordEmbedder())
+    llm = StaticLlm(
+        "A boggart is a ghost [mat:dada-dark-creatures-boggarts-nature]. "
+        "It haunts houses [mat:dada-dark-creatures-boggarts-nature]."
+    )
+    verifier = ClaimVerifier(
+        ClaimJudge(_claim_reply((True, False), (True, False))), min_support=0.5
+    )
+
+    result = await ask_lesson(
+        "How does a boggart work?",
+        selector=selector,
+        subject="dada",
+        llm=llm,
+        verifier=verifier,
+    )
+
+    assert result.abstained is True
+    assert result.abstain_reason == "unsupported"
+    assert result.answer == ABSTAIN_MESSAGE
+
+
+@pytest.mark.asyncio
+async def test_ask_lesson_serves_the_unverified_core_when_the_judge_fails():
+    from app.pipeline.generate.verify import ClaimVerifier
+
+    selector = await LessonSelector.build(_store(), KeywordEmbedder())
+    llm = StaticLlm(
+        "A boggart takes the shape of your fear "
+        "[mat:dada-dark-creatures-boggarts-nature]."
+    )
+    verifier = ClaimVerifier(ClaimJudge("not json"), min_support=0.5)
+
+    result = await ask_lesson(
+        "How does a boggart work?",
+        selector=selector,
+        subject="dada",
+        llm=llm,
+        verifier=verifier,
+    )
+
+    assert result.abstained is False
+    assert "takes the shape of your fear" in result.answer
+
+
+class StreamingLlm(StaticLlm):
+    """Streams word by word so a buffered route is distinguishable."""
+
+    def stream(self, system, prompt, context=None):
+        self.systems.append(system)
+
+        async def gen():
+            for piece in re.findall(r"\S+\s*", self.draft):
+                yield piece
+
+        return gen()
+
+
+@pytest.mark.asyncio
+async def test_lesson_node_buffers_the_validated_answer():
+    from app.agent.graph import build_graph
+    from app.pipeline.generate.verify import ClaimVerifier
+
+    selector = await LessonSelector.build(_store(), KeywordEmbedder())
+    llm = StreamingLlm(
+        "A boggart takes the shape of your fear "
+        "[mat:dada-dark-creatures-boggarts-nature]."
+    )
+    verifier = ClaimVerifier(ClaimJudge(_claim_reply((True, True))), min_support=0.5)
+    graph = build_graph(StaticRetriever([]), llm, lesson=selector, verifier=verifier)
+
+    tokens: list[str] = []
+    async for mode, chunk in graph.astream(
+        {
+            "question": "How does a boggart work?",
+            "requested_mode": "lesson",
+            "subject": "dada",
+            "top_k": 5,
+        },
+        stream_mode=["custom", "updates"],
+    ):
+        if mode == "custom" and chunk.get("type") == "token":
+            tokens.append(chunk["text"])
+
+    assert tokens == [
+        "A boggart takes the shape of your fear "
+        "[mat:dada-dark-creatures-boggarts-nature]."
+    ]
+
+
+@pytest.mark.asyncio
+async def test_lesson_node_streams_tokens_without_a_verifier():
+    from app.agent.graph import build_graph
+
+    selector = await LessonSelector.build(_store(), KeywordEmbedder())
+    llm = StreamingLlm(
+        "A boggart takes the shape of your fear "
+        "[mat:dada-dark-creatures-boggarts-nature]."
+    )
+    graph = build_graph(StaticRetriever([]), llm, lesson=selector)
+
+    tokens: list[str] = []
+    async for mode, chunk in graph.astream(
+        {
+            "question": "How does a boggart work?",
+            "requested_mode": "lesson",
+            "subject": "dada",
+            "top_k": 5,
+        },
+        stream_mode=["custom", "updates"],
+    ):
+        if mode == "custom" and chunk.get("type") == "token":
+            tokens.append(chunk["text"])
+
+    assert len(tokens) > 1

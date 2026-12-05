@@ -16,6 +16,7 @@ from app.knowledge.materials import Material
 from app.pipeline.generate import ABSTAIN_MESSAGE, render_evidence
 from app.pipeline.generate.generate import is_refusal
 from app.pipeline.generate.lesson import is_lesson_refusal, render_materials
+from app.pipeline.generate.verify import judge_claims, split_claims
 from app.schemas import Chunk
 from eval.harness import FAITHFUL_SYSTEM, parse_faithful
 from eval.rag.runner import RagStack
@@ -169,7 +170,7 @@ def load_calibration(path: Path) -> list[CalibrationItem]:
     return items
 
 
-def _evidence_prompt(
+def _evidence_notes(
     item: CalibrationItem,
     pack_store,
     chunks_by_id: dict[str, Chunk],
@@ -198,8 +199,16 @@ def _evidence_prompt(
     chunks = [chunks_by_id[cid] for cid in item.chunk_ids]
     if chunks:
         parts.append(f"Excerpts:\n{render_evidence(chunks)}")
-    parts.append(f"Question: {item.question}\n\nAnswer: {item.answer}")
     return "\n\n".join(parts)
+
+
+def _evidence_prompt(
+    item: CalibrationItem,
+    pack_store,
+    chunks_by_id: dict[str, Chunk],
+) -> str:
+    notes = _evidence_notes(item, pack_store, chunks_by_id)
+    return f"{notes}\n\nQuestion: {item.question}\n\nAnswer: {item.answer}"
 
 
 def summarize_calibration(results: list[CalibrationResult]) -> CalibrationReport:
@@ -280,6 +289,143 @@ async def run_calibration(
     return summarize_calibration(results)
 
 
+@dataclass(frozen=True)
+class ClaimCalibrationCase:
+    """One hand-labelled answer checked by the claim judge."""
+
+    item: CalibrationItem
+    factual: int
+    supported: int
+    parse_failed: bool
+    matches: bool
+
+
+@dataclass(frozen=True)
+class ClaimCalibrationReport:
+    """Agreement between sentence-level support and the answer label."""
+
+    total: int
+    judged: int
+    agreement: float
+    parse_failures: int
+    adopted: bool
+    label_source: str
+    disagreements: tuple[ClaimCalibrationCase, ...]
+
+    @property
+    def ok(self) -> bool:
+        return (
+            self.adopted
+            and self.parse_failures == 0
+            and self.agreement >= 0.7
+        )
+
+
+def _claim_outcome_matches(label: str, factual: int, supported: int) -> bool:
+    """Whether sentence support matches the hand-assigned answer label.
+
+    supported: every factual sentence is supported.
+    unsupported: at least one factual sentence is not supported.
+    partial: some factual sentences are supported and some are not.
+    """
+    if factual == 0:
+        return False
+    if label == "supported":
+        return supported == factual
+    if label == "unsupported":
+        return supported < factual
+    if label == "partial":
+        return 0 < supported < factual
+    return False
+
+
+async def run_claim_calibration(
+    items: list[CalibrationItem],
+    stack: RagStack,
+) -> ClaimCalibrationReport:
+    """Judge hand-labelled answers at claim level and report agreement.
+
+    The fixture labels are answer-level; the claim judge is sentence-level. An
+    answer labelled supported must have no unsupported factual sentence, an
+    unsupported answer must have at least one, and a partial answer must have
+    both. This is the calibration the claim threshold relies on (#375).
+    """
+    pack_store = stack.runtime.pack_store
+    cases: list[ClaimCalibrationCase] = []
+    for item in items:
+        if item.label == "refusal":
+            continue
+        sentences = split_claims(item.answer)
+        if not sentences:
+            cases.append(
+                ClaimCalibrationCase(item, 0, 0, parse_failed=True, matches=False)
+            )
+            continue
+        notes = _evidence_notes(item, pack_store, stack.chunks_by_id)
+        verdicts = await judge_claims(
+            stack.claim_judge,
+            question=item.question,
+            notes=notes,
+            sentences=sentences,
+        )
+        if verdicts is None:
+            cases.append(
+                ClaimCalibrationCase(item, 0, 0, parse_failed=True, matches=False)
+            )
+            continue
+        factual = sum(1 for is_factual, _ in verdicts if is_factual)
+        supported = sum(
+            1 for is_factual, is_supported in verdicts if is_factual and is_supported
+        )
+        cases.append(
+            ClaimCalibrationCase(
+                item=item,
+                factual=factual,
+                supported=supported,
+                parse_failed=False,
+                matches=_claim_outcome_matches(item.label, factual, supported),
+            )
+        )
+    judged = len(cases)
+    agreement = (
+        sum(case.matches for case in cases) / judged if judged else 0.0
+    )
+    return ClaimCalibrationReport(
+        total=len(cases),
+        judged=judged,
+        agreement=agreement,
+        parse_failures=sum(case.parse_failed for case in cases),
+        adopted=bool(cases)
+        and all(case.item.label_source.startswith("owner-adopted") for case in cases),
+        label_source=cases[0].item.label_source if cases else "",
+        disagreements=tuple(case for case in cases if not case.matches),
+    )
+
+
+def render_claim_calibration(report: ClaimCalibrationReport) -> str:
+    """A short printed summary for the claim-level calibration."""
+    lines = [
+        f"label source: {report.label_source}",
+        f"items: {report.total} judged: {report.judged}",
+        f"claim agreement: {report.agreement:.4f}",
+        f"labels adopted: {report.adopted}",
+        f"parse failures: {report.parse_failures}",
+    ]
+    if report.disagreements:
+        lines.append("disagreements:")
+        for case in report.disagreements:
+            lines.append(
+                f"  {case.item.item_id}: label={case.item.label} "
+                f"claims={case.supported}/{case.factual} "
+                f"parse_failed={case.parse_failed}"
+            )
+    if not report.adopted:
+        lines.append("gate: REVIEW (labels not adopted)")
+    else:
+        lines.append("gate: " + ("PASS" if report.ok else "REVIEW"))
+    return "\n".join(lines)
+
+
 def render_calibration(report: CalibrationReport) -> str:
     """A short printed summary."""
     lines = [
@@ -308,6 +454,8 @@ def render_calibration(report: CalibrationReport) -> str:
 
 __all__ = [
     "FAITHFUL_LABEL_SYSTEM",
+    "ClaimCalibrationCase",
+    "ClaimCalibrationReport",
     "LABEL_SCORE",
     "LABELS",
     "CalibrationItem",
@@ -316,6 +464,8 @@ __all__ = [
     "load_calibration",
     "parse_label",
     "render_calibration",
+    "render_claim_calibration",
     "run_calibration",
+    "run_claim_calibration",
     "summarize_calibration",
 ]

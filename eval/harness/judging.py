@@ -21,9 +21,11 @@ from eval.harness.gold import GoldItem
 # Judge pinned in config/manifest.toml (AGENTS.md: a different family from the
 # Qwen generator). The eval reads it from the manifest rather than restating it.
 REPO = Path(__file__).resolve().parents[2]
-JUDGE_MODEL = tomllib.loads(
+_MANIFEST = tomllib.loads(
     (REPO / "config" / "manifest.toml").read_text(encoding="utf-8")
-)["judge"]["model"]
+)
+JUDGE_MODEL = _MANIFEST["judge"]["model"]
+CLAIM_JUDGE_MODEL = _MANIFEST["judge"]["claim"]["model"]
 
 JUDGE_SYSTEM = (
     "You grade a revision answer against the book excerpts provided. "

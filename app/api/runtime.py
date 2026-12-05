@@ -20,6 +20,7 @@ from app.grading import JudgeCache, default_judge_cache, judge_llm_from_bank
 from app.knowledge import LoreStore, load_lore
 from app.knowledge.lesson import LessonSelector
 from app.knowledge.packs import PackStore, PackSummary, load_pack_store
+from app.pipeline.generate.verify import ClaimVerifier
 from app.pipeline.retrieve import compose_retriever
 from app.providers.contracts import Llm, Retriever
 from app.providers.factory import make_embedder, make_llm, make_reranker
@@ -43,6 +44,10 @@ class Runtime:
     packs: tuple[PackSummary, ...] = ()
     pack_store: PackStore | None = None
     lesson: LessonSelector | None = None
+    # The optional lesson-core claim verifier (#375) and the judge adapter it
+    # owns, kept here so shutdown closes the client.
+    verifier: ClaimVerifier | None = None
+    grounding_judge: Llm | None = None
     exam_store: ExamStore | None = None
     # One judge per pinned model slug. Published banks may pin different judge
     # models, so grading selects the adapter from the attempt's own bank rather
@@ -57,7 +62,13 @@ class Runtime:
         if self.intent_classifier is not None:
             # The classifier owns its client and its loop; close both there.
             await asyncio.to_thread(self.intent_classifier.close)
-        components = [self.retriever, self.llm, self.small_llm, self.exam_judge]
+        components = [
+            self.retriever,
+            self.llm,
+            self.small_llm,
+            self.grounding_judge,
+            self.exam_judge,
+        ]
         components.extend(self.exam_judges.values())
         seen: set[int] = set()
         for component in components:
@@ -165,6 +176,33 @@ async def build_runtime(settings: Settings) -> Runtime:
             settings.subjects_path,
         )
     llm = make_llm(settings.provider)
+    grounding_judge: Llm | None = None
+    verifier: ClaimVerifier | None = None
+    if settings.grounding_verify and settings.lesson_mode:
+        try:
+            grounding_judge = make_llm(
+                settings.grounding_verify_provider,
+                model=settings.grounding_verify_model,
+                temperature=0.0,
+            )
+            verifier = ClaimVerifier(
+                grounding_judge,
+                min_support=settings.grounding_verify_min_support,
+            )
+        except Exception as error:
+            # Verification is additive. A bad model pin must not take lesson
+            # mode down; the stateless route then serves the unverified core.
+            logger.warning(
+                "grounding verify disabled: %s: %s",
+                type(error).__name__,
+                error,
+            )
+        else:
+            logger.info(
+                "grounding verify enabled: judge=%s min_support=%.2f",
+                settings.grounding_verify_model,
+                settings.grounding_verify_min_support,
+            )
     small_llm = (
         make_llm(settings.small_provider, model=settings.small_model)
         if settings.routing == "intent"
@@ -270,7 +308,9 @@ async def build_runtime(settings: Settings) -> Runtime:
             "exam bank absent at %s; exam routes stay empty",
             settings.exam_store_path,
         )
-    def graph(checkpointer: MemorySaver | None) -> CompiledStateGraph:
+    def graph(
+        checkpointer: MemorySaver | None, verifier: ClaimVerifier | None = None
+    ) -> CompiledStateGraph:
         return build_graph(
             setup.retriever,
             llm,
@@ -286,13 +326,20 @@ async def build_runtime(settings: Settings) -> Runtime:
             lesson_top_k=settings.lesson_top_k,
             lesson_min_score=settings.lesson_min_score,
             lesson_fallback=settings.lesson_fallback,
+            # Threaded follow-ups keep the unvalidated streaming path for this
+            # release: a validated reply becomes the next turn's context, and
+            # the RAG comparison fixture shows that cascade can drop expected
+            # content. Stateless lesson turns are validated (#375).
+            verifier=verifier if checkpointer is None else None,
             checkpointer=checkpointer,
             memory_window=settings.memory_window,
             memory_token_budget=settings.memory_token_budget,
         )
 
-    agent = graph(memory_saver() if settings.memory_enabled else None)
-    stateless_agent = graph(None) if settings.memory_enabled else agent
+    agent = graph(memory_saver() if settings.memory_enabled else None, verifier)
+    stateless_agent = (
+        graph(None, verifier) if settings.memory_enabled else agent
+    )
     return Runtime(
         retriever=setup.retriever,
         llm=llm,
@@ -305,6 +352,8 @@ async def build_runtime(settings: Settings) -> Runtime:
         packs=packs,
         pack_store=pack_store,
         lesson=lesson,
+        verifier=verifier,
+        grounding_judge=grounding_judge,
         exam_store=exam_store,
         exam_judges=exam_judges,
         exam_cache=exam_cache,

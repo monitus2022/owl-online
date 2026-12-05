@@ -201,3 +201,64 @@ async def test_build_runtime_isolates_a_corrupt_exam_bank(monkeypatch, tmp_path)
     # subject gets an adapter, and the store stays available for serving.
     assert built.exam_store is not None
     assert built.exam_judges == {"dada/judge": judge}
+
+
+async def test_build_runtime_wires_the_grounding_verifier(monkeypatch, tmp_path):
+    captured: dict[str, object] = {}
+
+    async def fake_compose(*args, **kwargs):
+        return SimpleNamespace(
+            retriever=object(), dims=1024, text_hash="hash", chunks_by_id={}
+        )
+
+    def fake_build_graph(retriever, llm, **kwargs):
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(runtime_module, "compose_retriever", fake_compose)
+    monkeypatch.setattr(runtime_module, "make_embedder", lambda *a, **k: object())
+    monkeypatch.setattr(runtime_module, "make_reranker", lambda *a, **k: object())
+    monkeypatch.setattr(runtime_module, "make_llm", lambda *a, **k: object())
+    monkeypatch.setattr(runtime_module, "build_graph", fake_build_graph)
+
+    built = await runtime_module.build_runtime(
+        Settings(
+            lesson_mode=True,
+            grounding_verify=True,
+            lore_path=tmp_path / "absent-lore",
+            subjects_path=tmp_path / "absent-subjects",
+        )
+    )
+
+    assert built.verifier is not None
+    assert captured["verifier"] is not None
+
+
+async def test_build_runtime_survives_a_failed_verifier_pin(monkeypatch, tmp_path):
+    async def fake_compose(*args, **kwargs):
+        return SimpleNamespace(
+            retriever=object(), dims=1024, text_hash="hash", chunks_by_id={}
+        )
+
+    def flaky_llm(*args, **kwargs):
+        if kwargs.get("model"):
+            raise RuntimeError("bad judge pin")
+        return object()
+
+    monkeypatch.setattr(runtime_module, "compose_retriever", fake_compose)
+    monkeypatch.setattr(runtime_module, "make_embedder", lambda *a, **k: object())
+    monkeypatch.setattr(runtime_module, "make_reranker", lambda *a, **k: object())
+    monkeypatch.setattr(runtime_module, "make_llm", flaky_llm)
+    monkeypatch.setattr(runtime_module, "build_graph", lambda *a, **k: object())
+
+    built = await runtime_module.build_runtime(
+        Settings(
+            lesson_mode=True,
+            grounding_verify=True,
+            lore_path=tmp_path / "absent-lore",
+            subjects_path=tmp_path / "absent-subjects",
+        )
+    )
+
+    assert built.verifier is None
+    assert built.agent is not None

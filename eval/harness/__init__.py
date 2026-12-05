@@ -39,6 +39,7 @@ from eval.harness.generation import (
 )
 from eval.harness.gold import GoldItem, load_gold
 from eval.harness.judging import (
+    CLAIM_JUDGE_MODEL,
     FAITHFUL_SYSTEM,
     JUDGE_MODEL,
     JUDGE_SYSTEM,
@@ -69,6 +70,7 @@ from eval.harness.retrieval import (
 )
 
 __all__ = [
+    "CLAIM_JUDGE_MODEL",
     "FAITHFUL_SYSTEM",
     "JUDGE_MODEL",
     "JUDGE_SYSTEM",
