@@ -1101,15 +1101,8 @@ def test_lesson_mode_uses_the_request_subject_card():
             },
         ) as response:
             body = "".join(response.iter_text())
-    bank = frames()
-    assert any(
-        any(line in system for line in bank.openers["charms"])
-        for system in llm.systems
-    )
-    assert not any(
-        any(line in system for line in bank.openers["dada"])
-        for system in llm.systems
-    )
+    assert any(PERSONAS["charms"].address in system for system in llm.systems)
+    assert not any(PERSONAS["dada"].address in system for system in llm.systems)
     rules = PERSONAS["charms"].grounding_rules(notes=True)
     assert any(rules in system for system in llm.systems)
     finals = [data for name, data in _parse_sse(body) if name == "final"]
@@ -1195,7 +1188,11 @@ class _SubjectEchoLlm(_Llm):
 
     def _label(self, system: str) -> str:
         bank = frames()
-        charms = (*bank.openers["charms"], *bank.closers["charms"])
+        charms = (
+            *bank.openers["charms"],
+            *bank.closers["charms"],
+            PERSONAS["charms"].address,
+        )
         return "Raman" if any(line in system for line in charms) else "Crane"
 
     async def generate(self, system: str, prompt: str, *, context=None) -> str:

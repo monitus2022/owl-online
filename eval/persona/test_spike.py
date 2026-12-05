@@ -51,21 +51,19 @@ def test_frame_bank_covers_every_professor() -> None:
         assert closer.strip()
 
 
-def test_split_frame_lesson_prompts_wrap_the_neutral_core() -> None:
+def test_split_frame_lesson_prompts_answer_first_and_end_with_the_closer() -> None:
     bank = load_frames()
     system, retry = split_frame_lesson_prompts(
         "in_pack", bank=bank, subject="potions", sample=0
     )
     opener, closer = bank.pick("potions", 0)
-    assert system.startswith(INSTRUCTION_HIERARCHY)
-    assert opener in system
-    assert closer in system
-    assert closer in retry
-    assert "You are O.W.L. Online" not in system
-    assert system.index(opener) < system.index("Every paragraph")
-    assert system.index(closer) > system.index("Every paragraph")
-    assert f'Open your answer with this line, exactly: "{opener}"' in system
-    assert f'Close with this question, exactly: "{closer}"' in system
+    for prompt in (system, retry):
+        assert prompt.startswith(INSTRUCTION_HIERARCHY)
+        # Arm C (#370): the lesson route is answer-first, so no opener.
+        assert opener not in prompt
+        assert prompt.endswith(f'Close with this question, exactly: "{closer}"')
+        assert "Answer the question directly in your first sentence" in prompt
+        assert "You are O.W.L. Online" not in prompt
 
 
 def test_split_frame_answer_parts_use_the_reviewed_pair() -> None:
