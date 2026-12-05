@@ -329,6 +329,8 @@ def test_ask_stream_routes_feedback_when_a_student_answer_is_present():
     events = _parse_sse(body)
     finals = [data for name, data in events if name == "final"]
     assert finals[0]["mode"] == "feedback"
+    assert finals[0]["verify_status"] is None
+    assert finals[0]["verify_factual"] == 0
 
 
 def test_ask_stream_rejects_the_old_generate_mode():

@@ -755,3 +755,18 @@ def test_remember_node_prefers_the_context_answer():
         "role": "assistant",
         "content": "unvalidated draft",
     }
+
+
+def test_remember_node_ignores_a_stale_context_answer_off_lesson():
+    result = remember_node(
+        {
+            "question": "q",
+            "answer": "feedback answer",
+            "context_answer": "old lesson draft",
+            "mode": "feedback",
+        }
+    )
+    assert result["messages"][-1] == {
+        "role": "assistant",
+        "content": "feedback answer",
+    }

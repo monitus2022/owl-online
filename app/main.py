@@ -1103,6 +1103,9 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
             evidence = evidence_payload(
                 result, enabled=app_settings.dev_evidence
             )
+            lesson_verify = mode == "lesson" and not bool(
+                final.get("abstained")
+            )
             payload: dict[str, object] = {
                 "answer": final.get("answer", ""),
                 "citations": final.get("citations", []),
@@ -1111,10 +1114,24 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
                 "typed_citations": typed,
                 "citation_errors": errors,
                 "scope": final.get("scope"),
-                "verify_status": final.get("verify_status"),
-                "verify_factual": int(final.get("verify_factual") or 0),
-                "verify_supported": int(final.get("verify_supported") or 0),
-                "verify_dropped": int(final.get("verify_dropped") or 0),
+                "verify_status": (
+                    final.get("verify_status") if lesson_verify else None
+                ),
+                "verify_factual": (
+                    int(final.get("verify_factual") or 0)
+                    if lesson_verify
+                    else 0
+                ),
+                "verify_supported": (
+                    int(final.get("verify_supported") or 0)
+                    if lesson_verify
+                    else 0
+                ),
+                "verify_dropped": (
+                    int(final.get("verify_dropped") or 0)
+                    if lesson_verify
+                    else 0
+                ),
                 "abstained": final.get("abstained", False),
                 "needs_input": final.get("needs_input", False),
                 "attempts": final.get("attempts", 1),
