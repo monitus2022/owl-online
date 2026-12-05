@@ -159,9 +159,7 @@ def test_a_frame_replaces_the_voice_but_keeps_the_card_rules() -> None:
         assert rules in prompt
         assert card.boundaries["exam"] in prompt
         assert prompt.index(rules) < prompt.index(closer)
-    assert card.compact_voice() in framed
-    assert card.compact_voice() in retry
-    assert "Professor" in framed
+    assert "Professor" not in framed
     assert "Professor" in integrated
     assert closer not in integrated
 

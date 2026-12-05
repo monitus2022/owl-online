@@ -198,11 +198,10 @@ def lesson_system_prompts(
     """Compose the lesson system prompt for the scope and persona.
 
     `frame` is the shipped split-frame path (#370): the hierarchy, then the
-    reviewed opener, then the card's compact register, then the neutral grounded
-    core with the generic tutor line removed, then the teaching shape and the
-    card's shared grounding rules, then the reviewed closer. The frame replaces
-    the address-and-examples voice block; the register, grounding, advice, record
-    and exam rules stay. `persona` is the integrated
+    reviewed opener, then the neutral grounded core with the generic tutor line
+    removed, then the teaching shape and the card's shared grounding rules, then
+    the reviewed closer. The frame replaces the card's voice lines only; the
+    grounding, advice, record and exam rules stay. `persona` is the integrated
     card path, kept for practice, feedback and the control arm. `persona_suffix`
     is the pre-#176 composition (rules, then the reviewed tone suffix) kept so
     the conformance eval can measure a before and after without a second code
@@ -221,15 +220,12 @@ def lesson_system_prompts(
         # the voice lines, not the contract (#370).
         core = base.replace(f"{LESSON_TUTOR} ", "", 1)
         core_retry = base_retry.replace(f"{LESSON_TUTOR} ", "", 1)
-        register = (
-            f"{persona.compact_voice()}\n\n" if persona is not None else ""
-        )
         rules = persona.grounding_rules(notes=True) if persona is not None else ""
         rules_block = f"\n\n{rules}" if rules else ""
         return (
-            f"{prefix}{opener}\n\n{register}{core}\n\n"
+            f"{prefix}{opener}\n\n{core}\n\n"
             f"{LESSON_TEACHING_SHAPE}{rules_block}\n\n{closer}",
-            f"{prefix}{opener}\n\n{register}{core_retry}\n\n"
+            f"{prefix}{opener}\n\n{core_retry}\n\n"
             f"{LESSON_TEACHING_SHAPE}{rules_block}\n\n{closer}",
         )
     if persona is not None:

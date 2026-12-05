@@ -109,26 +109,6 @@ class Persona:
             lines.append(f"Voice examples (do not copy them verbatim): {quoted}")
         return lines
 
-    def compact_voice(self) -> str:
-        """The register without humour and examples, for the framed lesson prompt.
-
-        The frame carries the bookends; this block carries the stance, pacing and
-        correcting move that shape the body. The examples are left out because
-        they are the deferred examples-led arm (#368) and they add prompt weight
-        the length budget notices.
-        """
-        lines = [
-            f"You are {self.address}, a {self.role}.",
-            f"Speak in this register: {_sentence(self.tone)}",
-            _sentence(self.stance),
-            _sentence(self.pacing),
-        ]
-        if self.signature:
-            lines.append(f"Signature move: {_sentence(self.signature)}")
-        if self.pet_peeve:
-            lines.append(f"Correct this first: {_sentence(self.pet_peeve)}")
-        return " ".join(lines)
-
     def answer_suffix(self) -> str:
         """The tone instruction appended to a grounded answer prompt.
 
