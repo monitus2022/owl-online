@@ -35,6 +35,7 @@ RAG eval lesson path compose the production frame.
 |---|---|---|---:|---|---:|
 | Integrated `20261204T123845Z`, `20261204T113640Z` | Card preamble | Card suffix | 0.5250 | Potions 0/8 | 7/30 |
 | v2 `20261205T081917Z`, `20261205T083229Z` | v2 frames, no card rules | v2 frame | 0.8500 | none | 4/30 |
+| v2 + rules `20261205T083613Z` | v2 frames + card rules | v2 frame | not re-run | n/a | 4/30 |
 | v3 `20261205T085051Z`, `20261205T084058Z` | v3 voice-only frames + rules | v3 frame | 0.7750 | Potions 3/8 | 6/30 |
 | Arm B `20261205T093006Z`, `20261205T091854Z` | v3 frames + compact register + rules | v3 frame | 0.7750 | Charms 3/8 | 6/30 |
 
