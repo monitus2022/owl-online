@@ -145,7 +145,11 @@ _CLAUSE_SPLIT = re.compile(
 TokenSink = Callable[[str], None]
 StageSink = Callable[[str], None]
 AbstainReason = Literal[
-    "no_evidence", "uncited", "refused", "missing_scope_citation"
+    "no_evidence",
+    "uncited",
+    "refused",
+    "missing_scope_citation",
+    "unsupported",
 ]
 LessonScope = Literal["in_pack", "mixed", "off_pack", "abstained"]
 

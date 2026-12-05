@@ -20,7 +20,12 @@ against its register with an owner-adopted nine-case calibration, and the final
 run records the Potions and Transfiguration gap under the strict bar (#342);
 the #368 split-frame spike then passed on lesson and answer, and #370 ships
 the production frame under `three-layer-v1` with a recorded core-shape
-exception; #375 adds the claim-level validator next; each subject's static room
+exception; #375 adds the claim-level metric and a Mistral-Small lesson-core
+validator that runs on the stateless lesson route, drops unsupported factual
+sentences and abstains below a 0.30 support floor, lifting binary core
+faithfulness from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9856
+without a deterministic regression, with threaded follow-ups recorded as the
+remaining gap tracked by #377; each subject's static room
 copy owns the first-turn greeting, abstain note and Ask placeholder, with one
 owner per line (#355); the web room sends explicit
 Ask, Practice or Feedback on every chat request, and practice and feedback are
@@ -60,8 +65,9 @@ Run these from the repository root.
 - Persona authoring check: `uv run python scripts/author_persona.py check` (runs in CI; all four non-DADA cards are migrated and `--strict` passes; DADA is the standalone seed outside the pipeline)
 - Eval harness tests: `pytest eval/`
 - Eval gate: `uv run python scripts/run_eval.py --check`
-- RAG eval: `uv run python scripts/run_rag_eval.py` (or `uv run python scripts/run_eval.py --rag`)
+- RAG eval: `uv run python scripts/run_rag_eval.py` (or `uv run python scripts/run_eval.py --rag`); the validated arm is the default, and `--no-grounding-verify` runs the before arm
 - RAG gate: `uv run python scripts/run_rag_eval.py --check` (or `uv run python scripts/run_eval.py --rag --check`)
+- Claim calibration: `uv run python scripts/run_rag_eval.py --calibrate-claims` (host-only; needs the published packs, the local embedder and an OpenRouter key)
 - Explicit-mode gate: `uv run python scripts/measure_explicit_modes.py --check` (deterministic; `--host` adds the live lesson-node cases and needs the published packs and the local embedder)
 - Voice conformance: `uv run python scripts/run_persona_eval.py --voice --samples 2` (host-only; needs the published packs and the local embedder; the strict bar and the recorded Potions/Transfiguration exception are in `eval/README.md`)
 

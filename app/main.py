@@ -224,6 +224,9 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
                     lesson_top_k=app_settings.lesson_top_k,
                     lesson_min_score=app_settings.lesson_min_score,
                     lesson_fallback=app_settings.lesson_fallback,
+                    verifier=(
+                        built.verifier if checkpointer is None else None
+                    ),
                     checkpointer=checkpointer,
                     memory_window=app_settings.memory_window,
                     memory_token_budget=app_settings.memory_token_budget,

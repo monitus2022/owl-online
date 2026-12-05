@@ -20,7 +20,7 @@ from app.pipeline.retrieve.retriever import DEFAULT_RRF_K
 from app.providers.bedrock import DEFAULT_EMBED_DIMS, DEFAULT_EMBED_MODEL, DEFAULT_MODEL
 from app.providers.local import DEFAULT_MODEL as LOCAL_EMBED_MODEL
 from app.providers.openrouter import DEFAULT_MODEL as GENERATOR_MODEL
-from eval.harness import JUDGE_MODEL
+from eval.harness import CLAIM_JUDGE_MODEL, JUDGE_MODEL
 
 MANIFEST = tomllib.loads(
     (Path(__file__).resolve().parents[1] / "config" / "manifest.toml").read_text(encoding="utf-8")
@@ -37,6 +37,13 @@ def test_manifest_pins_the_generator():
 
 def test_manifest_pins_the_judge():
     assert MANIFEST["judge"]["model"] == JUDGE_MODEL
+
+
+def test_manifest_pins_the_claim_judge():
+    assert MANIFEST["judge"]["claim"]["model"] == CLAIM_JUDGE_MODEL
+    assert MANIFEST["judge"]["claim"]["model"] == Settings.model_fields[
+        "grounding_verify_model"
+    ].default
 
 
 def test_manifest_pins_the_reranker():

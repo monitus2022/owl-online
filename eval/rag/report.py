@@ -91,6 +91,11 @@ def render_report(report: RagReport) -> str:
         f"at-or-over-limit={lesson.length_violations}",
         f"  judged={lesson.judged} faithfulness={_rate(lesson.faithfulness_rate)} "
         f"whole={_rate(lesson.faithfulness_rate_whole)}",
+        f"  claims judged={lesson.claim_judged} "
+        f"support={_rate(lesson.claim_support_rate)} "
+        f"unsupported={lesson.claim_unsupported} "
+        f"parse failures={lesson.claim_parse_failures}",
+        f"  grounding verify: {report.verification or 'off'}",
         "",
         "multi-turn",
         f"  conversations={multiturn.conversations} turns={multiturn.turns}",

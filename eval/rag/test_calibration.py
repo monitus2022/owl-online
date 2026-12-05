@@ -131,3 +131,93 @@ def test_evidence_prompt_rejects_unresolved_ids():
 class _EmptyPacks:
     def get(self, subject: str):
         return None
+
+
+def test_claim_outcome_matches_the_answer_label():
+    from eval.rag.calibration import _claim_outcome_matches
+
+    assert _claim_outcome_matches("supported", 2, 2) is True
+    assert _claim_outcome_matches("supported", 2, 1) is False
+    assert _claim_outcome_matches("partial", 2, 1) is True
+    assert _claim_outcome_matches("partial", 2, 0) is False
+    assert _claim_outcome_matches("unsupported", 2, 1) is True
+    assert _claim_outcome_matches("unsupported", 2, 2) is False
+    assert _claim_outcome_matches("supported", 0, 0) is False
+
+
+@pytest.mark.asyncio
+async def test_run_claim_calibration_scores_the_hand_labels():
+    import json
+    from types import SimpleNamespace
+
+    from app.knowledge.materials import Material
+    from eval.rag.calibration import run_claim_calibration
+
+    material = Material(
+        material_id="dada-note",
+        subject="dada",
+        topic="dark-creatures",
+        concept="dada-creature-boggart",
+        kind="creature",
+        text="A boggart takes the shape of your fear.",
+        review_status="reviewed",
+        source_refs=[],
+    )
+
+    class _Pack:
+        def find_material(self, material_id):
+            return material if material_id == "dada-note" else None
+
+    class _Packs:
+        def get(self, subject):
+            return _Pack() if subject == "dada" else None
+
+    def item(item_id, label, answer):
+        return CalibrationItem(
+            item_id=item_id,
+            slice_name="in_pack",
+            question="q",
+            answer=answer,
+            material_ids=("dada-note",),
+            chunk_ids=(),
+            label=label,
+            label_source="owner-adopted 2026-11-13",
+        )
+
+    def reply(*pairs):
+        return json.dumps(
+            {
+                "sentences": [
+                    {"index": i, "factual": True, "supported": supported}
+                    for i, supported in enumerate(pairs, 1)
+                ]
+            }
+        )
+
+    class _Judge:
+        def __init__(self):
+            self.replies = [reply(True, True), reply(True, False), reply(False, False)]
+            self.calls = 0
+
+        async def generate(self, system, prompt, context=None):
+            value = self.replies[self.calls]
+            self.calls += 1
+            return value
+
+    stack = SimpleNamespace(
+        runtime=SimpleNamespace(pack_store=_Packs()),
+        chunks_by_id={},
+        claim_judge=_Judge(),
+    )
+    report = await run_claim_calibration(
+        [
+            item("one", "supported", "A boggart takes your fear. It prefers dark places."),
+            item("two", "partial", "A boggart takes your fear. It haunts houses."),
+            item("three", "unsupported", "It is a ghost. It haunts houses."),
+        ],
+        stack,
+    )
+    assert report.total == 3
+    assert report.agreement == 1.0
+    assert report.parse_failures == 0
+    assert report.ok is True

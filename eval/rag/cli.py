@@ -9,6 +9,11 @@ import sys
 from pathlib import Path
 
 from app.config import Settings
+from eval.rag.calibration import (
+    load_calibration,
+    render_claim_calibration,
+    run_claim_calibration,
+)
 from eval.rag.check import CheckError, check_rag, render_check
 from eval.rag.report import (
     latest_report,
@@ -17,7 +22,7 @@ from eval.rag.report import (
     to_dict,
     write_report,
 )
-from eval.rag.runner import run_rag_eval
+from eval.rag.runner import build_stack, run_rag_eval
 from eval.results import REPO, RESULTS_DIR
 
 
@@ -49,6 +54,32 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--check", action="store_true")
     parser.add_argument(
+        "--grounding-verify",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help=(
+            "validate the lesson core and buffer before streaming (#375); "
+            "the pinned baseline is the validated arm, so the before arm "
+            "needs --no-grounding-verify"
+        ),
+    )
+    parser.add_argument(
+        "--min-support",
+        type=float,
+        default=None,
+        help="override OWL_GROUNDING_VERIFY_MIN_SUPPORT for this run",
+    )
+    parser.add_argument(
+        "--calibration",
+        type=Path,
+        default=REPO / "eval" / "rag" / "fixtures" / "faithfulness_calibration.jsonl",
+    )
+    parser.add_argument(
+        "--calibrate-claims",
+        action="store_true",
+        help="run the claim-level judge calibration and print the agreement",
+    )
+    parser.add_argument(
         "--latest",
         type=Path,
         default=None,
@@ -71,11 +102,34 @@ def _check(args: argparse.Namespace) -> int:
     return 0 if report.passed else 1
 
 
-async def _run(args: argparse.Namespace) -> int:
+async def _calibrate(args: argparse.Namespace) -> int:
     settings = Settings(
         persona=True,
         lesson_mode=True,
         lesson_fallback=True,
+        grounding_verify=False,
+    )
+    stack = await build_stack(settings, args.cache)
+    try:
+        report = await run_claim_calibration(
+            load_calibration(args.calibration), stack
+        )
+    finally:
+        await stack.aclose()
+    print(render_claim_calibration(report))
+    return 0 if report.ok else 1
+
+
+async def _run(args: argparse.Namespace) -> int:
+    overrides = {}
+    if args.min_support is not None:
+        overrides["grounding_verify_min_support"] = args.min_support
+    settings = Settings(
+        persona=True,
+        lesson_mode=True,
+        lesson_fallback=True,
+        grounding_verify=args.grounding_verify,
+        **overrides,
     )
     report = await run_rag_eval(
         settings=settings,
@@ -108,6 +162,7 @@ async def _run(args: argparse.Namespace) -> int:
                     "lesson_sample",
                     "settings",
                     "score_contract",
+                    "verification",
                 )
                 if existing.get(key) != payload.get(key)
             ]
@@ -134,12 +189,20 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.check and args.write_baseline:
         parser.error("--check and --write-baseline are mutually exclusive")
+    if args.calibrate_claims and (args.check or args.write_baseline):
+        parser.error("--calibrate-claims cannot be combined with --check or --write-baseline")
+    if args.min_support is not None and not 0.0 <= args.min_support <= 1.0:
+        parser.error("--min-support must be between 0 and 1")
+    if args.calibrate_claims and args.min_support is not None:
+        parser.error("--calibrate-claims does not use --min-support")
     if args.latest is not None and not args.check:
         parser.error("--latest is only used with --check")
     if args.sample < 1:
         parser.error("--sample must be at least 1")
     if args.write_baseline and args.sample != 30:
         parser.error("--write-baseline requires the pinned --sample 30")
+    if args.calibrate_claims:
+        return asyncio.run(_calibrate(args))
     if args.check:
         return _check(args)
     return asyncio.run(_run(args))

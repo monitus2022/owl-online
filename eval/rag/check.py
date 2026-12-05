@@ -52,6 +52,7 @@ COUNT_METRICS = frozenset(
         "lesson_mixed_count",
         "lesson_off_pack_count",
         "lesson_judged",
+        "lesson_claim_parse_failures",
         "multiturn_conversations",
         "multiturn_turns",
     }
@@ -127,6 +128,7 @@ def check_rag(
             "lesson_sample",
             "settings",
             "score_contract",
+            "verification",
         )
         if baseline_report.get(key) != latest_report.get(key)
     )

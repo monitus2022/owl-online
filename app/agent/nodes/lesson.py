@@ -8,8 +8,13 @@ from langgraph.config import get_stream_writer
 from app.agent.persona import Persona, resolve_card
 from app.agent.state import AgentState
 from app.knowledge.lesson import LessonSelector
-from app.pipeline.generate.frames import frames, lesson_parts
+from app.pipeline.generate.frames import (
+    frame_choice,
+    frames,
+    lesson_parts,
+)
 from app.pipeline.generate.lesson import ask_lesson
+from app.pipeline.generate.verify import ClaimVerifier
 from app.providers.contracts import Llm, Retriever
 
 
@@ -27,6 +32,7 @@ async def lesson_node(
     personas: Mapping[str, Persona] | None = None,
     default_subject: str | None = None,
     fallback: bool = True,
+    verifier: ClaimVerifier | None = None,
 ) -> dict[str, object]:
     writer = get_stream_writer()
 
@@ -45,11 +51,20 @@ async def lesson_node(
         default_subject=default_subject or active_subject,
     )
     question = state.get("standalone_question") or state["question"]
+    bank = frames()
     frame = (
-        lesson_parts(frames(), subject=active_subject, question=question)
+        lesson_parts(bank, subject=active_subject, question=question)
         if active is not None
         else None
     )
+    frame_lines = (
+        bank.pick(active_subject, frame_choice(question))
+        if active is not None
+        else None
+    )
+    # A validated lesson must not expose an unverified draft, so the claim pass
+    # runs before any token reaches the client (#375). Answer, practice and
+    # feedback keep their streaming paths.
     result = await ask_lesson(
         question,
         selector=selector,
@@ -59,11 +74,13 @@ async def lesson_node(
         fallback=fallback,
         top_k=top_k,
         min_score=min_score,
-        on_token=emit,
-        on_reset=reset,
+        on_token=None if verifier is not None else emit,
+        on_reset=None if verifier is not None else reset,
         max_retries=max_retries,
         persona=active,
         frame=frame,
+        frame_lines=frame_lines,
+        verifier=verifier,
         student_name=state.get("student_name"),
         prompt_question=state["question"],
         conversation_context=state.get("conversation_context"),
@@ -71,6 +88,10 @@ async def lesson_node(
     if result.abstained and active is not None:
         # Keep the abstention contract; only the user-facing line changes.
         result = replace(result, answer=active.abstain_response())
+    if verifier is not None and result.answer.strip():
+        # The whole validated answer, including an abstention, is sent as one
+        # token after the check.
+        emit(result.answer)
     return {
         "chunks": result.chunks,
         "answer": result.answer,

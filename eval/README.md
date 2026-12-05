@@ -739,7 +739,7 @@ scores voice 0.8500 with every professor above the bar, frame presence 19/20
 opener and 20/20 closer, and core teaching shape 0/20; the core body is a shared
 encyclopedic register. The companion RAG run (`20261205T134059Z`) reports core
 faithfulness 8/30 and whole-answer 5/30. The core shape is a recorded exception;
-claim-level faithfulness and a lesson-core validator are #375.
+the claim-level metric and the lesson-core validator landed in #375 (below).
 
 The 2026-12-04 recorded run (`20261204T215621Z`, frames `voice-frames-v2`) passes:
 voice 0.9778 split frame vs 0.5111 control; Potions 9/9 and Transfiguration 9/9;
@@ -786,6 +786,55 @@ baseline and the candidate sit at 0, while the gate requires an improvement
 beyond the noise band. Read the core-shape result as a reported guard with the
 recorded owner exception until #375 changes the body; do not read a 0/20 as a
 new regression.
+
+### Claim-level faithfulness and the lesson validator (#375)
+
+The binary faithfulness judge stays the gated metric. Beside it, the lesson
+runner reports a sentence-level claim judge:
+
+- the core is split into sentence-level claims;
+- the claim judge returns `factual` and `supported` per sentence;
+- the report gives supported factual sentences over total factual sentences,
+  the number of unsupported sentences, and the claim-judge parse failures;
+- `lesson_claim_parse_failures` is a zero-band count; the support rate is
+  reported and not yet gated by a drop band.
+
+The claim judge is pinned separately from the binary judge in
+`config/manifest.toml` (`[judge.claim]`). It is Mistral Small 3.2 24B, a
+different family from the Qwen generator, chosen for latency: a DeepSeek claim
+judge calibrated 16/16 but one uncached check took 44s, while Mistral measured
+3-8s on the same prompt. The Mistral calibration agrees on 15 of 16
+owner-adopted answers, with one lenient miss (`cal-02`), zero parse failures and
+adopted thresholds.
+
+Calibrate and run:
+
+```
+uv run python scripts/run_rag_eval.py --calibrate-claims
+uv run python scripts/run_rag_eval.py                              # validated (shipped)
+uv run python scripts/run_rag_eval.py --no-grounding-verify        # before arm
+uv run python scripts/run_rag_eval.py --min-support 0.4            # report-only; re-pin for a gate
+```
+
+The validator segments the reviewed frame off, checks only the core, drops
+unsupported factual sentences, keeps non-factual prose, re-grounds the citations
+and abstains when support falls below the floor. The stateless lesson route
+buffers until the check finishes and then sends the validated answer as one
+token; answer, practice, feedback and threaded follow-ups keep token streaming.
+Threaded follow-ups are unvalidated for this release: a validated reply becomes
+the next turn's context, and the measured arm changed later comparison drafts
+and lost expected citations. That is the remaining gap (#377).
+
+The 2026-12-05 runs (`20261205T193428Z` off, `20261205T193926Z` on; the
+post-review reproduction is `20261205T200424Z`) lift binary core faithfulness
+from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9856, with scope
+accuracy, citation recall, false refusal, citation validity and the multi-turn
+metrics unchanged. The post-validation claim rate is measured by the same judge
+that selected the drops, so the binary judge carries the independent evidence.
+The run record is `docs/runs/2026-12-06-375-claim-validator.md`. The gate
+baseline is pinned to the validated run and the `verification` block is part of
+the fixture check, so the before arm is a comparison run, not a valid gate
+target.
 
 ## Routing contracts (#217)
 

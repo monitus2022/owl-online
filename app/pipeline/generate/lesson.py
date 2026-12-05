@@ -49,6 +49,7 @@ from app.pipeline.generate.guards import (
     leaks_instructions,
     prompt_markers,
 )
+from app.pipeline.generate.verify import ClaimCheck, ClaimVerifier
 from app.providers.contracts import Llm, Retriever
 from app.schemas import Chunk
 from app.trace import current_tracer, prompt_fingerprint
@@ -616,6 +617,8 @@ async def ask_lesson(
     persona: Persona | None = None,
     persona_suffix: str | None = None,
     frame: tuple[str, str] | None = None,
+    frame_lines: tuple[str, str] | None = None,
+    verifier: ClaimVerifier | None = None,
     student_name: str | None = None,
     prompt_builder: Callable[[LessonScope], tuple[str, str]] | None = None,
     max_retries: int = 1,
@@ -639,6 +642,12 @@ async def ask_lesson(
     also leaves a paragraph uncited, the paragraph retry takes precedence.
     Placement alone is not a reason to refuse, and a refusal is final only when
     no answerable draft exists, exactly like the corpus path.
+
+    `frame_lines` are the reviewed opener and closer the prompt asked for. When
+    a `verifier` is supplied, the final answer's core is checked sentence by
+    sentence against the notes, unsupported factual sentences are dropped, and
+    the answer abstains when too little of the core is supported. The reviewed
+    frame is never edited, and citations are re-grounded after the edit.
 
     `prompt_question` keeps the student's wording in the prompt while selection
     and retrieval use the rewritten `question`. `conversation_context` is a
@@ -792,6 +801,12 @@ async def ask_lesson(
         scope,
         conversation_context=conversation_context,
     )
+    note_parts: list[str] = []
+    if materials:
+        note_parts.append(f"Lesson notes:\n{render_materials(materials)}")
+    if chunks:
+        note_parts.append(f"Excerpts:\n{render_evidence(chunks)}")
+    claim_notes = "\n\n".join(note_parts)
 
     require_material = scope in ("in_pack", "mixed")
     require_book = scope in ("mixed", "off_pack")
@@ -886,11 +901,76 @@ async def ask_lesson(
             scope="abstained",
         )
     else:
-        result = replace(
-            result,
-            answer=_label_answer(result.answer, scope),
-            scope=scope,
-        )
+        result = replace(result, scope=scope)
+        if verifier is not None:
+            check: ClaimCheck = await verifier.check(
+                question=prompt_question,
+                answer=result.answer,
+                notes=claim_notes,
+                opener=(frame_lines or ("", ""))[0],
+                closer=(frame_lines or ("", ""))[1],
+            )
+            if tracer is not None:
+                tracer.emit(
+                    "lesson_verify",
+                    factual=check.factual,
+                    supported=check.supported,
+                    dropped=len(check.dropped),
+                    support_rate=round(check.support_rate, 4),
+                    parse_failed=check.parse_failed,
+                    judge_failed=check.judge_failed,
+                    too_low=check.too_low,
+                )
+            if check.judge_failed:
+                logger.warning(
+                    "grounding verify: judge call failed; serving the "
+                    "unverified lesson core"
+                )
+            elif check.parse_failed:
+                logger.warning(
+                    "grounding verify: judge reply was unusable; serving the "
+                    "unverified lesson core"
+                )
+            elif check.too_low:
+                logger.warning(
+                    "grounding verify: support %d/%d below threshold; abstaining",
+                    check.supported,
+                    check.factual,
+                )
+                result = AskResult(
+                    ABSTAIN_MESSAGE,
+                    abstained=True,
+                    abstain_reason="unsupported",
+                    scope="abstained",
+                )
+            elif check.changed:
+                regrounded = ground_lesson_answer(
+                    check.answer, materials, chunks, scope=scope
+                )
+                lost_material = require_material and not regrounded.material_citations
+                lost_book = require_book and not cited_book_ids(
+                    regrounded.answer, chunks
+                )
+                if regrounded.abstained or lost_material or lost_book:
+                    # Dropping the only sentence in a required citation space
+                    # would silently weaken the mixed/off-pack contract.
+                    result = AskResult(
+                        ABSTAIN_MESSAGE,
+                        abstained=True,
+                        abstain_reason="unsupported",
+                        scope="abstained",
+                    )
+                else:
+                    result = replace(
+                        result,
+                        answer=regrounded.answer,
+                        citations=regrounded.citations,
+                        material_citations=regrounded.material_citations,
+                        typed_citations=regrounded.typed_citations,
+                        chunks=regrounded.chunks,
+                    )
+        if not result.abstained:
+            result = replace(result, answer=_label_answer(result.answer, scope))
 
     final_system = attempt_system
     final_result = replace(
