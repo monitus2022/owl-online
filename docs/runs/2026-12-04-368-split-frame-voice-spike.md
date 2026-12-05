@@ -186,6 +186,10 @@ uv run python scripts/run_eval.py --check
 uv run python scripts/run_rag_eval.py --check
 ```
 
+The command now passes the subject card to the split-frame arm, which the
+recorded run did not. It will not reproduce the exact prompts or numbers above;
+the numbers are what ran, and the #370 record measures the corrected arm.
+
 Use a fresh cache directory for a latency comparison. A warm cache serves the
 control from disk and makes the control latency a cache hit rather than a
 generation.

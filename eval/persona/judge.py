@@ -253,7 +253,9 @@ def strip_identity(
     """
     stripped = re.sub(r"\[[^\]]*\]", "", answer)
     tokens: set[str] = set()
-    for persona in personas.values():
+    for subject, persona in personas.items():
+        tokens.add(subject)
+        tokens.add(persona.subject)
         tokens.add(persona.address)
         tokens.add(persona.name)
         tokens.update(persona.name.split())

@@ -131,6 +131,20 @@ async def test_persona_prefix_follows_the_hierarchy():
     assert system.endswith("What did you measure?")
 
 
+async def test_student_note_follows_the_persona_suffix():
+    chunks = [_chunk("b1-c01-0000", _TWO_LEG, text="Rowan trims the wick")]
+    llm = _Llm("[b1-c01-0000]")
+    await ask(
+        "Who trims the wick?",
+        retriever=_Retriever(chunks),
+        llm=llm,
+        persona_suffix="Close with this question.",
+        student_name="Ada",
+    )
+    system, _ = llm.calls[0]
+    assert system.index("Close with this question.") < system.index("Ada")
+
+
 async def test_prompt_contains_excerpt_ids_and_question():
     chunks = [_chunk("b1-c01-0000", _TWO_LEG, text="Rowan trims the wick")]
     llm = _Llm("[b1-c01-0000]")

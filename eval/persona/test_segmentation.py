@@ -47,6 +47,15 @@ def test_whitespace_is_collapsed_but_paragraphs_are_kept() -> None:
     assert result.core == "First paragraph.\n\nSecond paragraph."
 
 
+def test_a_closer_that_does_not_end_the_answer_is_not_removed() -> None:
+    answer = f"{OPENER}\n\n{CLOSER}\n\nA core sentence."
+    result = segment_answer(answer, opener=OPENER, closer=CLOSER)
+    assert result.opener_found
+    assert not result.closer_found
+    assert result.core.startswith(CLOSER)
+    assert result.core.endswith("A core sentence.")
+
+
 def test_an_empty_frame_is_a_no_op() -> None:
     result = segment_answer("Core only.", opener="", closer="")
     assert result.core == "Core only."

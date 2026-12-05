@@ -33,6 +33,7 @@ if TYPE_CHECKING:
 REPO_ROOT = Path(__file__).resolve().parents[3]
 FRAMES_PATH = REPO_ROOT / "config" / "voice_frames.toml"
 FRAME_VERSION = "voice-frames-v4"
+FRAME_TEMPLATE_VERSION = "frame-templates-v1"
 MIN_FRAMES = 2
 _DIGIT = re.compile(r"\d")
 _CITATION = re.compile(r"[\[\]]")
@@ -161,7 +162,10 @@ def answer_scope(bank: FrameBank, *, subject: str, persona: Persona) -> str:
     answer prompt. A frame or boundary edit changes the scope and invalidates
     cached answers.
     """
-    payload = f"{bank.scope(subject)}\n{persona.grounding_rules()}"
+    payload = (
+        f"{FRAME_TEMPLATE_VERSION}\n{bank.scope(subject)}\n"
+        f"{persona.grounding_rules()}"
+    )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:8]
 
 
@@ -185,7 +189,7 @@ def answer_parts(
     The frame replaces only the card's voice lines. The grounding, advice,
     record and exam rules stay attached to the closer, so the framed answer is
     compared against the integrated card on voice alone, not on a weaker
-    contract.
+    contract. The student and conversation notes may follow the closer.
     """
     opener, closer = lesson_parts(bank, subject=subject, question=question)
     # The closer is the last line the model reads, the same as the lesson path.
@@ -195,6 +199,7 @@ def answer_parts(
 __all__ = [
     "FRAME_VERSION",
     "FRAMES_PATH",
+    "FRAME_TEMPLATE_VERSION",
     "FrameBank",
     "answer_parts",
     "answer_scope",

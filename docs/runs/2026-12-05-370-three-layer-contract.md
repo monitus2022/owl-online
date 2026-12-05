@@ -9,6 +9,19 @@
 - Fixtures: voice `e08de5cd058b`; lesson `de4e373b1acf`; multi-turn `1a86ba5c554d`
 - Artifacts: `eval/results/persona-20261205T135228Z.json`, `eval/results/rag-20261205T134059Z.json` (local, gitignored)
 
+## Configuration
+
+| Field | Value |
+|---|---|
+| Voice generator | `openrouter/qwen/qwen3-30b-a3b-instruct-2507`, temperature 0.7 |
+| Voice judge | `openrouter/deepseek/deepseek-v4.1-flash-1017`, temperature 0.0 |
+| RAG generator | `openrouter/qwen/qwen3-30b-a3b-instruct-2507`, temperature 0.0 |
+| RAG judge | `openrouter/deepseek/deepseek-v4.1-flash-1017`, temperature 0.0 |
+| Samples | 2 per voice scenario; 30 judged lesson items |
+| Frame bank | `config/voice_frames.toml`, `voice-frames-v4` |
+| Packs | Charms 1.0.0 `12e1ee2fe077a004`, DADA 1.0.0 `e7139cbcc23eaa5c`, Herbology 1.0.0 `da6804d846814ec9`, Potions 1.0.0 `bc75045e02412ffe`, Transfiguration 1.0.0 `81c6cd2c91cb975f` |
+| Cache | Fresh voice cache for the shipped run |
+
 ## Why the contract changed
 
 The old `three-layer-v0` judges saw the whole answer. That scored the reviewed
@@ -26,16 +39,18 @@ defensible.
 
 | Arm | Contract | Voice | Core shape | Faithfulness |
 |---|---|---:|---:|---:|
-| Integrated | v0 | 0.5250 | 4/20 whole | 7/30 whole |
-| v2 claim-bearing frame | v0 | 0.8500 | not rerun | 4/30 whole |
-| v3 voice-only frame | v0 | 0.7750 | 0/20 whole | 5/30 whole |
+| Integrated | v0 | 0.5250 | 9/20 whole | 7/30 whole |
+| v2 claim-bearing frame | v0 | 0.8500 | 4/20 whole | 4/30 whole |
+| v3 voice-only frame | v0 | 0.7750 | 4/20 whole | 6/30 whole |
 | Arm C answer-first 160w | v0/v1 | 0.7000, Potions 3/8 | 0/20 whole | 5/30 |
-| Arm D frame + compact register | v1 | not run | n/a | 1/30, gate fail |
-| v4 frame | v1 | 0.8500 | 0/20 core | 8/30 core |
+| Arm D frame + compact register | v1 | not run | n/a | 1/30 core |
+| v4 frame | v1 | 0.8500 | 2/20 whole, 0/20 core | 5/30 whole, 8/30 core |
 
 The v0 numbers remain valid records of the old contract and are not comparable
 with v1. Arm D was reverted: the compact register made the body more
-voice-forward and collapsed grounding.
+voice-forward and collapsed grounding. The v4 whole-answer guard is lower than
+v3's (shape 4/20 to 2/20, faithfulness 6/30 to 5/30); the gated core metric is
+8/30, which is the number the contract uses.
 
 ## Voice and shape (v4, v1)
 
@@ -47,8 +62,15 @@ voice-forward and collapsed grounding.
 | Potions | 6 | 8 |
 | Transfiguration | 7 | 8 |
 
-Voice 34/40 = 0.8500, every professor above the 0.50 bar. Frame presence 19/20
-opener and 20/20 closer. Deterministic checks: route, topic, scope, citation
+Voice 34/40 = 0.8500, every professor above the 0.50 bar.
+
+| Route | Passes | Checked | Rate |
+|---|---:|---:|---:|
+| lesson | 18 | 20 | 0.9000 |
+| answer | 10 | 10 | 1.0000 |
+| practice | 6 | 10 | 0.6000 |
+
+Frame presence 19/20 opener and 20/20 closer. Deterministic checks: route, topic, scope, citation
 retention and abstention accuracy 1.0000; boundary, style and length violations
 0; judge and voice parse failures 0; errors 0.
 
@@ -66,7 +88,7 @@ judged 1).
 
 ## RAG (v1, gated)
 
-| Metric | Pinned baseline | Integrated | This run |
+| Metric | v0 baseline (historical) | Integrated | This run |
 |---|---:|---:|---:|
 | Core faithfulness | 0.1333 | 0.2333 whole | 0.2667 |
 | Whole-answer faithfulness (guard) | 0.1333 | 0.2333 | 0.1667 |
@@ -77,9 +99,11 @@ judged 1).
 | Mean words / max / violations | 198.8 / 291 / 11 | 207.3 / 338 / 19 | 198.2 / 312 / 14 |
 | Multi-turn citation / comparison | 0.5758 / 0.1667 | 0.6061 / 0.2500 | 0.6364 / 0.2500 |
 
-The gate passes. Core faithfulness is 8/30, three answers better than the
-whole-answer number because the frame lines were costing support, and one answer
-above the integrated prompt. The whole-answer guard stays visible at 5/30.
+The gate passes. The gate baseline was re-pinned to this `three-layer-v1` run,
+so the v0 column above is historical and is not the gate reference. Core
+faithfulness is 8/30, three answers better than the whole-answer number because
+the frame lines were costing support, and one answer above the integrated
+prompt. The whole-answer guard stays visible at 5/30.
 
 ## Decision
 

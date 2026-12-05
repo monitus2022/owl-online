@@ -347,11 +347,10 @@ async def ask(
     draft. The grounding check still runs on the complete answer, so a streamed
     draft can still end in abstention.
 
-    `persona_prefix` adds a reviewed voice opener after the instruction
-    hierarchy and before the grounding rules. It is for the #368 split-frame
-    experiment; the default path leaves it unset. `persona_suffix` adds a
-    reviewed tone instruction after the grounding rules. Neither replaces the
-    rules: the suffix is appended, so citations and abstention still apply.
+    `persona_prefix` adds the reviewed frame opener after the instruction
+    hierarchy and before the grounding rules. Production sets it on the answer
+    and lesson paths. `persona_suffix` adds the grounding rules and the reviewed
+    closer. Neither replaces the rules: citations and abstention still apply.
 
     `multi_book_per_book_k`, `multi_book_selection` and
     `multi_book_selection_floor` tune the multi-book extraction path. Their

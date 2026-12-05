@@ -7,6 +7,7 @@ from pathlib import Path
 
 from app.agent.nodes.persona import CLARIFY_RESPONSE
 from app.agent.persona import PERSONAS
+from eval.contract import SCORE_CONTRACT
 from eval.persona.calibration import load_voice_calibration
 from eval.persona.checks import Check, boundary_violations
 from eval.persona.fixtures import load_persona_scenarios
@@ -141,12 +142,19 @@ def test_combine_reports_merges_the_professors():
         [first, second],
         generator_model="generator",
         judge_model="judge",
+        core_calibration="core-calibration",
+        frame_leaks=("potions.opener: a leak",),
     )
     assert combined.scenarios == 2
     assert combined.candidate.voice_by_subject == {
         "charms": (1, 1),
         "potions": (0, 1),
     }
+    # The combined report must keep the fields the gate reads.
+    assert combined.core_calibration == "core-calibration"
+    assert combined.frame_leaks == ("potions.opener: a leak",)
+    assert combined.score_contract == SCORE_CONTRACT
+    assert any("frame fact leak" in reason for reason in combined.gate_reasons())
 
 
 def test_voice_flag_must_be_a_boolean():

@@ -778,7 +778,14 @@ makes excluding the frame from the correctness judge defensible rather than a
 way to hide errors.
 
 The old whole-answer runs remain valid records of `three-layer-v0`; they are not
-a baseline for `three-layer-v1`. A new baseline is pinned for the new contract.
+a baseline for `three-layer-v1`. The gate baseline was re-pinned to the first
+v1 run, and `check_rag` treats a contract change as a fixture mismatch.
+
+The core-shape gate is structurally unsatisfiable for a neutral core: both the
+baseline and the candidate sit at 0, while the gate requires an improvement
+beyond the noise band. Read the core-shape result as a reported guard with the
+recorded owner exception until #375 changes the body; do not read a 0/20 as a
+new regression.
 
 ## Routing contracts (#217)
 

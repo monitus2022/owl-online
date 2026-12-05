@@ -735,8 +735,8 @@ ships with the strict bar so the gap stays visible. The #368 split-frame spike
 then passed: 0.9778 split frame vs 0.5111 control, Potions 9/9 and
 Transfiguration 9/9, identity 1.0000 with the topic masked, no citation or
 boundary regression, and latency p95 below the control. The 2026-12-05
-production spot check reproduced the Potions and Transfiguration gap before the
-spike. #370 shipped the frame for lesson and answer and moved the eval to
+production spot check reproduced the gap that motivated the spike. #370 shipped
+the frame for lesson and answer and moved the eval to
 `three-layer-v1`: the reviewed frame is excluded from the shape and
 faithfulness judges, and the whole-answer scores stay as reported guards. The
 v4 bank scores 0.8500 voice with every professor above the bar, core

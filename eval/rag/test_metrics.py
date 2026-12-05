@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from pathlib import Path
 
@@ -150,6 +151,19 @@ def test_summarize_lesson_counts_words_at_the_limit_boundary():
 
     assert metrics.max_words == LESSON_WORD_LIMIT
     assert metrics.length_violations == 2
+
+
+def test_summarize_lesson_reports_the_whole_answer_guard():
+    item = _lesson_item()
+    core_pass = dataclasses.replace(
+        _lesson_result(item=item, faithful=True), faithful_whole=True
+    )
+    core_fail = dataclasses.replace(
+        _lesson_result(item=item, faithful=False), faithful_whole=False
+    )
+    metrics = summarize_lesson([core_pass, core_fail])
+    assert metrics.faithfulness_rate == 0.5
+    assert metrics.faithfulness_rate_whole == 0.5
 
 
 def test_summarize_lesson_reports_false_refusal_and_abstention():
@@ -524,6 +538,18 @@ def test_check_rag_fails_when_the_mixed_slice_drops(tmp_path: Path):
     report = check_rag(baseline, latest)
     assert report.passed is False
     assert any(failure.delta.name == "lesson_mixed_citation_recall" for failure in report.failures)
+
+
+def test_check_rag_fails_when_the_contract_changes(tmp_path: Path):
+    baseline = tmp_path / "baseline.json"
+    latest = tmp_path / "latest.json"
+    baseline.write_text(json.dumps(_report_dict()), encoding="utf-8")
+    payload = _report_dict()
+    payload["score_contract"] = "three-layer-v1"
+    latest.write_text(json.dumps(payload), encoding="utf-8")
+    report = check_rag(baseline, latest)
+    assert report.passed is False
+    assert report.fixture_mismatch == ("score_contract",)
 
 
 def test_check_rag_fails_when_the_settings_change(tmp_path: Path):

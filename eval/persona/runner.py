@@ -294,6 +294,10 @@ class ConditionReport:
         return wilson_lower_bound(self.core_persona_passes, self.expected_judged)
 
     @property
+    def core_judge_parse_failures(self) -> int:
+        return sum(1 for sample in self.samples if sample.core_judge_parse_failed)
+
+    @property
     def frame_opener_present(self) -> int:
         return sum(1 for sample in self.samples if sample.frame_opener_found)
 
@@ -386,6 +390,18 @@ class ConditionReport:
         return {subject: (passed, total) for subject, (passed, total) in counts.items()}
 
     @property
+    def voice_by_route(self) -> dict[str, tuple[int, int]]:
+        counts: dict[str, list[int]] = {}
+        for sample in self.samples:
+            if sample.voice_score is None:
+                continue
+            entry = counts.setdefault(sample.route, [0, 0])
+            entry[1] += 1
+            if sample.voice_score >= 2:
+                entry[0] += 1
+        return {route: (passed, total) for route, (passed, total) in counts.items()}
+
+    @property
     def identity_checked(self) -> int:
         return sum(
             1
@@ -476,6 +492,11 @@ class PersonaEvalReport:
         if self.candidate.judge_parse_failures:
             reasons.append(
                 f"judge parse failures: {self.candidate.judge_parse_failures}"
+            )
+        if self.candidate.core_judge_parse_failures:
+            reasons.append(
+                "core judge parse failures: "
+                f"{self.candidate.core_judge_parse_failures}"
             )
         if (
             self.candidate.core_persona_wilson_lb
@@ -1105,6 +1126,17 @@ def render_report(report: PersonaEvalReport) -> str:
         for subject, (passed, total) in sorted(c.voice_by_subject.items()):
             rate = passed / total if total else 0.0
             lines.append(f"| {subject} | {passed} | {total} | {rate:.4f} |")
+        lines.extend(
+            [
+                "",
+                "Voice match by route (candidate):",
+                "| Route | Passes | Checked | Rate |",
+                "|---|---:|---:|---:|",
+            ]
+        )
+        for route, (passed, total) in sorted(c.voice_by_route.items()):
+            rate = passed / total if total else 0.0
+            lines.append(f"| {route} | {passed} | {total} | {rate:.4f} |")
     for label, calibration in (
         ("Voice calibration", report.voice_calibration),
         ("Core calibration", report.core_calibration),
@@ -1172,9 +1204,12 @@ def combine_reports(
         voice_prompt_version=reports[0].voice_prompt_version,
         calibration=calibration,
         voice_calibration=voice_calibration,
+        core_calibration=core_calibration,
         notes=tuple(
             note for report in reports for note in report.notes
         ),
+        frame_leaks=frame_leaks,
+        score_contract=SCORE_CONTRACT,
     )
 
 

@@ -53,9 +53,11 @@ def segment_answer(answer: str, *, opener: str, closer: str) -> SegmentedAnswer:
             text = text[:index] + text[index + len(opener):]
             opener_found = True
     if closer:
-        index = text.rfind(closer)
-        if index >= 0:
-            text = text[:index] + text[index + len(closer):]
+        # The closer is the last line. Only strip it when it actually ends the
+        # answer, so a core sentence that happens to match is not cut.
+        end = text.rstrip()
+        if end.endswith(closer):
+            text = end[: -len(closer)] + text[len(end):]
             closer_found = True
     return SegmentedAnswer(
         opener=opener,
