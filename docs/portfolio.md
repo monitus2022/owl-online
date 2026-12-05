@@ -9,6 +9,7 @@ discipline and the full-stack agent, not the corpus.
 - API: https://api.monitus.org
 - One-page status: [README](../README.md)
 - Architecture: [architecture.md](architecture.md)
+- API contract: [api.md](api.md)
 - Evaluation records: [docs/runs/README.md](runs/README.md)
 
 ## Stack
@@ -17,7 +18,7 @@ discipline and the full-stack agent, not the corpus.
 |---|---|
 | API | FastAPI, SSE streaming, signed session cookie, rate and token budgets |
 | Agent | LangGraph: resolve, policy and closed-fact gates, router, answer, lesson, practice, feedback, memory |
-| Retrieval | Chroma hybrid search plus rerank; local Ollama embedder in dev, Bedrock Titan in the deployed path |
+| Retrieval | Dense Chroma plus BM25 fused with RRF, then rerank; local Ollama embedder in dev, Bedrock Titan in the deployed path |
 | Generation | OpenRouter and Bedrock adapters behind one contract; model policy rejects banned vendors |
 | Knowledge | Five reviewed subject packs with material and source refs; lore pack; concept/alias lexicon |
 | Exams | Offline bank generation, validation, versioning and a SQLite store; deterministic MCQ and pinned rubric judging |
@@ -37,10 +38,10 @@ results, with the run that produced them:
 | Claim-level faithfulness | 0.9856 supported; 3 unsupported sentences | `20261205T200424Z` |
 | Voice | 0.7714 overall; every professor above 0.50 | `20261205T210915Z` |
 | Voice by route | lesson 0.9318, answer 1.0000, practice 0.5667, feedback 0.5333 | `20261205T210915Z` |
-| Routing | 207-item DADA and 55-item five-subject frozen fixtures, deterministic gates | `docs/routing-contracts.md` |
-| Exams | five banks, 25 MCQ + 25 short each (DADA 1.1.0); hybrid grading and judge calibration | `docs/exams/` |
-| Test suite | 1,645 tests across `tests/` and `eval/` | local collection |
-| Production lesson latency | 11.6s wall for a validated lesson, one buffered token | production smoke |
+| Routing | 207-item DADA and 55-item five-subject frozen fixtures, deterministic gates | [routing contracts](routing-contracts.md) |
+| Exams | five banks, 25 MCQ + 25 short each (DADA 1.1.0); hybrid grading and judge calibration | [exam records](exams/README.md) |
+| Test suite | 1,645 tests across `tests/` and `eval/` | `pytest --collect-only` (2026-12-06) |
+| Production lesson latency | median 9.69s across three validated lessons, one buffered token each | [375 record](runs/2026-12-06-375-claim-validator.md) |
 
 Voice calibration is 9/9 exact and core calibration is 10/10 exact. Lesson
 answers cite reviewed materials and their book source refs; off-pack questions

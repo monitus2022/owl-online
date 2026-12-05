@@ -225,6 +225,27 @@ buffered token after the check: 1,236 characters, 14 citations, no citation
 errors, `scope=in_pack`, and a `lesson_verify` trace span of 7/7 factual
 sentences supported with nothing dropped.
 
+## Production smoke (2026-12-06)
+
+After the merge and deploy of #374/#375, three DADA lesson requests against
+https://api.monitus.org with `OWL_GROUNDING_VERIFY` on:
+
+| Request | Wall time | Token events | Answer chars | Citations | Citation errors |
+|---|---:|---:|---:|---:|---|
+| What is a Boggart? | 11.15s | 1 | 1223 | 10 | none |
+| What is the Disarming Charm? | 8.71s | 1 | 811 | 9 | none |
+| How do you counter a boggart once you know its shape? | 9.69s | 1 | 1103 | 11 | none |
+
+Median 9.69s. Each request buffered to one token and returned `scope=in_pack`
+with a valid frame. The wall time includes generation and the claim check; the
+claim judge alone measured 3.3-7.8s in the calibration above, so a single
+request is noisy and the median is the recorded figure.
+
+A production feedback request ("What is the Disarming Charm?", student answer
+about Expelliarmus) returned 131 words, 4 book citations, no citation errors
+and a provisional mark of 7/10 under the 180-word cap. A threaded lesson
+request streamed 258 tokens, unchanged from the unvalidated route.
+
 ## Decision
 
 Ship the validator on the stateless lesson route with the floor at 0.30 and
