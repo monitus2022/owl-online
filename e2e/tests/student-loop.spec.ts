@@ -51,7 +51,7 @@ test("a lesson question returns prose and citations", async ({ page }) => {
   await expect(page.getByText("Passages", { exact: true })).toBeVisible();
   await expect(
     page.getByText(
-      /Grounded: \d+ of \d+ factual sentences supported by the cited notes\./,
+      /Checked: \d+ factual sentences against the cited notes\./,
     ),
   ).toBeVisible();
   await expect(

@@ -58,6 +58,14 @@ def test_split_claims_merges_a_citation_only_tail():
     ]
 
 
+def test_split_claims_does_not_merge_a_real_sentence():
+    text = "3 + 3 = 6 [mat:x]. A boggart takes your fear."
+    assert split_claims(text) == [
+        "3 + 3 = 6 [mat:x].",
+        "A boggart takes your fear.",
+    ]
+
+
 def test_split_claims_keeps_paragraph_groups():
     groups = split_claim_paragraphs("One. Two.\n\nThree?")
     assert groups == [["One.", "Two."], ["Three?"]]

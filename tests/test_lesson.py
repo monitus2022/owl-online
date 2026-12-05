@@ -2026,6 +2026,8 @@ async def test_ask_lesson_abstains_when_claim_support_is_too_low():
     assert result.abstained is True
     assert result.abstain_reason == "unsupported"
     assert result.answer == ABSTAIN_MESSAGE
+    assert result.verify_status == "checked"
+    assert result.context_answer == ABSTAIN_MESSAGE
 
 
 @pytest.mark.asyncio

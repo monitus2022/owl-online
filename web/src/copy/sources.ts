@@ -19,10 +19,10 @@ export const sourceCopy = {
     dropped: number,
   ): string =>
     factual === 0
-      ? "Grounded: no factual sentences needed checking."
+      ? "Checked: no factual sentences needed checking."
       : dropped > 0
-        ? `Grounded: ${supported} of ${factual} factual sentences supported; ${dropped} unsupported removed.`
-        : `Grounded: ${supported} of ${factual} factual sentences supported by the cited notes.`,
+        ? `Checked: ${supported} of ${factual} factual sentences supported; ${dropped} unsupported removed.`
+        : `Checked: ${factual} factual sentences against the cited notes.`,
   verifyUnverified:
     "Unverified: the grounding check was unavailable for this answer.",
   verifyUnchecked:

@@ -1277,6 +1277,8 @@ def test_cache_separates_subject_cards_on_both_paths():
     assert charms["answer"].startswith("Raman")
     assert dada_stream["answer"].startswith("Crane")
     assert charms_stream["answer"].startswith("Raman")
+    assert dada_stream["verify_status"] is None
+    assert dada_stream["verify_factual"] == 0
     # The two /ask calls fill the cache; the stream calls read the same
     # per-subject keys, so the model is called once per subject.
     assert len(llm.systems) == 2

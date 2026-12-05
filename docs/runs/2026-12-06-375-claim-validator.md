@@ -251,7 +251,8 @@ request streamed 258 tokens, unchanged from the unvalidated route.
 ## Decision
 
 Ship the validator on the stateless lesson route with the floor at 0.30 and
-`OWL_GROUNDING_VERIFY` on by default. Keep the binary gate and the claim
+`OWL_GROUNDING_VERIFY` on by default. Superseded in part by #381: threaded
+turns now validate with the unvalidated draft as context. Keep the binary gate and the claim
 calibration; report the claim rate. Leave threaded follow-ups unvalidated and
 record the comparison cascade as the remaining gap (#377). The next improvement
 is a comparison-aware multi-turn validator.

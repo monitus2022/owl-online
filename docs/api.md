@@ -260,8 +260,9 @@ The lesson verification fields are:
 | `verify_dropped` | unsupported factual sentences removed before display |
 
 `unverified` means the judge call or reply failed; `unchecked` means the answer
-was served without a verifier. The fields are 0 on non-lesson modes and on an
-abstention, and a client must not present them as a guarantee.
+was served without a verifier. `verify_status` is null on non-lesson modes and
+on an abstention; the counts are 0 there. A client must not present the result
+as a guarantee. The fields are stream-only: `/v1/chat` never serves a lesson.
 `thread_id` echoes the request
 thread when memory served the turn and is an empty string otherwise. Once the
 stream has started, a provider failure is an `error` event, not an HTTP status.

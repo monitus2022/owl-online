@@ -517,7 +517,10 @@ async def run_rag_eval(
         multiturn=summarize_multiturn(multiturn_results),
         verification={
             "enabled": settings.grounding_verify,
-            "threaded": settings.grounding_verify,
+            # The stack verifier is passed to the memory graph; a runtime
+            # wiring regression is covered by the graph test, while a setting
+            # flip is caught here by the fixture check.
+            "threaded": stack.verifier is not None,
             "claim_judge": CLAIM_JUDGE_MODEL,
             # The eval builds the judge from the pinned manifest slug, not
             # from the runtime setting; report what actually ran.

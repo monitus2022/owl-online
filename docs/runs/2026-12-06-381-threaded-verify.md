@@ -1,13 +1,13 @@
 # Run record: #381 threaded lesson validation and the grounding check
 
 - Date: 2026-12-06
-- RAG run: `20261205T215038Z` (threaded validation, citation-tail merge)
+- RAG run: `20261205T220418Z` (threaded validation, citation-tail merge)
 - Claim calibration: 16 owner-adopted cases, 15/16, Mistral Small
 - Browser E2E: 49/49
 - Ticket: #381 (validate threaded lessons and show the grounding check); closes #377
 - Contract: `three-layer-v1`, frames `voice-frames-v4`
 - Fixtures: lesson `de4e373b1acf`; multi-turn `1a86ba5c554d`
-- Artifact: `eval/results/rag-20261205T215038Z.json` (local, gitignored); baseline re-pinned to it
+- Artifact: `eval/results/rag-20261205T220418Z.json` (local, gitignored); baseline re-pinned to it
 
 ## Why
 
@@ -52,8 +52,9 @@ the conversation, so later turns see the same context the unvalidated arm saw.
 | Context contamination | 0 | 0 |
 
 The threaded metrics are unchanged, which is the point of the context draft.
-The claim support moves because the citation-only tail is no longer counted as
-a separate claim. The binary judge is unchanged and independent.
+The run is a fresh generation. Claim support moves from 206/209 to 208/209
+(0.9856 to 0.9952); the splitter change is covered by a unit test but is not
+isolated in this run. The binary judge is unchanged and independent.
 
 The claim calibration is still 15/16 with zero parse failures; the one
 disagreement is the known lenient `cal-02` miss.
@@ -73,8 +74,9 @@ The E2E lesson answer asserts the checked line and the method label.
 
 The baseline is re-pinned to this run, with `verification.threaded=true` in the
 fixture comparison. `scripts/run_rag_eval.py --check` passes; the corpus gate
-passes. A later run that disables threaded validation now reports a fixture
-mismatch instead of hiding behind a metric delta.
+passes. A run with `OWL_GROUNDING_VERIFY` off now reports a fixture mismatch instead of
+hiding behind a metric delta. A wiring regression is covered by the graph test,
+not by the report.
 
 ## Production
 
@@ -85,7 +87,7 @@ the line in the sources panel.
 ## Printed summary
 
 ```
-run_id: 20261205T215038Z
+run_id: 20261205T220418Z
 config: rag-eval
 generator: openrouter/qwen/qwen3-30b-a3b-instruct-2507
 judge: deepseek/deepseek-v4.1-flash-1017

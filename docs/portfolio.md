@@ -35,12 +35,12 @@ results, with the run that produced them:
 | Corpus retrieval and answer | Hit@5 0.76, Recall@5 0.65, F1 0.31, faithful 13/15 | `20261122T120323Z` |
 | Lesson binary faithfulness | 0.4000 (12/30); whole-answer guard 0.2000 | `20261205T200424Z` |
 | Lesson citation quality | recall 0.9808; validity 1.0; source hashes 1.0; scope 0.9839; false refusal 0 | `20261205T200424Z` |
-| Claim-level faithfulness | 0.9952 supported; 1 unsupported sentence | `20261205T215038Z` |
+| Claim-level faithfulness | 0.9952 supported; 1 unsupported sentence | `20261205T220418Z` |
 | Voice | 0.7714 overall; every professor above 0.50 | `20261205T210915Z` |
 | Voice by route | lesson 0.9318, answer 1.0000, practice 0.5667, feedback 0.5333 | `20261205T210915Z` |
 | Routing | 207-item DADA and 55-item five-subject frozen fixtures, deterministic gates | [routing contracts](routing-contracts.md) |
 | Exams | five banks, 25 MCQ + 25 short each (DADA 1.1.0); hybrid grading and judge calibration | [exam records](exams/README.md) |
-| Test suite | 1,645 tests across `tests/` and `eval/` | `pytest --collect-only` (2026-12-06) |
+| Test suite | 1,649 tests across `tests/` and `eval/` | `pytest --collect-only` (2026-12-06) |
 | Production lesson latency | median 9.69s across three validated lessons, one buffered token each | [375 record](runs/2026-12-06-375-claim-validator.md) |
 
 Voice calibration is 9/9 exact and core calibration is 10/10 exact. Lesson
@@ -72,9 +72,8 @@ use a labelled set-text fallback.
 
 ## Known gaps
 
-- Threaded lesson turns are validated by keeping the unvalidated draft as
-  conversation context, so later comparison turns are unchanged. The sentence
-  check is shown in the sources panel.
+- The memory graph feeds the model the unvalidated draft as context, including
+  sentences the student did not see, to keep later comparison turns stable.
 - Practice and feedback are the weakest voice routes (0.5667 and 0.5333); they
   clear the 0.50 per-professor bar but are less distinctive than lesson and
   answer.
@@ -111,5 +110,6 @@ use a labelled set-text fallback.
   little latency for support.
 - Full-stack ownership: agent graph, providers, API, SSE, web app, Docker,
   deploy, observability, cost controls and the test suite.
-- Judgement: the compact-register body and the threaded validator were measured
-  and rejected or deferred with reasons; the remaining gaps are explicit.
+- Judgement: the compact-register body was measured and rejected; the threaded
+  validator keeps the unvalidated draft as context; the remaining gaps are
+  explicit.

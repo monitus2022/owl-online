@@ -711,7 +711,7 @@ Exit criteria:
 ## Phase C.3: Differentiated professor voices
 
 Status: implementation delivered with a recorded core-shape exception (#334);
-the epic stays open for the core-body design and threaded validation.
+the epic stays open for the core-body design.
 #340, #341, #354, #342, #355, #350, #368, #370, #373 and #375 are delivered. The
 production frame ships on lesson and answer under `three-layer-v1`; #373
 delivered the larger voice fixture, the feedback route and the route table.
@@ -751,8 +751,8 @@ claim-level metric and a Mistral-Small validator: the lesson route drops
 unsupported factual sentences, abstains below a 0.30 support floor and buffers
 before display; #381 extended it to threaded turns and the sources panel. Binary core faithfulness moved from 0.2667 to 0.4000
 and claim support from 0.9079 to 0.9856 with no deterministic regression;
-threaded follow-ups stay unvalidated because the validated reply becomes the
-next turn's context. The DeepSeek claim judge was measured and rejected on
+#381 then validated threaded turns by keeping the unvalidated draft as
+conversation context, so the comparison cascade does not return. The DeepSeek claim judge was measured and rejected on
 latency (one check took 44s). #373 then strengthened the fixture to 45
 scenarios and three samples: the larger run scores 0.7714 overall, every
 professor above 0.50 (Potions 0.5238), with lesson 0.9318, answer 1.0000,

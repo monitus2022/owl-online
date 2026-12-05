@@ -841,7 +841,7 @@ cascade measured in #375 does not return. The sources panel shows the result.
 
 The 2026-12-05 runs (`20261205T193428Z` off, `20261205T193926Z` on; the
 post-review reproduction is `20261205T200424Z`) lift binary core faithfulness
-from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9952, with scope
+from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9856, with scope
 accuracy, citation recall, false refusal, citation validity and the multi-turn
 metrics unchanged. The post-validation claim rate is measured by the same judge
 that selected the drops, so the binary judge carries the independent evidence.

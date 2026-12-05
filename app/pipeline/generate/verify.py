@@ -95,7 +95,7 @@ _TERMINAL = re.compile(r"[.!?]+[\"'\u2019\u201d)\]]?(?=\s|$)")
 _PARAGRAPH_BREAK = re.compile(r"\n\s*\n")
 _SPACES = re.compile(r"\s+")
 _CITATION_MARKER = re.compile(r"\[[^\]]*\]")
-_WORD = re.compile(r"[A-Za-z]{2,}")
+_WORD = re.compile(r"[A-Za-z0-9]")
 
 
 def split_claim_paragraphs(text: str) -> list[list[str]]:

@@ -124,9 +124,10 @@ export function SourcePanel({
           )}
         </p>
       )}
-      <div className="citation-group">
-        <span className="citation-label">{sourceCopy.rowLabel}</span>
-        <ul className="citation-chips">
+      {sources.length > 0 && (
+        <div className="citation-group">
+          <span className="citation-label">{sourceCopy.rowLabel}</span>
+          <ul className="citation-chips">
           {sources.map((source) => {
             if (!source.materialId) {
               return <li key={source.key}>{source.label}</li>;
@@ -148,8 +149,9 @@ export function SourcePanel({
               </li>
             );
           })}
-        </ul>
-      </div>
+          </ul>
+        </div>
+      )}
       {open && (
         <section
           className="material-note"

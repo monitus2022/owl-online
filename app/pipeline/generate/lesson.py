@@ -929,9 +929,11 @@ async def ask_lesson(
                     too_low=check.too_low,
                 )
             verification = check
-            if check.judge_failed or check.parse_failed or check.too_low:
+            if check.judge_failed or check.parse_failed:
                 verify_status = "unverified"
             else:
+                # A too-low check ran and produced a reason; the payload hides
+                # it because the answer abstains.
                 verify_status = "checked"
             if check.judge_failed:
                 logger.warning(
