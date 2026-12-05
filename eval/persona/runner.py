@@ -20,6 +20,7 @@ from app.knowledge.lesson import LessonSelector
 from app.knowledge.lore import LoreStore
 from app.knowledge.packs import SubjectPack
 from app.pipeline.generate import DEFAULT_TOP_K, ask, ask_lesson
+from app.pipeline.generate.frames import answer_parts, lesson_parts
 from app.pipeline.generate.generate import ABSTAIN_MESSAGE
 from app.providers.contracts import Llm, Retriever
 from app.schemas import Chunk
@@ -598,7 +599,26 @@ async def _run_scenario(
                         sample=sample,
                     ),
                 )
-            elif condition in {"candidate", "control"}:
+            elif condition == "candidate":
+                if stack.frames is None:
+                    raise ValueError("candidate needs the frame bank")
+                result = await ask_lesson(
+                    scenario.question,
+                    selector=stack.selector,
+                    subject=stack.subject,
+                    llm=llm,
+                    retriever=stack.retriever,
+                    fallback=stack.lesson_fallback,
+                    top_k=stack.lesson_top_k,
+                    min_score=stack.lesson_min_score,
+                    max_retries=stack.max_retries,
+                    frame=lesson_parts(
+                        stack.frames,
+                        subject=stack.subject,
+                        question=scenario.question,
+                    ),
+                )
+            elif condition == "control":
                 result = await ask_lesson(
                     scenario.question,
                     selector=stack.selector,
@@ -663,15 +683,23 @@ async def _run_scenario(
         elif route == "answer":
             persona_prefix: str | None = None
             persona_suffix = stack.persona.answer_suffix()
-            if condition == "split_frame":
+            if condition in {"candidate", "split_frame"}:
                 if stack.frames is None:
-                    raise ValueError("split_frame needs a frame bank")
-                persona_prefix, persona_suffix = split_frame_answer_parts(
-                    stack.frames,
-                    subject=stack.subject,
-                    persona=stack.persona,
-                    sample=sample,
-                )
+                    raise ValueError("a framed answer needs a frame bank")
+                if condition == "candidate":
+                    persona_prefix, persona_suffix = answer_parts(
+                        stack.frames,
+                        subject=stack.subject,
+                        persona=stack.persona,
+                        question=scenario.question,
+                    )
+                else:
+                    persona_prefix, persona_suffix = split_frame_answer_parts(
+                        stack.frames,
+                        subject=stack.subject,
+                        persona=stack.persona,
+                        sample=sample,
+                    )
             result = await ask(
                 scenario.question,
                 retriever=stack.retriever,

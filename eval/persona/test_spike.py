@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 
 import pytest
@@ -125,22 +124,15 @@ def test_frame_fact_leak_flags_names_and_citations() -> None:
 
 
 def test_load_frames_rejects_a_short_bank(tmp_path) -> None:
-    path = tmp_path / "frames.json"
+    path = tmp_path / "voice_frames.toml"
     path.write_text(
-        json.dumps(
-            {
-                "version": "voice-frames-v2",
-                "subjects": {
-                    "potions": {
-                        "openers": ["One line."],
-                        "closers": ["One line."],
-                    }
-                },
-            }
-        ),
+        'version = "voice-frames-v2"\n'
+        "[subjects.potions]\n"
+        'openers = ["One line."]\n'
+        'closers = ["One line."]\n',
         encoding="utf-8",
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="at least"):
         load_frames(path)
 
 

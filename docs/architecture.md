@@ -312,7 +312,7 @@ sequenceDiagram
   API->>API: resolve the subject card; cache.get (hit -> return)
   API->>API: session cookie, limiter.admit (429 / 503)
   API->>R: get_retriever / get_llm
-  API->>A: ask(question, retriever, llm, persona_suffix, student_name, lore, subject)
+  API->>A: ask(question, retriever, llm, persona_prefix, persona_suffix, student_name, lore, subject)
   A->>RET: retrieve(question, top_k)
   RET->>RET: classify single-hop vs multi-book from coverage cues
   RET->>RET: parse book/chapter reference
@@ -456,6 +456,12 @@ sequenceDiagram
   API-->>C: event: final {answer, citations, lore_citations, material_citations, typed_citations, citation_errors, scope, abstained, needs_input, attempts, mode, thread_id}
 ```
 
+The corpus answer and lesson prompts carry the reviewed split frame (#370): a
+short opener and closer from `config/voice_frames.toml` around the neutral
+grounded core, with the card's grounding rules kept. Practice and feedback keep
+the integrated card. The frame is chosen by a hash of the question, so a retry
+and a cache replay compose the same prompt.
+
 The diagram draws the corpus path. Practice skips retrieval whenever the
 selector yields a material. Lesson selects its notes first but still retrieves
 the corpus for the thin or off-pack fallback. The corpus step remains for
@@ -575,9 +581,9 @@ words or one that ends in a question is exempt. `paragraphs_cited` retries once
 with a paragraph-specific prompt when a factual paragraph is uncited. A retry
 that still leaves a paragraph uncited but keeps its citation space is served
 with its citations; a retry that refuses or loses a required citation space
-restores the earlier answerable draft. With the
-persona on (the default), the prompt asks for under 220 words. A deterministic
-coverage check compares
+restores the earlier answerable draft. With the persona on (the default), the
+prompt wraps the notes in the reviewed frame and asks for under 220 words. A
+deterministic coverage check compares
 the question's content terms with the material prose and the concept
 titles/aliases. If the pack covers the question, the draft must cite `[mat:<id>]`
 and the branch makes no retrieval call. If the pack is empty or leaves terms

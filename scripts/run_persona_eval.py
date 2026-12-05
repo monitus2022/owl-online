@@ -131,6 +131,7 @@ async def _conformance_report(
         persona=PERSONA,
         cache_dir=cache_dir,
         variant="persona-eval",
+        frames=load_frames(),
     )
     return await run_persona_eval(
         scenarios,
@@ -180,6 +181,7 @@ async def _voice_report(
             persona=PERSONAS[subject],
             cache_dir=cache_dir,
             variant=f"persona-voice-{subject}",
+            frames=load_frames(),
         )
         reports.append(
             await run_persona_eval(

@@ -5,7 +5,7 @@
 - Ticket: #368 (split-frame voice spike for Potions and Transfiguration)
 - Config: `persona-voice-spike` (control and split frame, samples 3)
 - Fixture: `eval/persona/fixtures/voice.jsonl`, SHA-256 `e08de5cd058b5da65e6a4d024b8eeca18d8ce29d9fe6cad437024911661e999b`
-- Frame bank: `eval/persona/frames.json`, version `voice-frames-v2`, SHA-256 `24e5b98a4aaad6e1`
+- Frame bank: version `voice-frames-v2`, SHA-256 `24e5b98a4aaad6e1` (JSON at the time of the run; moved to `config/voice_frames.toml` with identical lines in #370)
 - Artifact: `eval/results/persona-20261204T215621Z.json` (local, gitignored)
 - Follow-up: #370 (production lesson and answer integration)
 

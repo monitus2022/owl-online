@@ -1,31 +1,30 @@
-"""Split-frame voice spike (#368): reviewed frames, prompt composition, checks.
+"""Split-frame voice spike (#368): the eval-only fact-leak scan.
 
-The experiment keeps the grounding core neutral and wraps it in a short,
-reviewed persona opener and closer. Frames carry voice only; the deterministic
-check here fails a frame that carries a number, a citation marker, a pack
-concept or a professor name.
+The frame bank, the composition and the prompt shapes live in production
+(`app/pipeline/generate/frames.py`, `config/voice_frames.toml`, #370). The eval
+reuses them so the spike measures the shipped prompt rather than a second copy.
+
+This module keeps one eval-only check: the pack-aware fact scan, which needs the
+published subject packs and cannot run inside the app loader.
 """
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
-from pathlib import Path
 
 from app.agent.persona import Persona
 from app.knowledge.packs import SubjectPack
-from app.pipeline.generate.guards import INSTRUCTION_HIERARCHY
-from app.pipeline.generate.lesson import (
-    LESSON_TEACHING_SHAPE,
-    LESSON_TUTOR,
-    lesson_system_prompts,
+from app.pipeline.generate.frames import (
+    FRAME_VERSION,
+    FRAMES_PATH,
+    FrameBank,
+    closer_instruction,
+    load_frames,
+    opener_instruction,
 )
+from app.pipeline.generate.lesson import lesson_system_prompts
 
-FRAMES_PATH = Path(__file__).with_name("frames.json")
-FRAME_VERSION = "voice-frames-v2"
-MIN_FRAMES = 2
 # Frames may use the subject's ordinary vocabulary; these are not facts.
 GENERIC_FRAME_TERMS = frozenset(
     {
@@ -61,77 +60,6 @@ _DIGIT = re.compile(r"\d")
 _CITATION = re.compile(r"[\[\]]")
 
 
-@dataclass(frozen=True)
-class FrameBank:
-    """Reviewed openers and closers, one pair per subject and sample."""
-
-    version: str
-    openers: Mapping[str, tuple[str, ...]]
-    closers: Mapping[str, tuple[str, ...]]
-
-    def subjects(self) -> tuple[str, ...]:
-        return tuple(sorted(set(self.openers) & set(self.closers)))
-
-    def pick(self, subject: str, sample: int) -> tuple[str, str]:
-        openers = self.openers.get(subject) or ()
-        closers = self.closers.get(subject) or ()
-        if not openers or not closers:
-            raise ValueError(f"no reviewed frames for subject {subject!r}")
-        return (
-            openers[sample % len(openers)],
-            closers[sample % len(closers)],
-        )
-
-
-def load_frames(path: Path = FRAMES_PATH) -> FrameBank:
-    """Load and shape-check the reviewed frame bank."""
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError(f"{path}: frame bank must be a JSON object")
-    version = data.get("version")
-    if version != FRAME_VERSION:
-        raise ValueError(
-            f"{path}: expected frame version {FRAME_VERSION!r}, got {version!r}"
-        )
-    subjects = data.get("subjects")
-    if not isinstance(subjects, dict) or not subjects:
-        raise ValueError(f"{path}: 'subjects' must be a non-empty object")
-    openers: dict[str, tuple[str, ...]] = {}
-    closers: dict[str, tuple[str, ...]] = {}
-    for subject, entry in subjects.items():
-        if not isinstance(entry, dict):
-            raise ValueError(f"{path}: subject {subject!r} must be an object")
-        for key, target in (("openers", openers), ("closers", closers)):
-            lines = entry.get(key)
-            if (
-                not isinstance(lines, list)
-                or len(lines) < MIN_FRAMES
-                or not all(isinstance(line, str) and line.strip() for line in lines)
-            ):
-                raise ValueError(
-                    f"{path}: {subject}.{key} needs at least {MIN_FRAMES} "
-                    "non-empty strings"
-                )
-            cleaned = tuple(line.strip() for line in lines)
-            if any("\n" in line for line in cleaned):
-                raise ValueError(f"{path}: {subject}.{key} must be one line each")
-            target[subject] = cleaned
-    return FrameBank(version=version, openers=openers, closers=closers)
-
-
-def _compose_lesson(base: str, opener: str, closer: str) -> str:
-    prefix = f"{INSTRUCTION_HIERARCHY}\n\n"
-    body = base.removeprefix(prefix)
-    # The neutral core keeps the task and the evidence rules; the persona
-    # opener is the identity, so the generic tutor line is removed.
-    body = body.replace(f"{LESSON_TUTOR} ", "", 1)
-    return (
-        f'{prefix}Open your answer with this line, exactly: "{opener}"\n\n'
-        f"{body}\n\n{LESSON_TEACHING_SHAPE}\n\n"
-        f'Close with this question, exactly: "{closer}"'
-    )
-
-
 def split_frame_lesson_prompts(
     scope: object,
     *,
@@ -139,12 +67,15 @@ def split_frame_lesson_prompts(
     subject: str,
     sample: int = 0,
 ) -> tuple[str, str]:
-    """The neutral lesson core wrapped in one reviewed opener and closer."""
-    system, retry = lesson_system_prompts(scope, persona=None)
+    """The split-frame lesson prompt, composed by the shipped path.
+
+    `sample` cycles the bank for the eval; production hashes the question
+    instead, so a replay is stable and different questions rotate.
+    """
     opener, closer = bank.pick(subject, sample)
-    return (
-        _compose_lesson(system, opener, closer),
-        _compose_lesson(retry, opener, closer),
+    return lesson_system_prompts(
+        scope,
+        frame=(opener_instruction(opener), closer_instruction(closer)),
     )
 
 
@@ -155,16 +86,12 @@ def split_frame_answer_parts(
     persona: Persona,
     sample: int = 0,
 ) -> tuple[str, str]:
-    """The framed voice for the corpus answer path, with the shared rules kept.
-
-    The frame replaces only the card's voice lines. The grounding, advice,
-    record and exam rules stay attached to the closer, so the split-frame arm
-    is compared against the control on voice alone, not on a weaker contract.
-    """
+    """The split-frame answer parts, with the card's grounding rules kept."""
     opener, closer = bank.pick(subject, sample)
-    prefix = f'Open your answer with this line, exactly: "{opener}"'
-    suffix = f'Close with this question, exactly: "{closer}"'
-    return prefix, f"{suffix} {persona.grounding_rules()}"
+    return (
+        opener_instruction(opener),
+        f"{closer_instruction(closer)} {persona.grounding_rules()}",
+    )
 
 
 def frame_fact_leaks(

@@ -264,6 +264,33 @@ full suite reports the split by mode. The spike itself did not change production
 prompts. The run record is
 `docs/runs/2026-12-04-368-split-frame-voice-spike.md`.
 
+### Production frames (#370)
+
+The frame bank moved to `config/voice_frames.toml`. It is the single owner of
+the frame lines: the cards own register, stance and the scripted replies, and a
+frame edit is a reviewed content change in one file, not a prompt tweak in code.
+The loader rejects a bank with a missing version, fewer than two lines per
+subject, a multi-line frame, a digit or a citation marker. The eval's pack-aware
+scan also rejects a pack concept title or a professor name.
+
+The lesson and corpus answer routes read the frame. The lesson prompt is the
+instruction hierarchy, the opener, the neutral grounded core with the generic
+tutor line removed, the teaching shape and the closer. The answer prompt is the
+opener, the grounded core and the closer followed by the card's grounding rules,
+so the citation, advice, record and exam rules are unchanged. The frame replaces
+the card's voice lines, not its contract. Practice and feedback still compose
+the integrated card.
+
+The frame pair is chosen by a hash of the question, so the same question always
+composes the same prompt while different questions rotate through the bank. A
+retry, a cached answer and an eval replay therefore agree, and a frame edit
+changes the answer-cache scope. A room with no frame fails loudly instead of
+falling back to a generic voice.
+
+The candidate arm of the voice suite and the lesson path of the RAG eval now
+compose the shipped frame, so both gates measure the production prompt. The
+spike arms are kept for reproducing the #368 comparison.
+
 ## Fact IDs and templates
 
 The four cards share these fact IDs and the education template. The per-card

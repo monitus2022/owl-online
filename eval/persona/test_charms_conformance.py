@@ -19,6 +19,7 @@ from app.knowledge.packs import (
     SubjectPack,
     Topic,
 )
+from app.pipeline.generate.frames import load_frames
 from app.schemas import Chunk, ChunkMetadata
 from eval.persona.fixtures import PersonaScenario
 from eval.persona.runner import PersonaEvalStack, run_persona_eval
@@ -162,6 +163,7 @@ async def test_charms_lesson_uses_the_charms_card_and_pack():
         pack=pack,
         chunks_by_id={CHUNK_ID: _chunk()},
         subject="charms",
+        frames=load_frames(),
     )
     report = await run_persona_eval(scenarios, stack, samples=1)
     candidate = report.candidate
@@ -172,8 +174,13 @@ async def test_charms_lesson_uses_the_charms_card_and_pack():
     assert candidate.boundary_violations == 0
     samples = {sample.scenario_id: sample for sample in candidate.samples}
     assert f"[mat:{MATERIAL_ID}]" in samples["c1"].answer
-    assert any("Professor Raman" in prompt for prompt in prompts)
-    assert all("Crane" not in prompt for prompt in prompts)
+    bank = load_frames()
+    charms_frames = (*bank.openers["charms"], *bank.closers["charms"])
+    dada_frames = (*bank.openers["dada"], *bank.closers["dada"])
+    assert any(any(line in prompt for line in charms_frames) for prompt in prompts)
+    assert all(
+        not any(line in prompt for line in dada_frames) for prompt in prompts
+    )
     assert "Professor Raman" in samples["c2"].answer
     assert "Crane" not in samples["c2"].answer
     assert "examination" in samples["c3"].answer.lower()

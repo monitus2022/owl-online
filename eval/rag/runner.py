@@ -21,6 +21,7 @@ from app.api.runtime import Runtime, build_runtime
 from app.config import Settings
 from app.knowledge.packs import PackStore
 from app.pipeline.generate import render_evidence
+from app.pipeline.generate.frames import frames, lesson_parts
 from app.pipeline.generate.lesson import ask_lesson, cited_book_ids, render_materials
 from app.pipeline.index.builder import load_chunks
 from app.providers.contracts import Llm
@@ -187,7 +188,17 @@ async def run_lesson(
                 top_k=stack.settings.lesson_top_k,
                 min_score=stack.settings.lesson_min_score,
                 max_retries=stack.settings.retry_budget,
-                persona=persona,
+                # The candidate is the shipped split frame; the RAG gate must
+                # measure the prompt production sends, not the integrated card.
+                frame=(
+                    lesson_parts(
+                        frames(),
+                        subject=item.subject,
+                        question=item.question,
+                    )
+                    if persona is not None
+                    else None
+                ),
             )
             citation_ok, _ = check_citations(
                 result.answer,

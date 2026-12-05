@@ -673,7 +673,10 @@ scenarios per card (two lesson prompts, practice, answer, and a policy and
 abstain control). The controls are deterministic and are not voice-judged.
 `scripts/run_persona_eval.py --voice --samples 2` runs the shipped prompt for
 each card and scores voice match 0-2 with a separate pinned judge prompt built
-from the card's register and examples. The report gives each
+from the card's register and examples. The shipped prompt on the lesson and
+answer routes is the split frame (#370): the candidate arm composes the
+production frame, so the suite measures what a student receives. The report
+gives each
 professor's pass rate and mean score beside the existing conformance metrics;
 the voice dimension does not replace the grounding, citation or contract checks.
 
@@ -701,10 +704,11 @@ was the bounded split-frame spike and the blind identification check.
 ### Split-frame voice spike (#368)
 
 `scripts/run_persona_eval.py --voice-spike --samples 3` runs the control and the
-split-frame arm on the lesson and answer routes. The control is the current
-integrated prompt. The split-frame arm keeps the neutral grounded core and wraps
-it in a reviewed opener and closer from `eval/persona/frames.json`, asking the
-model to use both exactly. The frame bank is versioned and shape-checked, and a
+split-frame arm on the lesson and answer routes. The control is the integrated
+card prompt. The split-frame arm keeps the neutral grounded core and wraps it in
+a reviewed opener and closer from `config/voice_frames.toml`, asking the model to
+use both exactly. The eval imports the shipped composition, so the arm measures
+the production prompt. The frame bank is versioned and shape-checked, and a
 deterministic scan fails a frame that carries a number, a citation marker, a
 professor name or a pack concept title.
 

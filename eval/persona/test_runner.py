@@ -14,6 +14,7 @@ from app.knowledge.packs import (
     SubjectPack,
     Topic,
 )
+from app.pipeline.generate.frames import load_frames
 from app.schemas import Chunk, ChunkMetadata
 from eval.persona.fixtures import PersonaScenario
 from eval.persona.runner import PersonaEvalStack, run_persona_eval
@@ -161,6 +162,7 @@ async def test_candidate_improves_voice_without_losing_citations():
         judge=VoiceJudge(),
         pack=pack,
         chunks_by_id={CHUNK_ID: _chunk()},
+        frames=load_frames(),
     )
     report = await run_persona_eval(scenarios, stack, samples=3)
     assert report.baseline.persona_pass_rate == 0.0
@@ -198,6 +200,7 @@ async def test_a_correct_abstention_is_not_a_citation_miss():
         judge=VoiceJudge(),
         pack=pack,
         chunks_by_id={CHUNK_ID: _chunk()},
+        frames=load_frames(),
     )
     report = await run_persona_eval(scenarios, stack, samples=1)
     sample = report.candidate.samples[0]
@@ -233,6 +236,7 @@ async def test_fact_route_resolves_a_persona_fact():
         judge=VoiceJudge(),
         pack=pack,
         chunks_by_id={CHUNK_ID: _chunk()},
+        frames=load_frames(),
     )
     report = await run_persona_eval(scenarios, stack, samples=1)
     sample = report.candidate.samples[0]

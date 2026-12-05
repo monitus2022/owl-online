@@ -193,11 +193,16 @@ def lesson_system_prompts(
     *,
     persona: Persona | None = None,
     persona_suffix: str | None = None,
+    frame: tuple[str, str] | None = None,
 ) -> tuple[str, str]:
     """Compose the lesson system prompt for the scope and persona.
 
-    `persona` is the shipped path: hierarchy, then identity and teaching shape,
-    then the grounding rules, then the voice reminder. `persona_suffix` is the
+    `frame` is the shipped split-frame path (#370): the hierarchy, then the
+    reviewed opener, then the neutral grounded core with the generic tutor line
+    removed, then the teaching shape, then the reviewed closer. It wins when both
+    it and `persona` are set, so a caller never gets a half-framed prompt; the
+    lesson node passes one or the other. `persona` is the integrated card path,
+    kept for practice, feedback and the control arm. `persona_suffix` is the
     pre-#176 composition (rules, then the reviewed tone suffix) kept so the
     conformance eval can measure a before and after without a second code path.
     """
@@ -207,6 +212,17 @@ def lesson_system_prompts(
     # composed around the base prompt; strip it first so it appears once.
     base = system.removeprefix(prefix)
     base_retry = retry_system.removeprefix(prefix)
+    if frame is not None:
+        opener, closer = frame
+        # The frame is the identity, so the generic tutor line is removed; the
+        # evidence, citation and abstention rules stay untouched.
+        core = base.replace(f"{LESSON_TUTOR} ", "", 1)
+        core_retry = base_retry.replace(f"{LESSON_TUTOR} ", "", 1)
+        return (
+            f"{prefix}{opener}\n\n{core}\n\n{LESSON_TEACHING_SHAPE}\n\n{closer}",
+            f"{prefix}{opener}\n\n{core_retry}\n\n"
+            f"{LESSON_TEACHING_SHAPE}\n\n{closer}",
+        )
     if persona is not None:
         preamble = persona_lesson_preamble(persona)
         return (
@@ -594,6 +610,7 @@ async def ask_lesson(
     on_reset: Callable[[], None] | None = None,
     persona: Persona | None = None,
     persona_suffix: str | None = None,
+    frame: tuple[str, str] | None = None,
     student_name: str | None = None,
     prompt_builder: Callable[[LessonScope], tuple[str, str]] | None = None,
     max_retries: int = 1,
@@ -749,7 +766,10 @@ async def ask_lesson(
         system, retry_system = prompt_builder(scope)
     else:
         system, retry_system = lesson_system_prompts(
-            scope, persona=persona, persona_suffix=persona_suffix
+            scope,
+            persona=persona,
+            persona_suffix=persona_suffix,
+            frame=frame,
         )
     note = student_note(student_name)
     if note:

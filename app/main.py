@@ -57,6 +57,7 @@ from app.knowledge.citations import check_authority, typed_from_legacy
 from app.knowledge.taxonomy import SUBJECT_KEYS, SUBJECTS
 from app.logging import configure_logging, get_request_id, set_request_id
 from app.pipeline.generate import DEFAULT_TOP_K, SYSTEM_PROMPT, AskResult, ask
+from app.pipeline.generate.frames import answer_parts, frames
 from app.providers.contracts import Llm, Retriever
 from app.providers.errors import ProviderError
 from app.storage.exam_store import ExamStore
@@ -365,9 +366,7 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
         """
         card = PERSONAS.get(subject)
         persona_scope = (
-            hashlib.sha256(card.answer_suffix().encode("utf-8")).hexdigest()[:8]
-            if persona_enabled and card is not None
-            else "off"
+            frames().scope(subject) if persona_enabled and card is not None else "off"
         )
         name_scope = (
             hashlib.sha256(student_name.encode("utf-8")).hexdigest()[:8]
@@ -477,14 +476,20 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
         scripted = result.model_calls == 0 and result.attempts == 0
         attempts = 0 if scripted else max(1, result.model_calls or result.attempts)
         card = PERSONAS.get(subject or app_settings.persona_subject)
-        persona_chars = (
-            len(card.answer_suffix())
-            if app_settings.persona
+        persona_chars = 0
+        if (
+            app_settings.persona
             and card is not None
             and intent == "answer"
             and not app_settings.multi_book
-            else 0
-        )
+        ):
+            prefix, suffix = answer_parts(
+                frames(),
+                subject=subject or app_settings.persona_subject,
+                persona=card,
+                question=question,
+            )
+            persona_chars = len(prefix) + len(suffix)
         per_draft = (
             result.prompt_chars
             if result.prompt_chars
@@ -736,6 +741,16 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
                 )
             start = time.perf_counter()
             try:
+                persona_prefix, persona_suffix = (
+                    answer_parts(
+                        frames(),
+                        subject=subject,
+                        persona=persona,
+                        question=body.question,
+                    )
+                    if persona is not None
+                    else (None, None)
+                )
                 async with asyncio.timeout(app_settings.ask_timeout_s):
                     result = await ask(
                         body.question,
@@ -743,9 +758,8 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
                         llm=llm,
                         max_retries=app_settings.retry_budget,
                         multi_book=app_settings.multi_book,
-                        persona_suffix=(
-                            persona.answer_suffix() if persona is not None else None
-                        ),
+                        persona_prefix=persona_prefix,
+                        persona_suffix=persona_suffix,
                         student_name=body.student_name,
                         lore=runtime.lore,
                         subject=subject,

@@ -18,6 +18,7 @@ from app.knowledge.packs import PackSummary
 from app.logging import get_request_id
 from app.main import create_app
 from app.pipeline.generate import ABSTAIN_MESSAGE
+from app.pipeline.generate.frames import frames
 from app.providers.errors import ProviderError
 from app.schemas import Chunk, ChunkMetadata
 
@@ -1100,8 +1101,15 @@ def test_lesson_mode_uses_the_request_subject_card():
             },
         ) as response:
             body = "".join(response.iter_text())
-    assert any("Professor Raman" in system for system in llm.systems)
-    assert not any("Professor Crane" in system for system in llm.systems)
+    bank = frames()
+    assert any(
+        any(line in system for line in bank.openers["charms"])
+        for system in llm.systems
+    )
+    assert not any(
+        any(line in system for line in bank.openers["dada"])
+        for system in llm.systems
+    )
     finals = [data for name, data in _parse_sse(body) if name == "final"]
     assert selector.subjects_seen == ["charms"]
     assert finals and finals[0]["material_citations"] == ["charms-test-material"]
@@ -1184,7 +1192,9 @@ class _SubjectEchoLlm(_Llm):
         self.systems: list[str] = []
 
     def _label(self, system: str) -> str:
-        return "Raman" if "Professor Raman" in system else "Crane"
+        bank = frames()
+        charms = (*bank.openers["charms"], *bank.closers["charms"])
+        return "Raman" if any(line in system for line in charms) else "Crane"
 
     async def generate(self, system: str, prompt: str, *, context=None) -> str:
         self.systems.append(system)
