@@ -168,6 +168,18 @@ This run does not change production prompts. Epic #334 stays open for #370. If
 not, record the remaining gap and re-adopt the exception with the split-frame
 result attached.
 
+## Reproduce
+
+```
+uv run python scripts/run_persona_eval.py --voice-spike --samples 3 --cache-dir eval/results/spike-cache-run
+uv run python scripts/run_eval.py --check
+uv run python scripts/run_rag_eval.py --check
+```
+
+Use a fresh cache directory for a latency comparison. A warm cache serves the
+control from disk and makes the control latency a cache hit rather than a
+generation.
+
 ## Printed summary
 
 ```
