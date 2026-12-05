@@ -18,8 +18,8 @@ carry their own register, greeting and personal reply while the refusal and
 policy copy stay shared (#354); the voice conformance suite scores each card
 against its register with an owner-adopted nine-case calibration, and the final
 run records the Potions and Transfiguration gap under the strict bar (#342);
-the #368 split-frame spike then passed on lesson and answer, and #370 ships the
-frame for those routes; each subject's static room copy owns the first-turn
+the #368 split-frame spike then passed on lesson and answer, and #370 tracks
+the production frame for those routes; each subject's static room copy owns the first-turn
 greeting, abstain note and Ask placeholder, with one owner per line (#355); the
 web room
 sends explicit
