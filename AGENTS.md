@@ -25,7 +25,11 @@ validator that runs on the stateless lesson route, drops unsupported factual
 sentences and abstains below a 0.30 support floor, lifting binary core
 faithfulness from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9856
 without a deterministic regression, with threaded follow-ups recorded as the
-remaining gap tracked by #377; each subject's static room
+remaining gap tracked by #377; #373 grew the voice fixture to 45 scenarios and
+three samples, and the larger run scores 0.7714 overall with every professor
+above 0.50 (Potions 0.5238, practice 0.5667, feedback 0.5333), resolving the
+old Potions exception and leaving the core-body shape as the recorded design
+exception; each subject's static room
 copy owns the first-turn greeting, abstain note and Ask placeholder, with one
 owner per line (#355); the web room sends explicit
 Ask, Practice or Feedback on every chat request, and practice and feedback are
@@ -69,7 +73,7 @@ Run these from the repository root.
 - RAG gate: `uv run python scripts/run_rag_eval.py --check` (or `uv run python scripts/run_eval.py --rag --check`)
 - Claim calibration: `uv run python scripts/run_rag_eval.py --calibrate-claims` (host-only; needs the published packs, the local embedder and an OpenRouter key)
 - Explicit-mode gate: `uv run python scripts/measure_explicit_modes.py --check` (deterministic; `--host` adds the live lesson-node cases and needs the published packs and the local embedder)
-- Voice conformance: `uv run python scripts/run_persona_eval.py --voice --samples 2` (host-only; needs the published packs and the local embedder; the strict bar and the recorded Potions/Transfiguration exception are in `eval/README.md`)
+- Voice conformance: `uv run python scripts/run_persona_eval.py --voice --samples 3` (host-only; needs the published packs and the local embedder; the strict bar, the larger fixture and the core-shape exception are in `eval/README.md`)
 
 `ingest` (PDF parsing) is a dependency group, installed by default for dev.
 LangGraph and sse-starlette are base dependencies because the served V2 API

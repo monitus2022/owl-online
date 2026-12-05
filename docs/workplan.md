@@ -711,10 +711,11 @@ Exit criteria:
 ## Phase C.3: Differentiated professor voices
 
 Status: implementation delivered with a recorded core-shape exception (#334);
-the epic stays open for the practice/feedback slice and threaded validation.
-#340, #341, #354, #342, #355, #350, #368, #370 and #375 are delivered. The
-production frame ships on lesson and answer under `three-layer-v1`; #373 covers
-the voice fixture and practice/feedback. #375 adds the claim-level metric and
+the epic stays open for the core-body design and threaded validation.
+#340, #341, #354, #342, #355, #350, #368, #370, #373 and #375 are delivered. The
+production frame ships on lesson and answer under `three-layer-v1`; #373
+delivered the larger voice fixture, the feedback route and the route table.
+#375 adds the claim-level metric and
 the lesson-core validator on the stateless lesson route, with threaded
 follow-ups left unvalidated because validation cascades into the next turn.
 DADA stays the anchor voice, and the other four cards differentiate within the
@@ -752,9 +753,13 @@ buffers before display. Binary core faithfulness moved from 0.2667 to 0.4000
 and claim support from 0.9079 to 0.9856 with no deterministic regression;
 threaded follow-ups stay unvalidated because the validated reply becomes the
 next turn's context. The DeepSeek claim judge was measured and rejected on
-latency (one check took 44s). The run record is
-`docs/runs/2026-12-06-375-claim-validator.md`. #373 still strengthens the
-fixture before the bar is used to choose between close designs.
+latency (one check took 44s). #373 then strengthened the fixture to 45
+scenarios and three samples: the larger run scores 0.7714 overall, every
+professor above 0.50 (Potions 0.5238), with lesson 0.9318, answer 1.0000,
+practice 0.5667 and feedback 0.5333. The Potions exception does not reproduce;
+the core body shape is 1/45 and remains the recorded design exception. Run
+records: `docs/runs/2026-12-06-375-claim-validator.md` and
+`docs/runs/2026-12-06-373-voice-fixture.md`.
 
 | Ticket | Scope |
 |---|---|
@@ -767,7 +772,7 @@ fixture before the bar is used to choose between close designs.
 | #350 | Delivered: professor voice documentation |
 | #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer |
 | #370 | Delivered: production split-frame prompt under three-layer-v1, with the core-shape exception |
-| #373 | Follow-up: stronger voice fixture and practice/feedback coverage |
+| #373 | Delivered: stronger voice fixture, feedback route and route table |
 | #375 | Delivered: claim-level metric and the stateless lesson-core validator |
 | #377 | Follow-up: comparison-aware threaded lesson validation |
 
@@ -847,7 +852,7 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 | #350 | Delivered: professor voice documentation | V3 - Product |
 | #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer | V3 - Product |
 | #370 | Delivered: production split-frame prompt under three-layer-v1, with the core-shape exception | V3 - Product |
-| #373 | Follow-up: stronger voice fixture and practice/feedback coverage | V3 - Product |
+| #373 | Delivered: stronger voice fixture, feedback route and route table | V3 - Product |
 | #375 | Delivered: claim-level metric and the stateless lesson-core validator | V3 - Product |
 | #377 | Follow-up: comparison-aware threaded lesson validation | V3 - Product |
 
