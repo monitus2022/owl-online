@@ -3,6 +3,7 @@
 - Date: 2026-12-06
 - Before run: `20261205T193428Z` (validator off)
 - After run: `20261205T193926Z` (validator on, minimum support 0.3)
+- Post-review reproduction: `20261205T200424Z` (same numbers; baseline pinned here)
 - Claim calibration: 16 owner-adopted cases, Mistral Small claim judge
 - Ticket: #375 (claim-level faithfulness and a lesson-core validator)
 - Contract: `three-layer-v1`, frames `voice-frames-v4`
@@ -64,11 +65,18 @@ disagreements:
 gate: PASS
 ```
 
-The one disagreement is a lenient miss: the second claim in `cal-02` ("the word
-alone is enough") was treated as supported. The claim judge is more lenient than
+The one disagreement is a lenient miss: for `cal-02` the judge counted only one
+factual claim (`1/1`), so the unsupported second claim ("the word alone is
+enough") was not extracted. The claim judge is more lenient than
 the binary judge, which is why the validator drops fewer sentences and keeps
 citation recall intact. The thresholds are adopted at 0.70 agreement and zero
 parse failures.
+
+The claim judge's audit is independent of the validator: the calibration answers
+are not answers the validator edited. In the after run, the same judge also
+selected which sentences to drop, so the post-validation 0.9856 is partly
+mechanical; the independent binary DeepSeek judge carries the 0.2667 to 0.4000
+improvement.
 
 A DeepSeek claim judge was measured first: 16/16 calibration and a stronger
 binary result after validation, but one uncached check took 44s (median about
@@ -108,15 +116,19 @@ Threaded lesson turns are measured unvalidated in this run. A validated reply
 becomes the next turn's context, and an arm that validated every turn changed
 the drafts for later turns: the DADA comparison lost its Boggart half and one
 cross-subject turn abstained. The multi-turn citation accuracy fell from 0.6364
-to 0.5758 and comparison accuracy from 0.2500 to 0.1667 in that arm. The
-stateless lesson route is validated and the threaded route keeps its previous
-behaviour until a comparison-aware validator can avoid that cascade. This is the
-remaining gap, not a hidden pass.
+to 0.5758 and comparison accuracy from 0.2500 to 0.1667 in that arm
+(`eval/results/rag-20261205T191843Z.json`). The stateless lesson route is
+validated and the threaded route keeps its previous behaviour until a
+comparison-aware validator can avoid that cascade. This is the remaining gap
+(#377), not a hidden pass.
 
 ## Gate
 
-The gate baseline is pinned to the after run, so the shipped state is the
-reference for the next run. The before run is the comparison arm.
+The gate baseline is pinned to the post-review reproduction
+(`20261205T200424Z`), so the shipped state is the reference for the next run.
+The default eval command runs the validated arm and `--no-grounding-verify`
+runs the comparison arm. The before arm is reported, not gated against the
+validated baseline: the `verification` block is part of the fixture check.
 
 ```
 lesson_faithfulness_rate                     0.2667 -> 0.4000 (+0.1333)
@@ -215,5 +227,5 @@ sentences supported with nothing dropped.
 Ship the validator on the stateless lesson route with the floor at 0.30 and
 `OWL_GROUNDING_VERIFY` on by default. Keep the binary gate and the claim
 calibration; report the claim rate. Leave threaded follow-ups unvalidated and
-record the comparison cascade as the remaining gap. The next improvement is a
-comparison-aware multi-turn validator.
+record the comparison cascade as the remaining gap (#377). The next improvement
+is a comparison-aware multi-turn validator.

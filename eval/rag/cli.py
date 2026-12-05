@@ -55,8 +55,13 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--check", action="store_true")
     parser.add_argument(
         "--grounding-verify",
-        action="store_true",
-        help="validate the lesson core and buffer before streaming (#375)",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help=(
+            "validate the lesson core and buffer before streaming (#375); "
+            "the pinned baseline is the validated arm, so the before arm "
+            "needs --no-grounding-verify"
+        ),
     )
     parser.add_argument(
         "--min-support",
@@ -157,6 +162,7 @@ async def _run(args: argparse.Namespace) -> int:
                     "lesson_sample",
                     "settings",
                     "score_contract",
+                    "verification",
                 )
                 if existing.get(key) != payload.get(key)
             ]

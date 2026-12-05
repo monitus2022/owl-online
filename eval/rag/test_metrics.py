@@ -632,3 +632,24 @@ def test_check_rag_fails_when_the_fixture_changes(tmp_path: Path):
     report = check_rag(baseline, latest)
     assert report.passed is False
     assert report.fixture_mismatch == ("lesson_fixture_sha",)
+
+
+def test_check_rag_fails_when_the_verification_config_changes(tmp_path: Path):
+    baseline = tmp_path / "baseline.json"
+    latest = tmp_path / "latest.json"
+    baseline_payload = _report_dict()
+    baseline_payload["verification"] = {"enabled": True, "min_support": 0.3}
+    latest_payload = _report_dict()
+    latest_payload["verification"] = {"enabled": False, "min_support": None}
+    baseline.write_text(json.dumps(baseline_payload), encoding="utf-8")
+    latest.write_text(json.dumps(latest_payload), encoding="utf-8")
+    report = check_rag(baseline, latest)
+    assert report.passed is False
+    assert report.fixture_mismatch == ("verification",)
+
+
+def test_the_rag_eval_defaults_to_the_validated_arm():
+    from eval.rag.cli import _parser
+
+    assert _parser().parse_args([]).grounding_verify is True
+    assert _parser().parse_args(["--no-grounding-verify"]).grounding_verify is False

@@ -941,7 +941,13 @@ async def ask_lesson(
                 regrounded = ground_lesson_answer(
                     check.answer, materials, chunks, scope=scope
                 )
-                if regrounded.abstained:
+                lost_material = require_material and not regrounded.material_citations
+                lost_book = require_book and not cited_book_ids(
+                    regrounded.answer, chunks
+                )
+                if regrounded.abstained or lost_material or lost_book:
+                    # Dropping the only sentence in a required citation space
+                    # would silently weaken the mixed/off-pack contract.
                     result = AskResult(
                         ABSTAIN_MESSAGE,
                         abstained=True,

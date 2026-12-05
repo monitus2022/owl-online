@@ -262,3 +262,40 @@ async def test_build_runtime_survives_a_failed_verifier_pin(monkeypatch, tmp_pat
 
     assert built.verifier is None
     assert built.agent is not None
+
+
+async def test_memory_graph_skips_the_verifier_but_the_stateless_graph_keeps_it(
+    monkeypatch, tmp_path
+):
+    calls: list[dict[str, object]] = []
+
+    async def fake_compose(*args, **kwargs):
+        return SimpleNamespace(
+            retriever=object(), dims=1024, text_hash="hash", chunks_by_id={}
+        )
+
+    def fake_build_graph(retriever, llm, **kwargs):
+        calls.append(kwargs)
+        return object()
+
+    monkeypatch.setattr(runtime_module, "compose_retriever", fake_compose)
+    monkeypatch.setattr(runtime_module, "make_embedder", lambda *a, **k: object())
+    monkeypatch.setattr(runtime_module, "make_reranker", lambda *a, **k: object())
+    monkeypatch.setattr(runtime_module, "make_llm", lambda *a, **k: object())
+    monkeypatch.setattr(runtime_module, "build_graph", fake_build_graph)
+
+    await runtime_module.build_runtime(
+        Settings(
+            lesson_mode=True,
+            grounding_verify=True,
+            memory_enabled=True,
+            lore_path=tmp_path / "absent-lore",
+            subjects_path=tmp_path / "absent-subjects",
+        )
+    )
+
+    assert len(calls) == 2
+    assert calls[0]["verifier"] is None
+    assert calls[0]["checkpointer"] is not None
+    assert calls[1]["verifier"] is not None
+    assert calls[1]["checkpointer"] is None

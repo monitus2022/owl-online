@@ -67,6 +67,20 @@ def main() -> int:
         help="judged lesson sample for --rag (default 30)",
     )
     parser.add_argument(
+        "--no-grounding-verify",
+        action="store_true",
+        help=(
+            "with --rag, measure the unvalidated lesson arm; the default is "
+            "the validated arm the baseline pins"
+        ),
+    )
+    parser.add_argument(
+        "--min-support",
+        type=float,
+        default=None,
+        help="with --rag, override the claim support floor (default 0.30)",
+    )
+    parser.add_argument(
         "--force-baseline",
         action="store_true",
         help="with --rag --write-baseline, replace a baseline whose config changed",
@@ -81,12 +95,18 @@ def main() -> int:
     args = parser.parse_args()
     if args.force_baseline and not args.rag:
         parser.error("--force-baseline is only used with --rag")
+    if (args.no_grounding_verify or args.min_support is not None) and not args.rag:
+        parser.error("--no-grounding-verify and --min-support are only used with --rag")
     if args.rag:
         if args.persona or args.embedder_model:
             parser.error("--rag does not take --persona or --embedder-model")
         from eval.rag.cli import main as rag_main
 
         rag_args = ["--sample", str(args.rag_sample)]
+        if args.no_grounding_verify:
+            rag_args.append("--no-grounding-verify")
+        if args.min_support is not None:
+            rag_args.extend(["--min-support", str(args.min_support)])
         if args.check:
             rag_args.append("--check")
         if args.write_baseline:

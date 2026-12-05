@@ -17,6 +17,7 @@ route buffers while it runs. The binary faithfulness gate stays unchanged.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
@@ -24,6 +25,8 @@ from typing import TYPE_CHECKING, Literal
 from app.pipeline.generate.guards import leaks_instructions
 from app.pipeline.generate.segment import segment_answer
 from app.providers.contracts import Llm
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from app.pipeline.generate.generate import AskResult
@@ -199,7 +202,14 @@ async def judge_claims(
     if not sentences:
         return []
     prompt = build_claim_prompt(question, notes, sentences)
-    return parse_claim_checks(await llm.generate(CLAIM_SYSTEM, prompt), len(sentences))
+    try:
+        reply = await llm.generate(CLAIM_SYSTEM, prompt)
+    except Exception:
+        # Verification is additive. A provider failure must serve the
+        # unverified core, not turn an answerable lesson into an SSE error.
+        logger.warning("claim judge call failed; serving the unverified core", exc_info=True)
+        return None
+    return parse_claim_checks(reply, len(sentences))
 
 
 @dataclass(frozen=True)
@@ -227,7 +237,7 @@ class ClaimCheck:
 class ClaimVerifier:
     """Check the lesson core against its notes and remove unsupported claims."""
 
-    def __init__(self, llm: Llm, *, min_support: float = 0.5) -> None:
+    def __init__(self, llm: Llm, *, min_support: float = 0.3) -> None:
         self.llm = llm
         self.min_support = min_support
 

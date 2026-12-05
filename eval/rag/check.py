@@ -128,6 +128,7 @@ def check_rag(
             "lesson_sample",
             "settings",
             "score_contract",
+            "verification",
         )
         if baseline_report.get(key) != latest_report.get(key)
     )

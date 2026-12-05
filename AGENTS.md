@@ -65,7 +65,7 @@ Run these from the repository root.
 - Persona authoring check: `uv run python scripts/author_persona.py check` (runs in CI; all four non-DADA cards are migrated and `--strict` passes; DADA is the standalone seed outside the pipeline)
 - Eval harness tests: `pytest eval/`
 - Eval gate: `uv run python scripts/run_eval.py --check`
-- RAG eval: `uv run python scripts/run_rag_eval.py` (or `uv run python scripts/run_eval.py --rag`)
+- RAG eval: `uv run python scripts/run_rag_eval.py` (or `uv run python scripts/run_eval.py --rag`); the validated arm is the default, and `--no-grounding-verify` runs the before arm
 - RAG gate: `uv run python scripts/run_rag_eval.py --check` (or `uv run python scripts/run_eval.py --rag --check`)
 - Claim calibration: `uv run python scripts/run_rag_eval.py --calibrate-claims` (host-only; needs the published packs, the local embedder and an OpenRouter key)
 - Explicit-mode gate: `uv run python scripts/measure_explicit_modes.py --check` (deterministic; `--host` adds the live lesson-node cases and needs the published packs and the local embedder)

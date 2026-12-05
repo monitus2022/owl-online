@@ -326,7 +326,7 @@ async def run_lesson(
             parts.append(f"Lesson notes:\n{render_materials(materials)}")
         if result.chunks:
             parts.append(f"Excerpts:\n{render_evidence(result.chunks)}")
-        notes = "\n\n".join(parts)
+        claim_notes = "\n\n".join(parts)
 
         opener, closer = frames().pick(
             result.item.subject, frame_choice(result.item.question)
@@ -364,7 +364,7 @@ async def run_lesson(
             verdicts = await judge_claims(
                 stack.claim_judge,
                 question=result.item.question,
-                notes=notes,
+                notes=claim_notes,
                 sentences=sentences,
             )
             update["claim_checked"] = True
@@ -520,11 +520,9 @@ async def run_rag_eval(
         verification={
             "enabled": settings.grounding_verify,
             "claim_judge": CLAIM_JUDGE_MODEL,
-            "model": (
-                settings.grounding_verify_model
-                if settings.grounding_verify
-                else None
-            ),
+            # The eval builds the judge from the pinned manifest slug, not
+            # from the runtime setting; report what actually ran.
+            "model": CLAIM_JUDGE_MODEL if settings.grounding_verify else None,
             "min_support": (
                 settings.grounding_verify_min_support
                 if settings.grounding_verify

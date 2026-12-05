@@ -456,6 +456,11 @@ sequenceDiagram
   API-->>C: event: final {answer, citations, lore_citations, material_citations, typed_citations, citation_errors, scope, abstained, needs_input, attempts, mode, thread_id}
 ```
 
+The diagram shows the streaming path. With `OWL_GROUNDING_VERIFY` on, a
+stateless lesson request is buffered: the graph runs the claim check after
+generation, then emits the validated answer as one `token` and then `final`,
+with no draft and no retry `reset`.
+
 The corpus answer and lesson prompts carry the reviewed split frame (#370): a
 short opener and closer from `config/voice_frames.toml` around the neutral
 grounded core, with the card's grounding rules kept. Practice and feedback keep
@@ -477,8 +482,9 @@ SSE events:
 | `final` | `answer`, `citations`, `lore_citations`, `material_citations`, `typed_citations`, `citation_errors`, `scope`, `abstained`, `needs_input`, `attempts`, `mode`, `thread_id` | once, authoritative |
 | `error` | `{"detail": "..."}` | provider or internal failure after headers, always preceded by `reset` |
 
-In the lesson path, the served-best restore also emits `reset` with `retry`; the
-`final` payload is authoritative.
+In the unvalidated lesson path, the served-best restore also emits `reset` with
+`retry`; a validated stateless lesson emits neither a draft nor a retry `reset`.
+The `final` payload is authoritative.
 
 `/v1/chat/stream` uses the compiled graph from `app/agent/`. The router is
 deterministic and applies the policy and closed-fact gates before any
@@ -608,6 +614,7 @@ never shown. Answer, practice, feedback and threaded follow-ups keep token
 streaming; threaded follow-ups are unvalidated because a validated reply becomes
 the next turn's context, which the measured comparison fixture shows can drop
 expected content.
+
 The selector records the selected material ids, their cosine scores where the
 material came from the embedding leg, and the uncovered question terms on
 `AskResult`; the `lesson_select` trace span carries the ids, scores, uncovered
@@ -653,7 +660,9 @@ attempt (model, prompt hash and length), `verify` (ok and reason), `retry`, and
 The lesson path adds `lesson_select` (material ids, scores, uncovered term count
 and hash, scope, conversation characters) and `lesson_result` (abstained,
 abstain reason, retry reason, attempts, uncited paragraphs, fallback flag, scope
-and citation counts). Cache hits emit a `cache`
+and citation counts). The validated lesson path adds `lesson_verify` (factual
+and supported sentence counts, dropped sentences, support rate, parse failure
+and too-low flags). Cache hits emit a `cache`
 span instead of retrieve/generate. `fallback` in the lesson span is the
 served-best restore, not the corpus or provider fallback.
 

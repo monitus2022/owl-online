@@ -240,14 +240,16 @@ The response is `text/event-stream`. Events:
 | Event | Data | When |
 |---|---|---|
 | `mode` | `{"mode": "answer"}` | after the router; can be `policy`, `fact`, `clarify`, `abstain`, `answer`, `practice`, `feedback`, `meta`, `personal` or `lesson` |
-| `token` | `{"text": "..."}` | each streamed token |
+| `token` | `{"text": "..."}` | each streamed token; a validated stateless lesson sends the whole answer as one token after the claim check |
 | `reset` | `{}` or `{"reason": "retry"}` / `{"reason": "fallback"}` | clear the draft before a retry, a fallback, an error, or an abstained final |
 | `final` | `answer`, `citations`, `lore_citations`, `material_citations`, `typed_citations`, `citation_errors`, `scope`, `abstained`, `needs_input`, `attempts`, `mode`, `thread_id`, `evidence` (operator-only, only when `OWL_DEV_EVIDENCE=true`) | once, authoritative |
 | `error` | `{"detail": "..."}` | terminal; always preceded by `reset` |
 
 `final` is the authoritative payload. A client should replace the draft on
-`reset` and render `final` when it arrives. In the lesson path, the served-best
-restore also emits `reset` with `retry`; the `final` payload is authoritative.
+`reset` and render `final` when it arrives. In the unvalidated lesson path, the
+served-best restore also emits `reset` with `retry`. A validated stateless
+lesson emits no draft and no retry `reset`: the validated answer arrives as one
+`token`, then `final`. The `final` payload is authoritative in both cases.
 `thread_id` echoes the request
 thread when memory served the turn and is an empty string otherwise. Once the
 stream has started, a provider failure is an `error` event, not an HTTP status.

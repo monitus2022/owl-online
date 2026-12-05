@@ -136,6 +136,21 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Bedrock small models use the provider.model-id form, not a slug"
                 )
+        if self.grounding_verify:
+            if (
+                self.grounding_verify_provider == "openrouter"
+                and "/" not in self.grounding_verify_model
+            ):
+                raise ValueError(
+                    "OpenRouter claim judges use the vendor/model slug"
+                )
+            if (
+                self.grounding_verify_provider == "bedrock"
+                and "/" in self.grounding_verify_model
+            ):
+                raise ValueError(
+                    "Bedrock claim judges use the provider.model-id form, not a slug"
+                )
         if self.intent_classifier != "off":
             if (
                 self.intent_classifier_provider == "openrouter"

@@ -811,8 +811,9 @@ Calibrate and run:
 
 ```
 uv run python scripts/run_rag_eval.py --calibrate-claims
-uv run python scripts/run_rag_eval.py                              # before
-uv run python scripts/run_rag_eval.py --grounding-verify --min-support 0.3
+uv run python scripts/run_rag_eval.py                              # validated (shipped)
+uv run python scripts/run_rag_eval.py --no-grounding-verify        # before arm
+uv run python scripts/run_rag_eval.py --min-support 0.4            # floor override
 ```
 
 The validator segments the reviewed frame off, checks only the core, drops
@@ -824,12 +825,15 @@ Threaded follow-ups are unvalidated for this release: a validated reply becomes
 the next turn's context, and the measured arm changed later comparison drafts
 and lost expected citations. That is the remaining gap (#377).
 
-The 2026-12-05 runs (`20261205T193428Z` off, `20261205T193926Z` on) lift binary
-core faithfulness from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9856,
-with scope accuracy, citation recall, false refusal, citation validity and the
-multi-turn metrics unchanged. The run record is
-`docs/runs/2026-12-06-375-claim-validator.md`. The gate baseline is pinned to
-the validated run.
+The 2026-12-05 runs (`20261205T193428Z` off, `20261205T193926Z` on; the
+post-review reproduction is `20261205T200424Z`) lift binary core faithfulness
+from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9856, with scope
+accuracy, citation recall, false refusal, citation validity and the multi-turn
+metrics unchanged. The post-validation claim rate is measured by the same judge
+that selected the drops, so the binary judge carries the independent evidence.
+The run record is `docs/runs/2026-12-06-375-claim-validator.md`. The gate
+baseline is pinned to the validated run and the `verification` block is part of
+the fixture check, so the before arm is reported rather than gated against it.
 
 ## Routing contracts (#217)
 

@@ -2115,3 +2115,64 @@ async def test_lesson_node_streams_tokens_without_a_verifier():
             tokens.append(chunk["text"])
 
     assert len(tokens) > 1
+
+
+class FailingJudge(ClaimJudge):
+    """A claim judge whose provider call fails."""
+
+    async def generate(self, system, prompt, context=None):
+        self.prompts.append(prompt)
+        raise RuntimeError("judge unavailable")
+
+
+@pytest.mark.asyncio
+async def test_ask_lesson_serves_the_core_when_the_judge_call_fails():
+    from app.pipeline.generate.verify import ClaimVerifier
+
+    selector = await LessonSelector.build(_store(), KeywordEmbedder())
+    llm = StaticLlm(
+        "A boggart takes the shape of your fear "
+        "[mat:dada-dark-creatures-boggarts-nature]."
+    )
+    verifier = ClaimVerifier(FailingJudge(""), min_support=0.3)
+
+    result = await ask_lesson(
+        "How does a boggart work?",
+        selector=selector,
+        subject="dada",
+        llm=llm,
+        verifier=verifier,
+    )
+
+    assert result.abstained is False
+    assert "takes the shape of your fear" in result.answer
+
+
+@pytest.mark.asyncio
+async def test_ask_lesson_abstains_when_a_drop_loses_the_book_space():
+    from app.pipeline.generate.verify import ClaimVerifier
+
+    selector = await LessonSelector.build(_store(), KeywordEmbedder())
+    retriever = StaticRetriever(
+        [_chunk("b3-c07-0099", "A hippogriff is a proud creature.")]
+    )
+    llm = StaticLlm(
+        "A boggart takes your fear's shape "
+        "[mat:dada-dark-creatures-boggarts-nature]. "
+        "A hippogriff is proud [b3-c07-0099]."
+    )
+    verifier = ClaimVerifier(
+        ClaimJudge(_claim_reply((True, True), (True, False))), min_support=0.3
+    )
+
+    result = await ask_lesson(
+        "Compare a boggart with a hippogriff",
+        selector=selector,
+        subject="dada",
+        llm=llm,
+        retriever=retriever,
+        verifier=verifier,
+    )
+
+    assert result.abstained is True
+    assert result.abstain_reason == "unsupported"
