@@ -672,10 +672,11 @@ or style violations, and the corpus gate unchanged.
 
 ### Voice match (#342)
 
-`eval/persona/fixtures/voice.jsonl` is the per-professor voice fixture: six
-scenarios per card (two lesson prompts, practice, answer, and a policy and
-abstain control). The controls are deterministic and are not voice-judged.
-`scripts/run_persona_eval.py --voice --samples 2` runs the shipped prompt for
+`eval/persona/fixtures/voice.jsonl` is the per-professor voice fixture: nine
+scenarios per card (three lesson prompts, two practice, one feedback, one
+answer, and a policy and abstain control). The controls are deterministic and
+are not voice-judged. `scripts/run_persona_eval.py --voice --samples 3` runs the
+shipped prompt for
 each card and scores voice match 0-2 with a separate pinned judge prompt built
 from the card's register and examples. The shipped prompt on the lesson and
 answer routes is the split frame (#370): the candidate arm composes the
@@ -728,18 +729,31 @@ bar, keep citation retention and the boundary/style checks, stay above chance on
 identification without losing more than the noise band against the control, and
 keep latency p95 within 20 percent of the control.
 
-The voice fixture has two lesson prompts, one practice and one answer per
-professor, so four scenarios decide the 0.50 per-professor bar. Three prompt
-arms in #370 moved Charms between 7/8 and 3/8 while the byte-identical practice
-route moved 0/2 to 1/2; treat a single professor within one answer of the bar as
-undecided, and strengthen the fixture rather than tune lines against it.
+The old four-scenario-per-professor fixture let one or two answers decide the
+0.50 bar. #373 grew it to three lesson, two practice and one feedback scenario
+per professor, with `samples=3`: 45 scenarios and 21 voice-judged answers per
+professor. Feedback is now a measured route.
+
+The 2026-12-06 larger-fixture run (`20261205T205346Z`, `samples=3`) scores voice
+0.7714 overall, with Charms 0.8571, DADA 0.7143, Herbology 0.9048, Potions
+0.5238 and Transfiguration 0.8571. The route table is lesson 0.9318, answer
+1.0000, practice 0.5667 and feedback 0.5333. The old Potions exception does not
+reproduce at the larger n. Deterministic checks: route, topic and citation
+retention 1.0000; scope 0.8500; abstention 0.9833; boundary, style and length
+violations 0; parse failures 0. Frame presence 41/45 opener and 44/45 closer.
+The gate fails only on core teaching shape (1/45 against a 0 baseline), the
+recorded #370 structural exception. The run record is
+`docs/runs/2026-12-06-373-voice-fixture.md`.
 
 The 2026-12-05 three-layer run (`20261205T135228Z`, frames `voice-frames-v4`)
-scores voice 0.8500 with every professor above the bar, frame presence 19/20
-opener and 20/20 closer, and core teaching shape 0/20; the core body is a shared
-encyclopedic register. The companion RAG run (`20261205T134059Z`) reports core
-faithfulness 8/30 and whole-answer 5/30. The core shape is a recorded exception;
-the claim-level metric and the lesson-core validator landed in #375 (below).
+remains the contract record: voice 0.8500 on the old fixture, frame presence
+19/20 opener and 20/20 closer, core teaching shape 0/20. Its companion RAG run
+(`20261205T134059Z`) reports core faithfulness 8/30 and whole-answer 5/30. The
+claim-level metric and the lesson-core validator landed in #375 (below). The
+compact register was measured and rejected in #370 at 1/30 faithfulness; #373
+did not re-open it, because the failure mode is the voice-forward body, not the
+fixture. A framed practice/feedback arm is not shipped: the integrated card
+clears both route floors, and a frame needs its own citation and RAG gate.
 
 The 2026-12-04 recorded run (`20261204T215621Z`, frames `voice-frames-v2`) passes:
 voice 0.9778 split frame vs 0.5111 control; Potions 9/9 and Transfiguration 9/9;

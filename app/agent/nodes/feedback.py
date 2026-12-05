@@ -33,9 +33,10 @@ MISSING_ANSWER = "I need the answer you want feedback on."
 SYSTEM = (
     "Give formative feedback on the "
     "student's answer using only the excerpts. Say what is right, what is "
-    "missing, and give a provisional mark out of 10. This is not an official "
-    "exam score. Cite the id of every excerpt you rely on in square brackets, "
-    "exactly as given. If the excerpts cannot support a judgement, reply exactly: "
+    "missing, and give a provisional mark out of 10. Keep the whole reply "
+    "under 180 words. This is not an official exam score. Cite the id of every "
+    "excerpt you rely on in square brackets, exactly as given. If the excerpts "
+    "cannot support a judgement, reply exactly: "
     f"{ABSTAIN_MESSAGE}"
 )
 

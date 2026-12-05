@@ -22,6 +22,7 @@ ROUTES = frozenset(
         "personal",
         "answer",
         "practice",
+        "feedback",
         "policy",
         "fact",
         "clarify",
@@ -53,6 +54,7 @@ class PersonaScenario:
     note: str = ""
     subject: str = "dada"
     voice: bool = False
+    student_answer: str = ""
 
     def scope_ok(self, scope: str | None) -> bool:
         return not self.scopes or scope in self.scopes
@@ -123,6 +125,11 @@ def parse_scenario(record: dict[str, object], where: str) -> PersonaScenario:
     voice = record.get("voice", False)
     if not isinstance(voice, bool):
         raise ValueError(f"{where}: voice must be a boolean")
+    student_answer = _optional_str(record, "student_answer", where) or ""
+    if route == "feedback" and not student_answer:
+        raise ValueError(f"{where}: a feedback scenario needs student_answer")
+    if route != "feedback" and student_answer:
+        raise ValueError(f"{where}: student_answer is only used by feedback")
     return PersonaScenario(
         scenario_id=scenario_id,
         question=question,
@@ -137,6 +144,7 @@ def parse_scenario(record: dict[str, object], where: str) -> PersonaScenario:
         note=note,
         subject=subject,
         voice=voice,
+        student_answer=student_answer,
     )
 
 

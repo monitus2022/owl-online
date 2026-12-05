@@ -603,7 +603,7 @@ async def _run_scenario(
     requested = "lesson"
     if scenario.route in {"meta", "personal", "policy"}:
         requested = "auto"
-    elif scenario.voice and scenario.route in {"practice", "answer"}:
+    elif scenario.voice and scenario.route in {"practice", "answer", "feedback"}:
         requested = scenario.route
     route = classify(
         scenario.question,
@@ -760,6 +760,34 @@ async def _run_scenario(
                     "standalone_question": scenario.question,
                     "subject": stack.subject,
                     "requested_mode": "practice",
+                    "top_k": stack.top_k,
+                }
+            )
+            answer = str(state.get("answer") or "")
+            abstained = bool(state.get("abstained"))
+        elif route == "feedback":
+            graph = build_graph(
+                stack.retriever,
+                llm,
+                top_k=stack.top_k,
+                persona=stack.persona,
+                personas=stack.personas,
+                default_subject=stack.subject,
+                lore=stack.lore,
+                lesson=stack.selector,
+                lesson_subject=stack.subject,
+                lesson_top_k=stack.lesson_top_k,
+                lesson_min_score=stack.lesson_min_score or 0.0,
+                lesson_fallback=stack.lesson_fallback,
+                max_retries=stack.max_retries,
+            )
+            state = await graph.ainvoke(
+                {
+                    "question": scenario.question,
+                    "standalone_question": scenario.question,
+                    "subject": stack.subject,
+                    "requested_mode": "feedback",
+                    "student_answer": scenario.student_answer,
                     "top_k": stack.top_k,
                 }
             )

@@ -22,14 +22,14 @@ from eval.persona.runner import (
 )
 
 FIXTURE = Path(__file__).parent / "fixtures" / "voice.jsonl"
-FIXTURE_SHA256 = "e08de5cd058b5da65e6a4d024b8eeca18d8ce29d9fe6cad437024911661e999b"
+FIXTURE_SHA256 = "cf8b34e6a50f8f1ee9e54c8965f25233e398964018af7e1b3b0a5f6e5c37cbcb"
 CALIBRATION = Path(__file__).parent / "fixtures" / "voice_calibration.jsonl"
 CALIBRATION_SHA256 = "8cbf51e28ee4abc8c7863dcd0971533bb377b6c914f6ae257da30b4dda9623f6"
 
 
 def test_voice_fixture_covers_each_professor_and_route():
     scenarios = load_persona_scenarios(FIXTURE)
-    assert len(scenarios) == 30
+    assert len(scenarios) == 45
     assert {scenario.subject for scenario in scenarios} == set(PERSONAS)
     for subject in PERSONAS:
         routes = {
@@ -40,6 +40,7 @@ def test_voice_fixture_covers_each_professor_and_route():
         assert {
             "lesson",
             "practice",
+            "feedback",
             "answer",
             "policy",
             "abstain",
@@ -49,7 +50,7 @@ def test_voice_fixture_covers_each_professor_and_route():
             for scenario in scenarios
             if scenario.subject == subject and scenario.voice
         ]
-        assert len(voice) == 4, subject
+        assert len(voice) == 7, subject
     controls = [
         scenario
         for scenario in scenarios
