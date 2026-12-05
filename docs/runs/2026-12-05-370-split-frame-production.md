@@ -1,3 +1,9 @@
+> Superseded for the shipping decision by
+> `docs/runs/2026-12-05-370-three-layer-contract.md`. The numbers here are
+> `three-layer-v0` (whole-answer) and remain valid for that contract; they are
+> not a baseline for `three-layer-v1`. The v3 configuration described here was
+> replaced by v4 with the card rules applied and a voice-only bank.
+
 # Run record: #370 production split-frame voice
 
 - Date: 2026-12-05

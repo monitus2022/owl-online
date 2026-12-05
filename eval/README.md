@@ -734,6 +734,13 @@ arms in #370 moved Charms between 7/8 and 3/8 while the byte-identical practice
 route moved 0/2 to 1/2; treat a single professor within one answer of the bar as
 undecided, and strengthen the fixture rather than tune lines against it.
 
+The 2026-12-05 three-layer run (`20261205T135228Z`, frames `voice-frames-v4`)
+scores voice 0.8500 with every professor above the bar, frame presence 19/20
+opener and 20/20 closer, and core teaching shape 0/20; the core body is a shared
+encyclopedic register. The companion RAG run (`20261205T134059Z`) reports core
+faithfulness 8/30 and whole-answer 5/30. The core shape is a recorded exception;
+claim-level faithfulness and a lesson-core validator are #375.
+
 The 2026-12-04 recorded run (`20261204T215621Z`, frames `voice-frames-v2`) passes:
 voice 0.9778 split frame vs 0.5111 control; Potions 9/9 and Transfiguration 9/9;
 Charms 8/9; DADA 9/9; Herbology 9/9; identity 1.0000 vs 0.9778; citation

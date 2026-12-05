@@ -710,13 +710,14 @@ Exit criteria:
 
 ## Phase C.3: Differentiated professor voices
 
-Status: implementation delivered with the recorded voice exception (#334); the
-epic stays open for the practice and feedback slice. #340, #341, #354, #342,
-#355, #350, #368 and #370 are delivered. The production frame ships on lesson
-and answer under a recorded Potions voice exception, and practice, feedback and
-the Potions register remain. DADA stays the anchor voice, and the other four
-cards differentiate within the existing silhouettes and the unchanged policy,
-abstention and citation contracts.
+Status: implementation delivered with a recorded core-shape exception (#334);
+the epic stays open for the practice/feedback slice and the faithfulness
+validator. #340, #341, #354, #342, #355, #350, #368 and #370 are delivered. The
+production frame ships on lesson and answer under `three-layer-v1`; #373 covers
+the voice fixture and practice/feedback, and #375 covers claim-level
+faithfulness and the lesson-core validator. DADA stays the anchor voice, and
+the other four cards differentiate within the existing silhouettes and the
+unchanged policy, abstention and citation contracts.
 
 The card gains a reviewed voice schema. `tone` and `pacing` default to the
 shared spine and a card may override either; `humour`, `signature`, `pet_peeve`
@@ -735,13 +736,16 @@ then passed: 0.9778 split frame vs 0.5111 control, Potions 9/9 and
 Transfiguration 9/9, identity 1.0000 with the topic masked, no citation or
 boundary regression, and latency p95 below the control. The 2026-12-05
 production spot check reproduced the Potions and Transfiguration gap before the
-spike. #370 shipped the frame for lesson and answer. Four prompt arms were measured:
-the v3 voice-only bank keeps lesson faithfulness within one answer of the
-integrated prompt (6/30 vs 7/30) and cuts length violations from 19 to 8, while
-the voice suite is 0.7750 overall with Potions 3/8. The Potions gap is a
-recorded owner exception; the arms also showed that the voice fixture at four
-scenarios per professor cannot separate close prompt designs, so the follow-up
-strengthens the measurement before the bar chooses between them.
+spike. #370 shipped the frame for lesson and answer and moved the eval to
+`three-layer-v1`: the reviewed frame is excluded from the shape and
+faithfulness judges, and the whole-answer scores stay as reported guards. The
+v4 bank scores 0.8500 voice with every professor above the bar, core
+faithfulness 8/30 (whole 5/30) and zero frame leaks. The core teaching shape is
+0/20: the body is a shared cited explanation, not second-person teaching. A
+compact register was measured and rejected because it dropped faithfulness to
+1/30. That body shape is the recorded exception; #375 is the validator that can
+improve both the shape and the claim-level faithfulness, and #373 strengthens
+the fixture before the bar is used to choose between close designs.
 
 | Ticket | Scope |
 |---|---|
@@ -753,7 +757,9 @@ strengthens the measurement before the bar chooses between them.
 | #355 | Delivered: per-subject room copy and one owner per line |
 | #350 | Delivered: professor voice documentation |
 | #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer |
-| #370 | Delivered: production split-frame prompt for lesson and answer, with the Potions voice exception |
+| #370 | Delivered: production split-frame prompt under three-layer-v1, with the core-shape exception |
+| #373 | Follow-up: stronger voice fixture and practice/feedback coverage |
+| #375 | Follow-up: claim-level faithfulness and the lesson-core validator |
 
 Exit criteria:
 
@@ -830,7 +836,9 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 | #355 | Delivered: per-subject room copy and one owner per line | V3 - Product |
 | #350 | Delivered: professor voice documentation | V3 - Product |
 | #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer | V3 - Product |
-| #370 | Delivered: production split-frame prompt for lesson and answer, with the Potions voice exception | V3 - Product |
+| #370 | Delivered: production split-frame prompt under three-layer-v1, with the core-shape exception | V3 - Product |
+| #373 | Follow-up: stronger voice fixture and practice/feedback coverage | V3 - Product |
+| #375 | Follow-up: claim-level faithfulness and the lesson-core validator | V3 - Product |
 
 ### Now - stability
 

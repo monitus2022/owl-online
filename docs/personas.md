@@ -304,14 +304,14 @@ The frame is claim-free by rule, which is what makes excluding it from the
 correctness judge defensible instead of a way to hide errors. The contract is
 in `eval/README.md`.
 
-The shipped v3 bank scores 0.7750 overall on the voice suite, with Potions at
-3/8 against the 0.50 per-professor bar. The Potions gap is a recorded owner
-exception; the lesson faithfulness is 6/30 against the integrated prompt's 7/30
-and the length violations fall from 19 to 8. Three prompt arms were measured and
-moved Charms between 7/8 and 3/8 while the unchanged practice route moved 0/2 to
-1/2, so the follow-up strengthens the fixture before the bar is used to choose
-between close prompt designs. The run record is
-`docs/runs/2026-12-05-370-split-frame-production.md`.
+The shipped v4 bank scores 0.8500 on the voice suite, with every professor
+above the 0.50 bar and Potions at 6/8. Core faithfulness is 8/30, whole-answer
+5/30, and citation recall is 0.9808. The core teaching shape is 0/20: the body
+is a shared cited explanation rather than the professor speaking to a student,
+and that is the recorded core-shape exception. A compact register was measured
+as the body fix and rejected because it dropped faithfulness to 1/30; the
+validator in #375 is the next step. The run record is
+`docs/runs/2026-12-05-370-three-layer-contract.md`.
 
 ## Fact IDs and templates
 
