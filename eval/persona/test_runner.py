@@ -42,10 +42,7 @@ class VoiceLlm:
     name = "fake/voice"
 
     async def generate(self, system, prompt, *, context=None):
-        if (
-            "You are teaching a student directly" in system
-            or "Answer the question directly in your first sentence" in system
-        ):
+        if "You are teaching a student directly" in system:
             return (
                 "A Boggart is a shape-shifter that takes the form of what you "
                 "fear most. It matters because fear is what feeds it. For "

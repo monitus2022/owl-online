@@ -29,7 +29,7 @@ from app.pipeline.generate.frames import (
     validate_coverage,
 )
 from app.pipeline.generate.guards import INSTRUCTION_HIERARCHY
-from app.pipeline.generate.lesson import lesson_system_prompts
+from app.pipeline.generate.lesson import LESSON_TUTOR, lesson_system_prompts
 
 
 def _write(tmp_path, body: str):
@@ -170,23 +170,16 @@ def test_lesson_parts_use_the_reviewed_lines_for_that_question() -> None:
     assert closer == closer_instruction(bank.closers["dada"][index])
 
 
-def test_lesson_prompt_answers_first_and_ends_with_the_closer() -> None:
+def test_lesson_prompt_order_keeps_the_hierarchy_first() -> None:
     bank = load_frames()
     opener, closer = lesson_parts(bank, subject="potions", question="What is a bezoar?")
-    card = PERSONAS["potions"]
-    system, retry = lesson_system_prompts(
-        "in_pack", persona=card, frame=(opener, closer)
-    )
+    system, retry = lesson_system_prompts("in_pack", frame=(opener, closer))
     for prompt in (system, retry):
-        assert prompt.startswith(INSTRUCTION_HIERARCHY)
-        assert opener not in prompt
+        assert prompt.startswith(f"{INSTRUCTION_HIERARCHY}\n\n{opener}")
+        assert LESSON_TUTOR not in prompt
         assert prompt.endswith(closer)
-        assert "Answer the question directly in your first sentence" in prompt
-        assert prompt.index("Cite the id of the note that supports each factual")
-        assert prompt.index(card.compact_voice()) < prompt.index(
-            "Teach only from the lesson notes"
-        )
-        assert prompt.index(card.compact_voice()) < prompt.index(closer)
+        assert prompt.index(opener) < prompt.index("Teach only from the lesson notes")
+        assert prompt.index(closer) > prompt.index("Every paragraph that makes")
 
 
 def test_lesson_prompt_frame_covers_every_scope() -> None:
@@ -194,27 +187,24 @@ def test_lesson_prompt_frame_covers_every_scope() -> None:
     opener, closer = lesson_parts(bank, subject="charms", question="Why the flick?")
     for scope in ("in_pack", "mixed", "off_pack"):
         system, _ = lesson_system_prompts(scope, frame=(opener, closer))
-        assert system.startswith(INSTRUCTION_HIERARCHY)
-        assert opener not in system
+        assert system.startswith(f"{INSTRUCTION_HIERARCHY}\n\n{opener}")
         assert system.endswith(closer)
 
 
-def test_lesson_frame_keeps_the_card_rules_and_register() -> None:
+def test_a_frame_replaces_the_voice_but_keeps_the_card_rules() -> None:
     bank = load_frames()
     card = PERSONAS["dada"]
     opener, closer = lesson_parts(bank, subject="dada", question="What is a Boggart?")
-    framed, retry = lesson_system_prompts(
-        "in_pack", persona=card, frame=(opener, closer)
-    )
+    framed, retry = lesson_system_prompts("in_pack", persona=card, frame=(opener, closer))
     integrated, _ = lesson_system_prompts("in_pack", persona=card)
     rules = card.grounding_rules(notes=True)
     for prompt in (framed, retry):
+        assert prompt.startswith(f"{INSTRUCTION_HIERARCHY}\n\n{opener}")
         assert prompt.endswith(closer)
         assert rules in prompt
         assert card.boundaries["exam"] in prompt
-        assert card.compact_voice() in prompt
         assert prompt.index(rules) < prompt.index(closer)
-    assert "Professor" in framed
+    assert "Professor" not in framed
     assert "Professor" in integrated
     assert closer not in integrated
 

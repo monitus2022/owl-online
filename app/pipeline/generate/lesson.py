@@ -157,25 +157,6 @@ LESSON_VOICE_REMINDER = (
     "student."
 )
 
-# The answer-first frame arm (#370 experiment). The opener is dropped from the
-# lesson route because the teaching-shape rubric requires the direct answer
-# first; the closer and the compact register carry the voice. The shape is
-# conditional so the model does not manufacture a motivation or example the
-# notes do not support, and the budget is shorter to reduce unsupported claims.
-LESSON_FRAME_WORD_LIMIT = 160
-LESSON_FRAME_SHAPE = (
-    "Answer the question directly in your first sentence. Then add only the "
-    "stages the notes support: why it matters, one example, one caution. If "
-    "the notes do not support a stage, leave it out. Finish with one short "
-    "check the student can answer themselves. Keep the whole answer under "
-    f"{LESSON_FRAME_WORD_LIMIT} words."
-)
-LESSON_FRAME_GROUNDING = (
-    "Cite the id of the note that supports each factual sentence, not only one "
-    "citation per paragraph. Before you finish, check every factual sentence: "
-    "if the notes do not support it, delete it."
-)
-
 # A paragraph-placement retry is not a citation-space failure: the draft cited
 # the right notes, but put them in one place. Keep the shape and ask for a
 # citation per paragraph instead of collapsing the answer. The id warning
@@ -233,22 +214,19 @@ def lesson_system_prompts(
     base = system.removeprefix(prefix)
     base_retry = retry_system.removeprefix(prefix)
     if frame is not None:
-        _, closer = frame
-        # Arm C (#370 experiment): answer first. The opener is deliberately not
-        # used on the lesson route; the compact register and the closer carry
-        # the voice. The card's shared rules stay.
+        opener, closer = frame
+        # The frame is the identity, so the generic tutor line is removed. The
+        # card's shared grounding and boundary rules stay: the frame replaces
+        # the voice lines, not the contract (#370).
         core = base.replace(f"{LESSON_TUTOR} ", "", 1)
         core_retry = base_retry.replace(f"{LESSON_TUTOR} ", "", 1)
-        register = (
-            f"{persona.compact_voice()}\n\n" if persona is not None else ""
-        )
         rules = persona.grounding_rules(notes=True) if persona is not None else ""
-        rules_block = f"{rules}\n\n" if rules else ""
+        rules_block = f"\n\n{rules}" if rules else ""
         return (
-            f"{prefix}{register}{core}\n\n{LESSON_FRAME_SHAPE}\n\n"
-            f"{rules_block}{LESSON_FRAME_GROUNDING}\n\n{closer}",
-            f"{prefix}{register}{core_retry}\n\n{LESSON_FRAME_SHAPE}\n\n"
-            f"{rules_block}{LESSON_FRAME_GROUNDING}\n\n{closer}",
+            f"{prefix}{opener}\n\n{core}\n\n"
+            f"{LESSON_TEACHING_SHAPE}{rules_block}\n\n{closer}",
+            f"{prefix}{opener}\n\n{core_retry}\n\n"
+            f"{LESSON_TEACHING_SHAPE}{rules_block}\n\n{closer}",
         )
     if persona is not None:
         preamble = persona_lesson_preamble(persona)
