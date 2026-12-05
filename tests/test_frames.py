@@ -182,6 +182,7 @@ def test_lesson_prompt_answers_first_and_ends_with_the_closer() -> None:
         assert opener not in prompt
         assert prompt.endswith(closer)
         assert "Answer the question directly in your first sentence" in prompt
+        assert "Address the student as 'you' and speak as 'I'" in prompt
         assert prompt.index("Cite the id of the note that supports each factual")
         assert prompt.index(card.compact_voice()) < prompt.index(
             "Teach only from the lesson notes"
