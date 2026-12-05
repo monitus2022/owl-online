@@ -48,6 +48,7 @@ from eval.persona import (  # noqa: E402
     render_report,
     render_spike_report,
     run_calibration,
+    run_core_calibration,
     run_persona_eval,
     run_voice_calibration,
     run_voice_spike,
@@ -171,11 +172,19 @@ async def _voice_report(
         frame_fact_leaks(load_frames(), packs=packs, personas=PERSONAS)
     )
     voice_calibration = None
+    core_calibration = None
     if not args.no_calibration:
         voice_calibration = await run_voice_calibration(
             load_voice_calibration(args.voice_calibration),
             judge,
             personas=PERSONAS,
+        )
+        core_calibration = await run_core_calibration(
+            load_calibration(args.calibration),
+            judge,
+            persona=PERSONAS["dada"],
+            bank=load_frames(),
+            subject="dada",
         )
     reports = []
     for subject, group in sorted(groups.items()):
@@ -209,6 +218,7 @@ async def _voice_report(
         judge_temperature=0.0,
         fixture_sha=_fixture_sha(args.voice_fixture),
         voice_calibration=voice_calibration,
+        core_calibration=core_calibration,
         frame_leaks=frame_leaks,
     )
 
