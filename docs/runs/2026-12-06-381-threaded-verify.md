@@ -63,7 +63,7 @@ disagreement is the known lenient `cal-02` miss.
 
 | Status | Shown |
 |---|---|
-| `checked` | "Grounded: X of Y factual sentences supported by the cited notes." plus "Checked by a pinned judge against the cited notes; not a guarantee." |
+| `checked` | "Checked: N factual sentences, all supported by the cited notes." when nothing is dropped, or "Checked: X of Y factual sentences supported; N unsupported removed."; plus "Checked by a pinned judge against the cited notes; not a guarantee." |
 | `unverified` | "Unverified: the grounding check was unavailable for this answer." |
 | `unchecked` | "Not checked: this lesson was served without the grounding check." |
 | null / abstained | no line |

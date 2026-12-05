@@ -2185,3 +2185,39 @@ async def test_ask_lesson_abstains_when_a_drop_loses_the_book_space():
 
     assert result.abstained is True
     assert result.abstain_reason == "unsupported"
+
+
+@pytest.mark.asyncio
+async def test_lesson_node_uses_the_persona_abstention_for_a_low_support_answer():
+    from app.agent.graph import build_graph
+    from app.agent.persona import PERSONA
+    from app.pipeline.generate.verify import ClaimVerifier
+
+    selector = await LessonSelector.build(_store(), KeywordEmbedder())
+    llm = StaticLlm(
+        "A boggart is a ghost "
+        "[mat:dada-dark-creatures-boggarts-nature]."
+    )
+    verifier = ClaimVerifier(
+        ClaimJudge(_claim_reply((True, False))), min_support=0.3
+    )
+    graph = build_graph(
+        StaticRetriever([]),
+        llm,
+        lesson=selector,
+        persona=PERSONA,
+        verifier=verifier,
+    )
+
+    state = await graph.ainvoke(
+        {
+            "question": "How does a boggart work?",
+            "requested_mode": "lesson",
+            "subject": "dada",
+            "top_k": 5,
+        }
+    )
+
+    assert state["abstained"] is True
+    assert state["answer"] in set(PERSONA.abstain_variants())
+    assert state["context_answer"] == state["answer"]

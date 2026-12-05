@@ -332,7 +332,7 @@ arm is shipped because the integrated card clears the 0.50 per-professor bar on
 both routes. The #375
 validator lifted binary core faithfulness from 0.2667 to 0.4000 and claim
 support from 0.9079 to 0.9856 with no deterministic regression on the stateless
-lesson route; #381 extended the check to threaded turns and measures 0.9952. The run records are
+lesson route; #381 extended the check to threaded turns; the lesson slice now measures 0.9952. The run records are
 `docs/runs/2026-12-05-370-three-layer-contract.md`,
 `docs/runs/2026-12-06-373-voice-fixture.md` and
 `docs/runs/2026-12-06-375-claim-validator.md`.

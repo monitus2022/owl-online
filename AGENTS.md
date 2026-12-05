@@ -25,8 +25,8 @@ validator that runs on the lesson route, drops unsupported factual
 sentences and abstains below a 0.30 support floor, lifting binary core
 faithfulness from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9856
 without a deterministic regression; #381 then validated threaded turns by
-keeping the unvalidated draft as conversation context, closed #377, measured
-claim support 0.9952 and showed the sentence check in the sources panel; #373 grew the voice fixture to 45 scenarios and
+keeping the unvalidated draft as conversation context, closed #377 and showed
+the sentence check in the sources panel; the lesson slice measures 0.9952; #373 grew the voice fixture to 45 scenarios and
 three samples, and the larger run scores 0.7714 overall with every professor
 above 0.50 (Potions 0.5238, practice 0.5667, feedback 0.5333), resolving the
 old Potions exception and leaving the core-body shape as the recorded design
