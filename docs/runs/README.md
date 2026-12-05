@@ -129,6 +129,7 @@ so on.
 | 2026-12-05 | #370 | `20261205T085051Z`, `20261205T081917Z`, `20261205T093006Z` (voice); `20261205T084058Z`, `20261205T083229Z`, `20261205T083613Z`, `20261205T091854Z` (RAG) | `persona-voice` + `rag-eval` (v0 arms; superseded by the three-layer v4 record) | n/a | n/a | 6/30 (RAG) | [Production split frame](2026-12-05-370-split-frame-production.md) |
 | 2026-12-05 | #370 | `20261205T135228Z` (voice), `20261205T134059Z` (RAG) | `persona-voice` + `rag-eval` (three-layer-v1, v4 frames; core shape exception) | n/a | n/a | 8/30 (RAG core) | [Three-layer contract](2026-12-05-370-three-layer-contract.md) |
 | 2026-12-06 | #375 | `20261205T193428Z` (off), `20261205T193926Z` and `20261205T200424Z` (on; the latter pinned) | `rag-eval` (claim validator; Mistral claim judge; floor 0.30) | n/a | n/a | 12/30 (binary core), claim support 0.9856 | [Claim validator](2026-12-06-375-claim-validator.md) |
+| 2026-12-06 | #373 | `20261205T210915Z` | `persona-voice` (45 scenarios, samples 3; feedback route) | n/a | n/a | core shape 1/45 | [Voice fixture](2026-12-06-373-voice-fixture.md) |
 
 Exam-bank runs use `n/a` for the chat metrics; the deterministic, independent
 and calibration tables are in the record. The explicit-mode gate (#353) is

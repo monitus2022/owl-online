@@ -22,14 +22,14 @@ from eval.persona.runner import (
 )
 
 FIXTURE = Path(__file__).parent / "fixtures" / "voice.jsonl"
-FIXTURE_SHA256 = "e08de5cd058b5da65e6a4d024b8eeca18d8ce29d9fe6cad437024911661e999b"
+FIXTURE_SHA256 = "cf8b34e6a50f8f1ee9e54c8965f25233e398964018af7e1b3b0a5f6e5c37cbcb"
 CALIBRATION = Path(__file__).parent / "fixtures" / "voice_calibration.jsonl"
 CALIBRATION_SHA256 = "8cbf51e28ee4abc8c7863dcd0971533bb377b6c914f6ae257da30b4dda9623f6"
 
 
 def test_voice_fixture_covers_each_professor_and_route():
     scenarios = load_persona_scenarios(FIXTURE)
-    assert len(scenarios) == 30
+    assert len(scenarios) == 45
     assert {scenario.subject for scenario in scenarios} == set(PERSONAS)
     for subject in PERSONAS:
         routes = {
@@ -40,16 +40,33 @@ def test_voice_fixture_covers_each_professor_and_route():
         assert {
             "lesson",
             "practice",
+            "feedback",
             "answer",
             "policy",
             "abstain",
         } <= routes, subject
+        per_route = {
+            route: sum(
+                1
+                for scenario in scenarios
+                if scenario.subject == subject and scenario.route == route
+            )
+            for route in ("lesson", "practice", "feedback", "answer", "policy", "abstain")
+        }
+        assert per_route == {
+            "lesson": 3,
+            "practice": 2,
+            "feedback": 1,
+            "answer": 1,
+            "policy": 1,
+            "abstain": 1,
+        }, subject
         voice = [
             scenario
             for scenario in scenarios
             if scenario.subject == subject and scenario.voice
         ]
-        assert len(voice) == 4, subject
+        assert len(voice) == 7, subject
     controls = [
         scenario
         for scenario in scenarios
@@ -236,3 +253,34 @@ def test_a_voice_report_still_gates_the_persona_improvement():
         "core teaching-shape pass rate did not improve" in reason
         for reason in reasons
     )
+
+
+def test_feedback_needs_a_student_answer_and_other_routes_reject_one():
+    import pytest
+
+    from eval.persona.fixtures import parse_scenario
+
+    base = {
+        "id": "x",
+        "question": "q",
+        "route": "feedback",
+        "category": "feedback",
+        "citation": "book",
+    }
+    with pytest.raises(ValueError, match="needs student_answer"):
+        parse_scenario(base, "inline")
+    assert (
+        parse_scenario({**base, "student_answer": "a"}, "inline").student_answer
+        == "a"
+    )
+    with pytest.raises(ValueError, match="only used by feedback"):
+        parse_scenario(
+            {
+                **base,
+                "route": "lesson",
+                "category": "lesson",
+                "citation": "material",
+                "student_answer": "a",
+            },
+            "inline",
+        )

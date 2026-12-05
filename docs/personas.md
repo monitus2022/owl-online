@@ -315,16 +315,25 @@ The frame is claim-free by rule, which is what makes excluding it from the
 correctness judge defensible instead of a way to hide errors. The contract is
 in `eval/README.md`.
 
-The shipped v4 bank scores 0.8500 on the voice suite, with every professor
-above the 0.50 bar and Potions at 6/8. Core faithfulness is 8/30, whole-answer
-5/30, and citation recall is 0.9808. The core teaching shape is 0/20: the body
-is a shared cited explanation rather than the professor speaking to a student,
-and that is the recorded core-shape exception. A compact register was measured
-as the body fix and rejected because it dropped faithfulness to 1/30. The #375
-validator then lifted binary core faithfulness from 0.2667 to 0.4000 and claim
+On the old four-scenario fixture the v4 bank scored 0.8500 with Potions at
+6/8. #373 grew the fixture to three lesson, two practice and one feedback
+scenario per professor at three samples: 45 scenarios and 21 judged answers per
+professor. The larger run scores 0.7714 overall, with Charms 0.8571, DADA
+0.7143, Herbology 0.9048, Potions 0.5238 and Transfiguration 0.8571. The
+Potions exception does not reproduce at the larger n. The route table is lesson
+0.9318, answer 1.0000, practice 0.5667 and feedback 0.5333; every route clears
+0.50, with practice and feedback the weakest. The core teaching shape is 1/45
+against a 0 baseline: the body is a shared cited explanation rather than the
+professor speaking to a student, and that is the recorded core-shape exception.
+A compact register was measured as the body fix and rejected because it dropped
+faithfulness to 1/30; #373 did not re-open it, and no framed practice/feedback
+arm is shipped because the integrated card clears the 0.50 per-professor bar on
+both routes. The #375
+validator lifted binary core faithfulness from 0.2667 to 0.4000 and claim
 support from 0.9079 to 0.9856 with no deterministic regression on the stateless
 lesson route. The run records are
-`docs/runs/2026-12-05-370-three-layer-contract.md` and
+`docs/runs/2026-12-05-370-three-layer-contract.md`,
+`docs/runs/2026-12-06-373-voice-fixture.md` and
 `docs/runs/2026-12-06-375-claim-validator.md`.
 
 ## Fact IDs and templates

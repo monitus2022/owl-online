@@ -75,11 +75,13 @@ def test_voice_by_route_is_reported() -> None:
         _sample(whole=1, core=2, route="lesson", voice=2),
         _sample(whole=1, core=2, route="answer", voice=2),
         _sample(whole=1, core=1, route="practice", voice=1),
+        _sample(whole=1, core=2, route="feedback", voice=2),
     )
     assert report.candidate.voice_by_route == {
         "lesson": (1, 1),
         "answer": (1, 1),
         "practice": (0, 1),
+        "feedback": (1, 1),
     }
 
 
