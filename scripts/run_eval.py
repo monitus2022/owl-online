@@ -50,7 +50,10 @@ def main() -> int:
     parser.add_argument(
         "--persona",
         action="store_true",
-        help="apply the shipped persona answer suffix and lore store to ask()",
+        help=(
+            "apply the legacy integrated persona suffix and the lore store to "
+            "ask(); the RAG eval measures the shipped split frame"
+        ),
     )
     parser.add_argument(
         "--rag",
@@ -135,6 +138,9 @@ def main() -> int:
         from app.config import settings
         from app.knowledge.lore import load_lore
 
+        # Deliberately the legacy integrated suffix: this corpus slice pins a
+        # pre-frame prompt so its historical baseline stays comparable. The
+        # shipped frame is measured by the RAG eval and the voice suite.
         persona_suffix = PERSONA.answer_suffix()
         subject = settings.lore_subject
         if settings.lore_path is not None and settings.lore_path.exists():

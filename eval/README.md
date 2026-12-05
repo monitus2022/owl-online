@@ -266,6 +266,10 @@ Diff the current run against the baseline:
 uv run python scripts/run_eval.py --check
 ```
 
+`--persona` keeps the legacy integrated answer suffix for this corpus slice, so
+its historical baseline stays comparable. The shipped split-frame prompt is
+measured by the RAG eval and the voice suite, not here.
+
 `--check` prints per-metric deltas, lists metrics that appear on only one side,
 and applies the gate in `eval/thresholds.toml`. It exits 0 with `gate: PASS` when
 every gated metric stays inside its band, and exits 1 with `gate: FAIL` when one
