@@ -35,7 +35,7 @@ results, with the run that produced them:
 | Corpus retrieval and answer | Hit@5 0.76, Recall@5 0.65, F1 0.31, faithful 13/15 | `20261122T120323Z` |
 | Lesson binary faithfulness | 0.4000 (12/30); whole-answer guard 0.2000 | `20261205T200424Z` |
 | Lesson citation quality | recall 0.9808; validity 1.0; source hashes 1.0; scope 0.9839; false refusal 0 | `20261205T200424Z` |
-| Claim-level faithfulness | 0.9856 supported; 3 unsupported sentences | `20261205T200424Z` |
+| Claim-level faithfulness | 0.9952 supported; 1 unsupported sentence | `20261205T215038Z` |
 | Voice | 0.7714 overall; every professor above 0.50 | `20261205T210915Z` |
 | Voice by route | lesson 0.9318, answer 1.0000, practice 0.5667, feedback 0.5333 | `20261205T210915Z` |
 | Routing | 207-item DADA and 55-item five-subject frozen fixtures, deterministic gates | [routing contracts](routing-contracts.md) |
@@ -55,7 +55,7 @@ use a labelled set-text fallback.
 - The core body shape is a deliberate exception. It is a shared explanatory
   register, not second-person teaching. A compact-register body was measured
   and rejected because it dropped core faithfulness to 1/30.
-- A post-generation claim validator runs on the stateless lesson route: a pinned
+- A post-generation claim validator runs on the lesson route: a pinned
   Mistral Small judge scores each factual sentence against the notes, drops
   unsupported sentences, re-grounds citations and abstains below a 0.30 support
   floor. The route buffers until the check finishes, so no unverified draft is
@@ -72,9 +72,9 @@ use a labelled set-text fallback.
 
 ## Known gaps
 
-- Threaded lesson turns are unvalidated: a validated reply becomes the next
-  turn's context, and the measured arm changed later comparison drafts. The
-  follow-up is #377.
+- Threaded lesson turns are validated by keeping the unvalidated draft as
+  conversation context, so later comparison turns are unchanged. The sentence
+  check is shown in the sources panel.
 - Practice and feedback are the weakest voice routes (0.5667 and 0.5333); they
   clear the 0.50 per-professor bar but are less distinctive than lesson and
   answer.
@@ -88,7 +88,7 @@ use a labelled set-text fallback.
 1. Open https://owl.monitus.org and enter a name. The first-run gate is
    browser-local.
 2. DADA, Ask, lesson: "What is a Boggart?" Expect the reviewed opener and
-   closer around a cited explanation, and a sources panel. The stateless lesson
+   closer around a cited explanation, and a sources panel. The lesson
    buffers and sends one token after the claim check.
 3. Practice: "Give me a practice question on the Disarming Charm." Expect a
    grounded question with marking points and a material citation.

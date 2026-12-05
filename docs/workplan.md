@@ -716,8 +716,8 @@ the epic stays open for the core-body design and threaded validation.
 production frame ships on lesson and answer under `three-layer-v1`; #373
 delivered the larger voice fixture, the feedback route and the route table.
 #375 adds the claim-level metric and
-the lesson-core validator on the stateless lesson route, with threaded
-follow-ups left unvalidated because validation cascades into the next turn.
+the lesson-core validator; #381 then validated threaded turns by keeping
+the unvalidated draft as context and showed the check in the sources panel.
 DADA stays the anchor voice, and the other four cards differentiate within the
 existing silhouettes and the unchanged policy, abstention and citation
 contracts.
@@ -747,9 +747,9 @@ faithfulness 8/30 (whole 5/30) and zero frame leaks. The core teaching shape is
 0/20: the body is a shared cited explanation, not second-person teaching. A
 compact register was measured and rejected because it dropped faithfulness to
 1/30. That body shape is the recorded exception. #375 then shipped the
-claim-level metric and a Mistral-Small validator: the stateless lesson route
-drops unsupported factual sentences, abstains below a 0.30 support floor and
-buffers before display. Binary core faithfulness moved from 0.2667 to 0.4000
+claim-level metric and a Mistral-Small validator: the lesson route drops
+unsupported factual sentences, abstains below a 0.30 support floor and buffers
+before display; #381 extended it to threaded turns and the sources panel. Binary core faithfulness moved from 0.2667 to 0.4000
 and claim support from 0.9079 to 0.9856 with no deterministic regression;
 threaded follow-ups stay unvalidated because the validated reply becomes the
 next turn's context. The DeepSeek claim judge was measured and rejected on
@@ -773,8 +773,9 @@ records: `docs/runs/2026-12-06-375-claim-validator.md` and
 | #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer |
 | #370 | Delivered: production split-frame prompt under three-layer-v1, with the core-shape exception |
 | #373 | Delivered: stronger voice fixture, feedback route and route table |
-| #375 | Delivered: claim-level metric and the stateless lesson-core validator |
-| #377 | Follow-up: comparison-aware threaded lesson validation |
+| #375 | Delivered: claim-level metric and the lesson-core validator; #381 extends it to threaded turns |
+| #377 | Delivered: threaded lesson validation with the context draft |
+| #381 | Delivered: grounding check in the sources panel |
 
 Exit criteria:
 
@@ -853,8 +854,9 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 | #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer | V3 - Product |
 | #370 | Delivered: production split-frame prompt under three-layer-v1, with the core-shape exception | V3 - Product |
 | #373 | Delivered: stronger voice fixture, feedback route and route table | V3 - Product |
-| #375 | Delivered: claim-level metric and the stateless lesson-core validator | V3 - Product |
-| #377 | Follow-up: comparison-aware threaded lesson validation | V3 - Product |
+| #375 | Delivered: claim-level metric and the lesson-core validator; #381 extends it to threaded turns | V3 - Product |
+| #377 | Delivered: threaded lesson validation with the context draft | V3 - Product |
+| #381 | Delivered: grounding check in the sources panel | V3 - Product |
 
 ### Now - stability
 

@@ -112,6 +112,8 @@ the answer gets shorter and the length violations fall.
 
 ## Threaded follow-ups
 
+Superseded for threaded turns by `docs/runs/2026-12-06-381-threaded-verify.md`: #381 validates the current turn and keeps the unvalidated draft as context.
+
 Threaded lesson turns are measured unvalidated in this run. A validated reply
 becomes the next turn's context, and an arm that validated every turn changed
 the drafts for later turns: the DADA comparison lost its Boggart half and one
