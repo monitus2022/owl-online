@@ -47,6 +47,20 @@ Voice calibration is 9/9 exact and core calibration is 10/10 exact. Lesson
 answers cite reviewed materials and their book source refs; off-pack questions
 use a labelled set-text fallback.
 
+## Testing
+
+The contract suite is Playwright against a stub API and the real Vite frontend:
+49 browser cases over the gate, the five rooms, the explicit modes, the
+practice-to-feedback loop, citations, the exam flow and axe. The 2026-12-06
+Tier A live audit ran the live flows at 1000x700 plus a four-viewport layout and
+console matrix, with console and network capture on the route sweep, and failure
+injection (slow 3G, offline, reload mid-stream, back, double send, cookie loss,
+500s).
+All 25 checks pass with no blockers; the only findings are polish: literal
+Markdown in practice and feedback, one exam-rubric grammar slip, and a raw 5xx
+detail in the error alert. This is not a moderated usability study; Tier B is
+out of scope for this portfolio stage. See [the audit record](ux/2026-12-06-tier-a-live-audit.md).
+
 ## Decisions and trade-offs
 
 - The persona is a wrapper, not the body: a reviewed opener and closer around a
@@ -81,6 +95,8 @@ use a labelled set-text fallback.
   design exception, not a hidden failure.
 - History is session-scoped until auth (#35); per-user history is the next
   product surface.
+- The Tier A live audit (25 checks) found no blocker; the remaining frontend
+  gaps are polish, not flow failures.
 
 ## Three-minute demo
 
