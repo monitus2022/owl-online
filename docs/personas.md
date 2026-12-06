@@ -282,16 +282,17 @@ The frame bank moved to `config/voice_frames.toml` at `voice-frames-v4`.
   subject, a multi-line frame, a digit or a citation marker. The eval's
   pack-aware scan also rejects a pack concept title or a professor name.
 
-The lesson and corpus answer routes read the frame. The lesson prompt is the
-instruction hierarchy, the opener, the neutral grounded core with the generic
-tutor line removed, the teaching shape, the card's shared grounding rules and
-the closer. The answer prompt is the
-opener, the grounded core, the card's grounding rules and the closer, so the
-closer is the last persona line (the student and conversation notes may follow
-it) and the citation, advice, record and exam rules are
-unchanged. The frame replaces
-the card's voice lines, not its contract. Practice and feedback still compose
-the integrated card.
+The lesson and corpus answer routes read the frame.
+
+- The lesson prompt is the instruction hierarchy, the opener, the neutral
+  grounded core with the generic tutor line removed, the teaching shape, the
+  card's shared grounding rules and the closer.
+- The answer prompt is the opener, the grounded core, the card's grounding rules
+  and the closer, so the closer is the last persona line (the student and
+  conversation notes may follow it) and the citation, advice, record and exam
+  rules are unchanged.
+- The frame replaces the card's voice lines, not its contract. Practice and
+  feedback still compose the integrated card.
 
 The lesson route then validates the completed core (#375, #381): a separate
 Mistral-Small claim judge checks each factual sentence against the notes,

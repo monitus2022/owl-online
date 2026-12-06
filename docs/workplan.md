@@ -46,17 +46,19 @@ page describes what comes next and why.
   Wilson lower bound and the 3k token bar on the conservative total fail, so
   `OWL_MULTI_BOOK` stays off and the work stops.
 - #97's thin slice is implemented behind `OWL_PERSONA`: persona card, DADA
-  scope, scripted meta and personal replies, and the lore schema. The dev pack
-  now has the five founders, the 1998/2008/2026 timeline and the Auror pathway.
-  Lore-grounded answers (#118) are wired: setting notes carry `[lore:<id>]`
-  citations, validated against the pack. The variant bank (#120) gives every
-  scripted meta topic, the personal reply and the abstention line several
-  reviewed phrasings. The real pack is published at 1.0.0; the lore eval
-  follows (#97); the lesson voice is delivered (#176). Scope
-  decision 2026-11-08: persona expression is tiered 0-2 - voiced grounded
-  answers, then generative-within-the-record bounded by the lore pack - with
-  tier 3 (invented non-canon flavor) explicitly out of scope; tiers and the
-  five-professor card model are recorded in `docs/persona.md`.
+  scope, scripted meta and personal replies, and the lore schema.
+  - The dev pack now has the five founders, the 1998/2008/2026 timeline and the
+    Auror pathway.
+  - Lore-grounded answers (#118) are wired: setting notes carry `[lore:<id>]`
+    citations, validated against the pack.
+  - The variant bank (#120) gives every scripted meta topic, the personal reply
+    and the abstention line several reviewed phrasings.
+  - The real pack is published at 1.0.0; the lore eval follows (#97); the lesson
+    voice is delivered (#176).
+  - Scope decision 2026-11-08: persona expression is tiered 0-2 - voiced
+    grounded answers, then generative-within-the-record bounded by the lore pack
+    - with tier 3 (invented non-canon flavor) explicitly out of scope; tiers and
+    the five-professor card model are recorded in `docs/persona.md`.
 - The contract/authority epic #216 is delivered: #217's design note and
   207-item frozen fixture, #219's policy/closed-fact/teaching gates, #222's
   five-card registry and subject fixtures, #218's typed citations and

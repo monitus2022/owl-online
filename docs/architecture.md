@@ -227,16 +227,21 @@ selector's `Embedder` contract; it is a type import, not a vendor SDK.
 
 ## API surface
 
-The served contract is documented in `docs/api.md`: the current `/` JSON
-descriptor, `/health`, `/v1/chat`, `/v1/chat/stream`, `/v1/subjects`,
-`/v1/materials/{subject}/{material_id}`, `/v1/metrics` and the exam serving
-routes, the SSE event schema, the error shapes, and the deprecated `/ask` and
-`/ask/stream` aliases, which return `Deprecation` and `Link` headers; the
-remaining planned `/v1` surface is persona and the Study lesson plan (#343).
-The split is by purpose, not by
-subject: a subject is request data, chat intents stay internal, and the exam
-bank and grading are separate resources. Per-subject chat is the `subject`
-field, not a separate route; the frontend already ships as its own static build.
+The served contract is documented in `docs/api.md`.
+
+- Current routes: `/` JSON descriptor, `/health`, `/v1/chat`,
+  `/v1/chat/stream`, `/v1/subjects`,
+  `/v1/materials/{subject}/{material_id}`, `/v1/metrics` and the exam serving
+  routes.
+- The doc also covers the SSE event schema, the error shapes, and the deprecated
+  `/ask` and `/ask/stream` aliases, which return `Deprecation` and `Link`
+  headers.
+- The remaining planned `/v1` surface is persona and the Study lesson plan
+  (#343).
+- The split is by purpose, not by subject: a subject is request data, chat
+  intents stay internal, and the exam bank and grading are separate resources.
+- Per-subject chat is the `subject` field, not a separate route; the frontend
+  already ships as its own static build.
 
 ## Frontend surface
 
