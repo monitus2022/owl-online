@@ -35,7 +35,7 @@ the conversation, so later turns see the same context the unvalidated arm saw.
 
 ## Run provenance
 
-| Run | Result | Disposition |
+| Run | Result | Why superseded |
 |---|---|---|
 | `20261205T214736Z` | Validation on; threaded flag not yet reported; binary 0.4000, claim 0.9856, multi-turn unchanged | superseded by the report's threaded flag |
 | `20261205T214812Z` | Same metrics with `verification.threaded=true` | superseded by the citation-tail merge |

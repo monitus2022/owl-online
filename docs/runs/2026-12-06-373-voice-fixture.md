@@ -29,7 +29,7 @@ fixture-quality fix, not a voice change.
 
 ## Run provenance
 
-| Run | Result | Disposition |
+| Run | Result | Why superseded |
 |---|---|---|
 | `20261205T204935Z` | 45 scenarios, 3 samples; 80/101 voice; five candidate feedback answers of 314-419 words (310-419 across arms); Potions 10/21 | superseded by the feedback cap and the Transfiguration fixture fix |
 | `20261205T205346Z` | 81/104 voice; cap and fixture fix applied; baseline duplicated the feedback route | superseded by the baseline fix |
