@@ -222,21 +222,23 @@ option" check is model-judged and comes from `candidates/exam_eval-1.1.0.json`,
 not the older local `verification.json`. The 1.1.0 record is
 `docs/runs/2026-11-13-271-dada-1.1.0.md`.
 
-The DADA judge is not bit-stable. The 2026-11-13 re-baseline recorded four runs
-on the frozen set with adjacent 0.8750-1.0000 and MAE 0.3750-0.5417; one run
-failed the single-run 0.90 gate. DADA defaults to three repeats
-(`--calibration-repeats 3`) and gates on the median. The median run passes at
-adjacent 0.9583 and MAE 0.4167; all three runs passed on that draw, while
-the #273 probe observed a failure at 0.8750. This stabilizes the gate. Partial
-scoring is a known slice: the 4/2 mid-band for Transfiguration and Herbology
-stays diagnostic; #281 tracks the judge work, and a larger held-out set is the
-condition for revisiting. A model probe found Qwen3
-32B parse-ailing (7/24 cases needed review, retries in every pass group) and
-Mistral Medium no better on exact agreement and excluded as closed-weight; the
-pin stays unchanged
-(`docs/runs/2026-11-13-277-dada-judge-model-probe.md`). Records:
-`docs/runs/2026-11-13-273-dada-calibration-rebaseline.md` and
-`docs/runs/2026-11-13-275-dada-median-calibration.md`.
+The DADA judge is not bit-stable.
+
+- The 2026-11-13 re-baseline recorded four runs on the frozen set with adjacent
+  0.8750-1.0000 and MAE 0.3750-0.5417; one run failed the single-run 0.90 gate.
+- DADA defaults to three repeats (`--calibration-repeats 3`) and gates on the
+  median. The median run passes at adjacent 0.9583 and MAE 0.4167; all three
+  runs passed on that draw, while the #273 probe observed a failure at 0.8750.
+  This stabilizes the gate.
+- Partial scoring is a known slice: the 4/2 mid-band for Transfiguration and
+  Herbology stays diagnostic; #281 tracks the judge work, and a larger held-out
+  set is the condition for revisiting.
+- A model probe found Qwen3 32B parse-ailing (7/24 cases needed review, retries
+  in every pass group) and Mistral Medium no better on exact agreement and
+  excluded as closed-weight; the pin stays unchanged
+  (`docs/runs/2026-11-13-277-dada-judge-model-probe.md`).
+- Records: `docs/runs/2026-11-13-273-dada-calibration-rebaseline.md` and
+  `docs/runs/2026-11-13-275-dada-median-calibration.md`.
 
 The partial band is per subject because the rubrics differ. DADA and Charms use
 3/2, Potions uses 4/2-3, and Transfiguration and Herbology used only 4/0 (correct

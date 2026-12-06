@@ -68,16 +68,20 @@ footer's "Change the name" control clears the value and returns to the gate.
 The API never stores the name.
 
 Chat answers keep the grounding visible without showing machine ids in the
-prose. Inline citation brackets are stripped at render time, the `Sources` row
-uses the material breadcrumb (for example `Dark creatures · Boggarts ·
-Counter`) and one chip per cited chapter (`Book 3, Chapter 7`), and the exact
-material ids, book chunk ids and typed citations stay under a collapsed
-`Exact references` disclosure. A material chip is a button that fetches the
-reviewed pack note from `GET /v1/materials/{subject}/{material_id}` and shows
-its authored text with the inline grounding refs removed and the same refs as
-book locators plus exact chunk ids; a book chip stays a locator and never
-opens novel text. The API payload, verification and typed-citation contract are
-unchanged (#290, #294, #301).
+prose.
+
+- Inline citation brackets are stripped at render time.
+- The `Sources` row uses the material breadcrumb (for example
+  `Dark creatures · Boggarts · Counter`) and one chip per cited chapter
+  (`Book 3, Chapter 7`).
+- The exact material ids, book chunk ids and typed citations stay under a
+  collapsed `Exact references` disclosure.
+- A material chip is a button that fetches the reviewed pack note from
+  `GET /v1/materials/{subject}/{material_id}` and shows its authored text with
+  the inline grounding refs removed and the same refs as book locators plus
+  exact chunk ids; a book chip stays a locator and never opens novel text.
+- The API payload, verification and typed-citation contract are unchanged
+  (#290, #294, #301).
 
 The venue fetches `GET /v1/subjects`; with `OWL_LESSON_MODE=true` Ask sends
 `mode=lesson` for each open room whose subject is in `lesson_subjects`, and with

@@ -22,7 +22,7 @@ for the public-preview claim, not a new test suite.
 ## What this is not
 
 - Not a moderated usability study. Tier B needs recruited participants and is
-  out of scope for this portfolio stage.
+  out of scope for this stage.
 - Not analytics or telemetry. Nothing is added to the app or the page.
 - Not a feature change. A blocker gets a follow-up ticket; everything else is
   recorded.

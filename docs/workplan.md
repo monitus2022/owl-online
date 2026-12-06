@@ -1,6 +1,6 @@
 # Workplan
 
-Last updated: 2026-12-04.
+Last updated: 2026-12-06.
 
 This page is the plan of record for the V2-V4 work. Update it when a phase,
 boundary or ticket changes. The architecture page describes what is built; this
@@ -8,7 +8,15 @@ page describes what comes next and why.
 
 ## Current status
 
-- V1 is shipped.
+- V1 is shipped. All work on the V1 and V2 milestones is complete; the optional
+  deploy hardening in #74 and #75 is parked in Future / Backlog.
+- The 2026-12-06 close-out: #373's larger voice fixture, #375's claim validator,
+  #381's threaded lesson validation and grounding panel, #383's run-provenance
+  backfill, and #385's live frontend audit protocol. The lesson slice measures
+  0.9952 claim support, and every professor clears the 0.50 voice bar.
+- The next product epics are the read-only Study surface (#335, with #343-#345
+  and #351) and lesson authoring plus the closed-lesson control (#336, with
+  #346-#348 and #352). The active quality line remains RAG hardening (#247).
 - The persona rollout is complete: all four non-DADA cards use the brief-driven
   pipeline and published provenance (#303, #312, #314, #316); DADA remains the
   standalone seed.
@@ -61,7 +69,7 @@ page describes what comes next and why.
   gaps, not paraphrase misses, and the five-subject fixture is 55/55.
 - The academy frontend surface has shipped: `web/` deployed on Cloudflare
   Pages - the gate, the cloister with five identified venues, live chat
-  against `/ask/stream` with citation chips and in-world limit copy, the
+  against `/v1/chat/stream` with citation chips and in-world limit copy, the
   served exam room, session-scoped paper history and the cloister
   noticeboard, an about page stating real versus demonstration versus not
   built, and the wizard-hat identity. The venue reads `GET /v1/subjects` for
@@ -445,9 +453,10 @@ Tickets:
 | #38 | Exam data model, question types, rubric, evidence snapshots, attempts (closed; superseded by the bank-plus-attempt design delivered in #189/#193) |
 
 The item/concept-to-book index that seeds and grounds the packs is built from
-The Harry Potter Lexicon. The harvest, parse and resolve pipeline is planned in
-`docs/lexicon-canon-index.md` and ticketed as #125 (spike), #126 (harvester),
-#127 (resolver) and #128 (pack wiring).
+The Harry Potter Lexicon. The harvest, parse and resolve pipeline is built
+(#125 spike, #126 harvester, #127 resolver) and recorded in
+`docs/lexicon-canon-index.md`; #128 carries the remaining reference prefill and
+queue reporting.
 
 B1 exit criteria:
 
@@ -560,17 +569,18 @@ Exit criteria (met by #190-#193):
   Two prompt candidates did not produce a safe improvement: the first moved
   Transfiguration's two cases up but moved Herbology's four one case lower, and the
   second collapsed Transfiguration's gated calibration, so the prompt stays
-  pinned and the slice stays diagnostic (#281). The 4/2 mid-band case is the
-  remaining judge-quality follow-up; #281 tracks it, and a larger held-out set is
-  the condition for revisiting.
+  pinned and the slice stays diagnostic (#281, closed with the probe record). A
+  larger held-out set is the condition for revisiting the 4/2 mid-band.
 
 Do not add a request-time `/generate-exam` endpoint. Generation is a batch job.
 
 ## Phase C: Chat continuity
 
-Status: short-term memory delivered (#30); continuous lesson mode remains (#43).
-The active gate is RAG hardening (#247), because the lesson/chat quality claim
-is ahead of the measured evidence.
+Status: short-term memory delivered (#30) and lesson continuity delivered
+through the threaded route (#381). #43 closed with a design note: the remaining
+in-lesson comprehension check is served by the explicit Practice and Feedback
+modes (#337-#339), not by a second lesson loop. The active gate is RAG hardening
+(#247), because the lesson/chat quality claim is ahead of the measured evidence.
 
 This is the continuous professor experience. It needs short-term memory, not
 user accounts.
@@ -578,7 +588,7 @@ user accounts.
 | Ticket | Scope |
 |---|---|
 | #30 | Delivered: threads, checkpointer, messages in state, deterministic follow-up resolver, bounded conversation context |
-| #43 | Lesson mode on top of the continuous chat graph |
+| #43 | Delivered: lesson mode, thread continuity and threaded validation; comprehension checks are explicit Practice/Feedback (#381, #337-#339) |
 
 Exit criteria:
 
@@ -586,7 +596,8 @@ Exit criteria:
 - "who trained him?" resolves to the right entity;
 - recent turns and a rolling summary fit a token budget;
 - the professor persona is consistent across a thread;
-- lesson mode can teach a topic and use practice questions as checkpoints;
+- lesson mode can teach a topic, and Practice/Feedback are explicit modes in the
+  same thread rather than a second in-lesson loop;
 - pack-backed lesson sections cite a subject material and a source ref; an
   off-pack section is labelled and cites set-text chunk ids.
 
@@ -594,9 +605,10 @@ Anonymous threads are enough here. Auth is not a dependency.
 
 ## Phase C.1: RAG hardening
 
-Status: #248, #249 and #258 delivered; #251 first slice delivered, residual open;
-#250, #252, #253 and #259 active. This is the RAG side of lesson and chat. It is
-not a new product surface and it does not wait on auth or exam mode.
+Status: #248, #249, #258 and the #251 lesson half delivered (#375, #381); the
+chat claim-binding residual remains; #250, #252, #253 and #259 are active, and
+#282 is the abstention-reason follow-up. This is the RAG side of lesson and
+chat. It is not a new product surface and it does not wait on auth or exam mode.
 
 #249 moved multi-turn query accuracy from 0.9444 to 1.0000 and false refusal
 from 0.1515 to 0.0909; the remaining three false refusals are cross-subject
@@ -611,11 +623,13 @@ adopted record is
 `docs/runs/2026-11-13-258-faithfulness-calibration-adopted.md`, with the
 pre-adoption and superseded passes in the other #258 records.
 
-The order after the #251 first slice is: #252 comparison-aware selection, #259
-the comparison router, and #253 referral. #250 remains the paraphrase
-false-refusal line. The residual #251 work is the chat half (claim binding on
-the corpus path) plus sentence-level support or a more extractive lesson mode,
-because the evidence is present and the model still elaborates.
+The lesson half of #251 is now delivered as a post-generation claim validator
+(#375) on both the stateless and the threaded route (#381); binary core
+faithfulness moved from 0.2667 to 0.4000 and claim support from 0.9079 to
+0.9856, and the threaded run measures 0.9952. The chat half (claim binding on
+the corpus answer path) remains. The order after the lesson slice is: #252
+comparison-aware selection, #259 the comparison router, and #253 referral.
+#250 remains the paraphrase false-refusal line.
 
 The #251 first slice moves lesson faithfulness from 2/30 to 4/30 and citation
 recall from 0.9231 to 0.9615, with false refusal at 0. The run is
@@ -731,35 +745,42 @@ card without the optional fields produces byte-identical prompts so the eval
 baselines do not drift.
 
 Voice decision: the owner adopted the nine calibration labels and kept the
-strict 0.55 overall and 0.50 per-professor bar. The final run is 0.5250 overall,
-with Potions 0/8 and Transfiguration 3/8; every judged answer is at least an
-appropriate teacher answer, so the gap is distinctiveness, not safety. The suite
-ships with the strict bar so the gap stays visible. The #368 split-frame spike
-then passed: 0.9778 split frame vs 0.5111 control, Potions 9/9 and
-Transfiguration 9/9, identity 1.0000 with the topic masked, no citation or
-boundary regression, and latency p95 below the control. The 2026-12-05
-production spot check reproduced the gap that motivated the spike. #370 shipped
-the frame for lesson and answer and moved the eval to
-`three-layer-v1`: the reviewed frame is excluded from the shape and
-faithfulness judges, and the whole-answer scores stay as reported guards. The
-v4 bank scores 0.8500 voice with every professor above the bar, core
-faithfulness 8/30 (whole 5/30) and zero frame leaks. The core teaching shape is
-0/20: the body is a shared cited explanation, not second-person teaching. A
-compact register was measured and rejected because it dropped faithfulness to
-1/30. That body shape is the recorded exception. #375 then shipped the
-claim-level metric and a Mistral-Small validator: the lesson route drops
-unsupported factual sentences, abstains below a 0.30 support floor and buffers
-before display; #381 extended it to threaded turns and the sources panel. Binary core faithfulness moved from 0.2667 to 0.4000
-and claim support from 0.9079 to 0.9856 with no deterministic regression;
-#381 then validated threaded turns by keeping the unvalidated draft as
-conversation context, so the comparison cascade does not return. The DeepSeek claim judge was measured and rejected on
-latency (one check took 44s). #373 then strengthened the fixture to 45
-scenarios and three samples: the larger run scores 0.7714 overall, every
-professor above 0.50 (Potions 0.5238), with lesson 0.9318, answer 1.0000,
-practice 0.5667 and feedback 0.5333. The Potions exception does not reproduce;
-the core body shape is 1/45 and remains the recorded design exception. Run
-records: `docs/runs/2026-12-06-375-claim-validator.md` and
-`docs/runs/2026-12-06-373-voice-fixture.md`.
+strict 0.55 overall and 0.50 per-professor bar.
+
+- The final run is 0.5250 overall, with Potions 0/8 and Transfiguration 3/8;
+  every judged answer is at least an appropriate teacher answer, so the gap is
+  distinctiveness, not safety.
+- The suite ships with the strict bar so the gap stays visible.
+- The #368 split-frame spike then passed: 0.9778 split frame vs 0.5111 control,
+  Potions 9/9 and Transfiguration 9/9, identity 1.0000 with the topic masked, no
+  citation or boundary regression, and latency p95 below the control.
+- The 2026-12-05 production spot check reproduced the gap that motivated the
+  spike.
+- #370 shipped the frame for lesson and answer and moved the eval to
+  `three-layer-v1`: the reviewed frame is excluded from the shape and
+  faithfulness judges, and the whole-answer scores stay as reported guards.
+- The v4 bank scores 0.8500 voice with every professor above the bar, core
+  faithfulness 8/30 (whole 5/30) and zero frame leaks. The core teaching shape is
+  0/20: the body is a shared cited explanation, not second-person teaching.
+- A compact register was measured and rejected because it dropped faithfulness
+  to 1/30. That body shape is the recorded exception.
+- #375 then shipped the claim-level metric and a Mistral-Small validator: the
+  lesson route drops unsupported factual sentences, abstains below a 0.30
+  support floor and buffers before display; #381 extended it to threaded turns
+  and the sources panel.
+- Binary core faithfulness moved from 0.2667 to 0.4000 and claim support from
+  0.9079 to 0.9856 with no deterministic regression; #381 then validated threaded
+  turns by keeping the unvalidated draft as conversation context, so the
+  comparison cascade does not return.
+- The DeepSeek claim judge was measured and rejected on latency (one check took
+  44s).
+- #373 then strengthened the fixture to 45 scenarios and three samples: the
+  larger run scores 0.7714 overall, every professor above 0.50 (Potions 0.5238),
+  with lesson 0.9318, answer 1.0000, practice 0.5667 and feedback 0.5333. The
+  Potions exception does not reproduce; the core body shape is 1/45 and remains
+  the recorded design exception.
+- Run records: `docs/runs/2026-12-06-375-claim-validator.md` and
+  `docs/runs/2026-12-06-373-voice-fixture.md`.
 
 | Ticket | Scope |
 |---|---|
@@ -833,69 +854,52 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 
 ## Ticket map
 
-### Now - explicit study modes
+### Now - Study surface and lesson authoring
 
 | Ticket | Scope | Milestone |
 |---|---|---|
-| #333 | Epic: explicit study modes and the single-agent split | V3 - Product |
-| #349 | Documentation: explicit modes and router reduction | V3 - Product |
-
-### Now - differentiated professor voices
-
-| Ticket | Scope | Milestone |
-|---|---|---|
-| #334 | Epic: differentiated professor voices | V3 - Product |
-| #340 | Delivered: persona voice schema and loader | V3 - Product |
-| #341 | Delivered: per-subject persona name and meta cues | V3 - Product |
-| #354 | Delivered: the four differentiated voice cards | V3 - Product |
-| #342 | Delivered: voice conformance suite and the strict-bar exception | V3 - Product |
-| #355 | Delivered: per-subject room copy and one owner per line | V3 - Product |
-| #350 | Delivered: professor voice documentation | V3 - Product |
-| #368 | Delivered: split-frame spike and blind identification; split frame wins on lesson and answer | V3 - Product |
-| #370 | Delivered: production split-frame prompt under three-layer-v1, with the core-shape exception | V3 - Product |
-| #373 | Delivered: stronger voice fixture, feedback route and route table | V3 - Product |
-| #375 | Delivered: claim-level metric and the lesson-core validator; #381 extends it to threaded turns | V3 - Product |
-| #377 | Delivered: threaded lesson validation with the context draft | V3 - Product |
-| #381 | Delivered: grounding check in the sources panel | V3 - Product |
-
-### Now - stability
-
-| Ticket | Scope | Milestone |
-|---|---|---|
-| #323 | Bound the venue load and the chat stream when the edge stalls; identify the Cloudflare-to-origin layer | V3 - Product |
+| #335 | Epic: Study surface from subject packs | V3 - Product |
+| #343 | API: `GET /v1/lessons/{subject}` lesson plan | V3 - Product |
+| #344 | Web: Study page, topic navigation, section reading, source rows | V3 - Product |
+| #345 | Eval: lesson plan coverage and no-corpus-text gate | V3 - Product |
+| #351 | Docs: Study surface and lesson plan endpoint | V3 - Product |
+| #336 | Epic: lesson authoring and closed-lesson alignment | V3.1 - RAG hardening |
+| #346 | Authoring: lesson brief, generator and deterministic validation | V3.1 - RAG hardening |
+| #347 | Eval: closed-lesson answerability and lesson lift | V3.1 - RAG hardening |
+| #348 | Review: lesson publication record and pack/bank versioning | V3.1 - RAG hardening |
+| #352 | Docs: lesson authoring and closed-lesson control | V3.1 - RAG hardening |
 
 ### Now - RAG hardening
 
 | Ticket | Scope | Milestone |
 |---|---|---|
 | #247 | Epic: RAG hardening for lesson and chat | V3.1 - RAG hardening |
-| #248 | Delivered: lesson and multi-turn evaluation foundation, baseline and gate | V3.1 - RAG hardening |
-| #258 | Delivered: owner-adopted 18-item calibration; exact and binary agreement 1.0000; gate PASS | V3.1 - RAG hardening |
-| #249 | Delivered: implicit referents and corrections; query 1.0000, false refusal 3/33 | V3.1 - RAG hardening |
 | #250 | Lesson false refusals from lexical coverage | V3.1 - RAG hardening |
-| #251 | First slice: evidence rule, full concept groups, paragraph retry; faithfulness 4/30; residual chat half and sentence-level support | V3.1 - RAG hardening |
-| #33 | Minimal dashboard over `/v1/metrics` (blocked on metric definitions) | V3 - Product |
-| #128 | Pack wiring: reference prefill and coverage maintenance (needs private data) | V3 - Product |
-| #182 | Route professor name and background questions to meta | V3 - Product |
-
-### Next - complete the loop
-
-| Ticket | Scope | Milestone |
-|---|---|---|
+| #251 | Lesson half delivered (#375, #381); residual chat claim binding | V3.1 - RAG hardening |
 | #252 | Multi-part retrieval, decomposition and reranker tuning | V3.1 - RAG hardening |
 | #253 | Cross-subject concept awareness and professor referral (owns the referral contract; #195 L4 reuses it) | V3.1 - RAG hardening |
 | #259 | Route in-subject comparison questions to lesson | V3.1 - RAG hardening |
-| #43 | Thread-based continuous lesson mode | V3 - Product |
-| #44 | Progress tracking and weak topics | V3 - Product |
-| #35 | Auth, per-user history and limits | V3 - Product |
+| #282 | Expose the abstention reason and assert it in the eval | V3.1 - RAG hardening |
 
-### Later - hardening
+### Next - product and content
+
+| Ticket | Scope | Milestone |
+|---|---|---|
+| #35 | Auth, per-user history and limits | V3 - Product |
+| #44 | Progress tracking and weak topics | V3 - Product |
+| #128 | Pack wiring: reference prefill and coverage maintenance | V3 - Product |
+| #33 | Minimal dashboard over `/v1/metrics` | V3 - Product |
+| #356 | Keep notes.monitus.org and monitus.org aligned with the repo | V3 - Product |
+| #385 | Run the Tier A live frontend audit against production | V3 - Product |
+
+### Later - hardening and optional
 
 | Ticket | Scope | Milestone |
 |---|---|---|
 | #195 | Librarian: sixth, non-teaching door for history and referral (L4 reuses #253's referral contract) | V3 - Product |
-| #74/#75 | EBS data volume and GitHub OIDC | V2 - Deepening |
-| #325 | Per-API latency monitoring across the edge and origin: structured access logs, CloudWatch or Athena, synthetic checks | Future / Backlog |
+| #321 | Automate post-deploy subject-pack verification | V3 - Product |
+| #325 | Per-API latency monitoring across the edge and origin | Future / Backlog |
+| #74/#75 | EBS data volume and GitHub OIDC | Future / Backlog |
 
 ### Icebox
 
@@ -905,7 +909,6 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 | #8 | Embedding cache (rerank cache is already delivered) | Future / Backlog |
 | #14 | Closed-book control | Future / Backlog |
 | #24 | Perturbation probes | Future / Backlog |
-| #27 | Answer sufficiency check beyond the bounded retry | Future / Backlog |
 | #34 | Semantic cache | Future / Backlog |
 
 ### Delivered
@@ -913,7 +916,7 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 | Area | Tickets |
 |---|---|
 | Chat foundation | #80, #81, #82, #88, #79, #23, #73, #63, #29, #31, #32, #22 |
-| Verification | #28 |
+| Verification | #27 (delivered as #81), #28 |
 | Eval harness | #9, #10, #12 |
 | Retrieval foundation | #96, #70, #71, #72, #78 |
 | Held-out set | #106 |
@@ -921,12 +924,15 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 | Ingest | #113 |
 | CI gate | #16 |
 | Frontend surfaces | #132, #134, #135, #136, #137, #141, #143, #145, #157 |
-| Lesson mode and persona | #120, #166, #168, #176, #177 (PR #199; the #97 thin slice is delivered, #97 stays open for the remaining persona work) |
+| Lesson mode and persona | #43, #97, #120, #166, #168, #176, #177 |
 | Venue fallback | #172 (PR #173) |
 | Deploy hardening | #170, #174 (PR #175), #214 (deploy guard) |
 | Contract and authority routing | #216, #217, #218, #219, #220, #222, #184 |
-| Explicit study modes | #337, #338, #339, #353 |
+| Explicit study modes | #333, #337, #338, #339, #349, #353 |
+| Differentiated voices | #334, #340, #341, #342, #350, #354, #355, #368, #370, #373, #375, #377, #381 |
 | Subject banks | #190, #213, #228, #230, #231 |
+| Exam judge diagnostics | #281 |
+| Ops diagnosis and client bound | #323 |
 | Attempt history | #206 |
 | Docs refresh | #185 |
 | Starter prompts | #162, #163 |
@@ -946,18 +952,19 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 - A delivered or superseded ticket is closed with a link; nothing is deleted.
 - An active ticket needs a `Done when` and a verification step.
 
-The #216 epic is delivered; #30, #19, #181, #248, #249, #258 and the #251
-first slice are delivered. The active work is the RAG hardening line (#250,
-#251 residual, #252, #253, #259) plus #33 and #128.
+The #216 and #333/#334 epics are delivered; #30, #19, #27, #43, #181, #248,
+#249, #258, #281, #323 and the #251 lesson half are delivered. The active work
+is the Study surface and lesson authoring (#335/#336 with #343-#352) plus the
+RAG hardening line (#250, the #251 chat half, #252, #253, #259, #282).
 Exam mode is delegated to a separate agent and is not part of this workplan's
-active set. The remaining Now items are #250, #182 and the two blocked product
-tickets; Next is #251 residual, #252, #253, #259, #43, #35 and #44. On the pack
-line, the canon index is harvested (#125, #126) and resolved (#127 closed); #128
-carries reference prefill and coverage maintenance. The #87 schema, validator
-and all five 1.0.0 packs are delivered.
-#16, #120, #170, #172, #174 and #127 are closed. #107 is deferred and likely
-superseded by the per-book path. The courtesy note to the Lexicon is deferred to
-project completion by maintainer decision.
+active set. Next is #35 and #44 after the Study surface, with #128 and #33 as
+the remaining pack and dashboard work. On the pack line, the canon index is
+harvested (#125, #126) and resolved (#127); #128 carries reference prefill and
+coverage maintenance. The #87 schema, validator and all five 1.0.0 packs are
+delivered.
+#16, #120, #127, #170, #172, #174 and #182 are closed. #107 is deferred and
+likely superseded by the per-book path. The courtesy note to the Lexicon is
+deferred to project completion by maintainer decision.
 
 ## Decisions
 

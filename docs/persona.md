@@ -108,8 +108,9 @@ per-subject name and address forms for the other rooms are in
 ("what is DADA", "what is Defence Against the Dark Arts", "what does DADA mean")
 route to the subject reply; a book-context form such as "What is DADA at
 Hogwarts?" stays on the answer path. Book characters such as Professor Snape
-stay on the answer path. A measured LLM fallback for residual ambiguous
-questions is planned in #184 and is not in the router today.
+stay on the answer path. A measured, evidence-gated LLM fallback for the
+residual ambiguous questions is delivered in #184 behind `OWL_INTENT_CLASSIFIER`;
+it handles only what the deterministic gates leave at abstain.
 
 The #216 target is the contract and authority model in
 `docs/routing-contracts.md`. Policy, closed facts and teaching are separate
@@ -199,15 +200,15 @@ The TOML holds the reviewed text; this table is the same list for review.
 
 ## Response tiers
 
-Scope decision, 2026-11-08: persona expression is planned as tiers 0 through
-2. Tier 3 is out of scope for this project.
+Scope decision, 2026-11-08: persona expression is implemented as tiers 0
+through 2. Tier 3 is out of scope for this project.
 
 | Tier | Expression capability | Fact source | Gate |
 |---|---|---|---|
-| 0 | scripted variants, pinned answer prose (shipped today) | book chunks and the lore pack | current behavior behind `OWL_PERSONA` |
-| 1 | answers composed in the professor's register; content strictly from retrieved context | as tier 0 | faithfulness floor plus a citation-retention check; lands with the real lore pack |
-| 2 | free composition inside the persona card and the lore pack: Ashcombe anecdotes, teaching philosophy, founders' history | lore pack entries only, with `[lore:]` citations | new persona-conformance fixture in the eval harness, same Wilson discipline |
-| 3 | invented setting flavor that asserts nothing as canon | n/a | out of scope: beyond a portfolio project's goals; never on the answer, practice or feedback paths |
+| 0 | scripted variants, pinned answer prose (live) | book chunks and the lore pack | `OWL_PERSONA`, `config/persona.toml` |
+| 1 | answers composed in the professor's register; content strictly from retrieved context (live) | as tier 0 | faithfulness floor plus a citation-retention check; the lore pack is published and the five cards are live (#340-#354) |
+| 2 | free composition inside the persona card and the lore pack: Ashcombe anecdotes, teaching philosophy, founders' history (live through the reviewed cards and frames) | lore pack entries only, with `[lore:]` citations | persona-conformance fixture, voice conformance and the owner-adopted strict bar (#342, #373) |
+| 3 | invented setting flavor that asserts nothing as canon | n/a | out of scope: beyond this fan project's goals; never on the answer, practice or feedback paths |
 
 Rules invariant across tiers:
 
@@ -313,3 +314,7 @@ prompt files that can drift apart.
 | 2026-12-04 | Four voice cards: Potions, Transfiguration, Charms and Herbology get their own register, greeting and personal reply while the refusals and policy copy stay shared (#354) |
 | 2026-12-04 | Voice conformance: five-card fixture, owner-adopted nine-case calibration, strict 0.55 overall and 0.50 per-professor bar; Potions 0/8 and Transfiguration 3/8 are recorded under an owner-adopted exception (#342) |
 | 2026-12-05 | Room copy: each subject owns its first-turn greeting, abstain note and Ask placeholder; the cards keep the scripted replies and no line has two owners (#355) |
+| 2026-12-05 | Production frames: the reviewed opener and closer ship on lesson and answer under `three-layer-v1`; the body is the neutral cited core and the core-shape gap is the recorded design exception (#370) |
+| 2026-12-05 | Claim validator: the lesson route checks each factual sentence against its notes, drops unsupported sentences and abstains below the 0.30 support floor (#375) |
+| 2026-12-06 | Larger voice fixture: 45 scenarios and three samples; every professor clears 0.50 (overall 0.7714) and the old Potions exception does not reproduce (#373) |
+| 2026-12-06 | Threaded lesson validation and the sources-panel grounding check; the unvalidated draft stays as context so later turns do not cascade (#381) |

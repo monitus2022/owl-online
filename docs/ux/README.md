@@ -2,7 +2,7 @@
 
 One record per frontend audit. Tier A is a scripted live pass against production
 with console and network capture. Tier B, a moderated think-aloud with recruited
-participants, is out of scope for this portfolio stage.
+participants, is out of scope for this stage.
 
 | Date | Ticket | Kind | Record |
 |---|---|---|---|

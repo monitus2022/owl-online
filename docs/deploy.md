@@ -6,21 +6,24 @@ embedder. Read the two constraints before picking a host.
 ## Two runtime constraints
 
 1. Corpus, index, lore and subject packs. The source text is copyrighted, so
-   neither `chunks.jsonl` nor the vector index is in the image or the repo. The
-   host must be given both out of band, as a mounted volume or a private bucket,
-   at `OWL_CHUNKS_PATH` and `OWL_INDEX_DIR`. Build the index locally once
-   (`uv run python scripts/build_index.py`) and upload `data/chunks.jsonl`, the
-   index built with the same embedder (`data/index/titan/` for the Bedrock
-   host), the authored `data/lore/` pack, `data/subjects/` and the exam store
-   (`data/exams/exams.db`) if papers are served. The index
-   directory must be writable: Chroma opens its SQLite store read-write at
-   startup, so mount it writable (or copy it to a writable path) rather than
-   read-only. The published subject packs live under
-   `/data/subjects/` (`OWL_SUBJECTS_PATH`); `GET /v1/subjects` serves the valid
-   published packs and skips drafts or broken ones. The exam database lives at
-   `/data/exams/exams.db` (`OWL_EXAM_STORE_PATH`) and holds the imported bank
-   plus the persisted attempts and grades, so that path must be writable. Both
-   stay on the same mounted volume and out of the image.
+   neither `chunks.jsonl` nor the vector index is in the image or the repo.
+   - The host must be given both out of band, as a mounted volume or a private
+     bucket, at `OWL_CHUNKS_PATH` and `OWL_INDEX_DIR`.
+   - Build the index locally once (`uv run python scripts/build_index.py`) and
+     upload `data/chunks.jsonl`, the index built with the same embedder
+     (`data/index/titan/` for the Bedrock host), the authored `data/lore/` pack,
+     `data/subjects/` and the exam store (`data/exams/exams.db`) if papers are
+     served.
+   - The index directory must be writable: Chroma opens its SQLite store
+     read-write at startup, so mount it writable (or copy it to a writable path)
+     rather than read-only.
+   - The published subject packs live under `/data/subjects/`
+     (`OWL_SUBJECTS_PATH`); `GET /v1/subjects` serves the valid published packs
+     and skips drafts or broken ones.
+   - The exam database lives at `/data/exams/exams.db` (`OWL_EXAM_STORE_PATH`)
+     and holds the imported bank plus the persisted attempts and grades, so that
+     path must be writable. Both stay on the same mounted volume and out of the
+     image.
 
 2. A query-time embedder. Retrieval embeds every question. There are two
    providers, and the index must be built with the same one:

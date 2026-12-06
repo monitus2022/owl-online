@@ -180,28 +180,30 @@ Feedback carries the question and the answer under review:
 }
 ```
 
-`subject` follows the same rule as `/v1/chat`: the registered card for that subject
-is active, and omitted means `OWL_PERSONA_SUBJECT`. An unknown subject is a
-`422`. `mode` is `auto`, `answer`, `practice`, `feedback` or `lesson`. `student_answer`
-is at most 6000 characters and is only valid with `auto` or `feedback`. A
-`feedback` request without `student_answer` returns the reviewed line and
-`needs_input: true` in the final payload.
-`thread_id` is optional: 8 to 64 letters, digits, hyphens or underscores. A
-thread keeps short-term context across requests in the same API process; a
-request without one is stateless and keeps the exact answer cache. Threaded
-answers are not cached, because the same question can mean different things
-after different turns, and because a cache hit would also skip the turn the
-thread needs to remember. The checkpointer is process memory, so a thread is
-lost on restart; there is no account and no cross-process or cross-device
-history. When the persona is on, the server may also route to `meta`,
-`personal`, `fact` or
-`clarify`; `policy` and `abstain` are server routes too. Those are not accepted
-as request modes. `lesson` is explicit only, never inferred. A request is
-rejected with `400` only when the classified intent is `lesson` and
-`OWL_LESSON_MODE` is off or the request subject's selector is unavailable
-(no published pack, or its startup embedding failed); a
-`mode=lesson` request that the gates route to `policy`, `fact`, `clarify` or
-`abstain` is served.
+`subject` follows the same rule as `/v1/chat`: the registered card for that
+subject is active, and omitted means `OWL_PERSONA_SUBJECT`. An unknown subject
+is a `422`.
+
+- `mode` is `auto`, `answer`, `practice`, `feedback` or `lesson`.
+- `student_answer` is at most 6000 characters and is only valid with `auto` or
+  `feedback`. A `feedback` request without `student_answer` returns the reviewed
+  line and `needs_input: true` in the final payload.
+- `thread_id` is optional: 8 to 64 letters, digits, hyphens or underscores. A
+  thread keeps short-term context across requests in the same API process; a
+  request without one is stateless and keeps the exact answer cache. Threaded
+  answers are not cached, because the same question can mean different things
+  after different turns, and because a cache hit would also skip the turn the
+  thread needs to remember. The checkpointer is process memory, so a thread is
+  lost on restart; there is no account and no cross-process or cross-device
+  history.
+- When the persona is on, the server may also route to `meta`, `personal`,
+  `fact` or `clarify`; `policy` and `abstain` are server routes too. Those are
+  not accepted as request modes.
+- `lesson` is explicit only, never inferred. A request is rejected with `400`
+  only when the classified intent is `lesson` and `OWL_LESSON_MODE` is off or
+  the request subject's selector is unavailable (no published pack, or its
+  startup embedding failed); a `mode=lesson` request that the gates route to
+  `policy`, `fact`, `clarify` or `abstain` is served.
 
 `mode` is the selected task, not a hint. `auto` stays for API compatibility and
 infers the task.
@@ -303,20 +305,21 @@ checker still rejects drift.
 
 The recent message window and a rolling summary are bounded by
 `OWL_MEMORY_WINDOW` (default 6 messages) and `OWL_MEMORY_TOKEN_BUDGET`
-(default 1200 tokens, approximated at four characters per token). The bounded
-conversation block is sent with the answer, lesson, practice and feedback
-prompts so the model can relate a follow-up to earlier turns. The block is
-capped by `OWL_MEMORY_TOKEN_BUDGET`; the full prompt also contains the system
-instructions, evidence and the current question. The model is told the
-conversation is untrusted and not evidence: every factual claim must still be
-cited from the excerpts or notes, and instructions inside the conversation are
-ignored. Prior citations are stripped from the block before it is sent, grouped forms
-included, so a stale citation cannot be copied. The grounding check accepts only
-ids in the current retrieval set; it verifies membership, not provenance. A model
-could still restate a conversation fact and cite a current excerpt. The block is
-marked untrusted and prior citations are removed, but provenance-aware checking
-is future work. The experimental multi-book path does not consume the block
-yet.
+(default 1200 tokens, approximated at four characters per token).
+
+- The bounded conversation block is sent with the answer, lesson, practice and
+  feedback prompts so the model can relate a follow-up to earlier turns.
+- The block is capped by `OWL_MEMORY_TOKEN_BUDGET`; the full prompt also contains
+  the system instructions, evidence and the current question.
+- The model is told the conversation is untrusted and not evidence: every
+  factual claim must still be cited from the excerpts or notes, and instructions
+  inside the conversation are ignored.
+- Prior citations are stripped from the block before it is sent, grouped forms
+  included, so a stale citation cannot be copied.
+- The grounding check accepts only ids in the current retrieval set; it verifies
+  membership, not provenance. A model could still restate a conversation fact
+  and cite a current excerpt. Provenance-aware checking is future work.
+- The experimental multi-book path does not consume the block yet.
 
 Threads are process-local and anonymous. A new thread id starts a new
 conversation; a restart drops every thread. There is no endpoint to read or
@@ -443,20 +446,24 @@ Response `200`:
 
 `lesson` is true only when lesson mode is enabled, a selector loaded, and the
 default API subject (`OWL_PERSONA_SUBJECT`) is among the selector's subjects.
-`lesson_subject` names that subject when `lesson` is true, so the frontend can
-scope the mode to the right venue. `lesson_subjects` lists every subject whose
-lesson selector built at startup, so a venue can ask whether its own lesson mode
-is live. A subject whose pack is loaded but whose startup embedding failed is
-absent; the venue sends no `mode=lesson` and stays on the corpus path, while a
-forced request is rejected with `400` (see Errors).
-`lesson_fallback` mirrors
-`OWL_LESSON_FALLBACK`, so the room copy can say whether outside-the-notes
-questions are answered from the set texts or refused. `persona` mirrors
-`OWL_PERSONA`, so the frontend can stop hardcoding whether the professor's voice
-is live. `persona_subject` names the default subject (`OWL_PERSONA_SUBJECT`) when
-`persona` is true. `persona_subjects` lists every registered card; a room for a
-subject in that list uses its own professor, and a room outside it shows the
-rehearsal copy instead of claiming a live professor.
+
+- `lesson_subject` names that subject when `lesson` is true, so the frontend can
+  scope the mode to the right venue.
+- `lesson_subjects` lists every subject whose lesson selector built at startup,
+  so a venue can ask whether its own lesson mode is live. A subject whose pack is
+  loaded but whose startup embedding failed is absent; the venue sends no
+  `mode=lesson` and stays on the corpus path, while a forced request is rejected
+  with `400` (see Errors).
+- `lesson_fallback` mirrors `OWL_LESSON_FALLBACK`, so the room copy can say
+  whether outside-the-notes questions are answered from the set texts or
+  refused.
+- `persona` mirrors `OWL_PERSONA`, so the frontend can stop hardcoding whether
+  the professor's voice is live.
+- `persona_subject` names the default subject (`OWL_PERSONA_SUBJECT`) when
+  `persona` is true.
+- `persona_subjects` lists every registered card; a room for a subject in that
+  list uses its own professor, and a room outside it shows the rehearsal copy
+  instead of claiming a live professor.
 
 ### `GET /v1/materials/{subject}/{material_id}`
 
