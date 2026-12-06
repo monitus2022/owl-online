@@ -187,16 +187,19 @@ so `OWL_MULTI_BOOK` stays off. There is no second cycle.
 | #113 | Ingest: drop trailing next-book front matter from the previous chapter (complete) |
 | #118 | Lore-grounded answers: `[lore:<id>]` citations and validation |
 
-Held-out generation (`20261106T110000Z`, per-book k=15, final top-k 7): book
-coverage 0.84, entity completeness 0.84, answer-text coverage 0.81, citation
-validity 0.87 on the 14 synthesis items, faithfulness 0.79 on those items,
-p50 9.6s, p95 14.3s, about $0.025 per 15 items. Coverage and completeness pass;
-citation validity (0.87) and faithfulness (0.79 against a 0.93 baseline) do not.
-The remaining defect is extractor precision: a chunk that shares a keyword with
-the question can be quoted as evidence, and front-matter chunks could be
-retrieved before #113. The 8-call fan-out also costs about 12x a single-pass
-answer, which caps the path at roughly 14 questions per day at the default token
-budget.
+Held-out generation (`20261106T110000Z`, per-book k=15, final top-k 7):
+
+- book coverage 0.84, entity completeness 0.84, answer-text coverage 0.81;
+- citation validity 0.87 on the 14 synthesis items, faithfulness 0.79 on those
+  items;
+- p50 9.6s, p95 14.3s, about $0.025 per 15 items.
+
+Coverage and completeness pass; citation validity (0.87) and faithfulness (0.79
+against a 0.93 baseline) do not. The remaining defect is extractor precision: a
+chunk that shares a keyword with the question can be quoted as evidence, and
+front-matter chunks could be retrieved before #113. The 8-call fan-out also costs
+about 12x a single-pass answer, which caps the path at roughly 14 questions per
+day at the default token budget.
 
 The final k=3 run (`20261106T233126Z`) reached coverage 0.88, completeness 0.88,
 citation validity 0.93 on the 14 synthesis items, faithfulness 0.79, p95 22.9s
