@@ -194,16 +194,19 @@ does not inject them. Threads live in process memory and reset on restart;
 threaded prompts include a bounded conversation block for follow-ups (except
 the experimental multi-book path).
 
-The claim validator uses `OWL_GROUNDING_VERIFY_PROVIDER` (default
-`openrouter`), `OWL_GROUNDING_VERIFY_MODEL` (default
+The claim validator uses `OWL_GROUNDING_VERIFY_PROVIDER` (default `openrouter`),
+`OWL_GROUNDING_VERIFY_MODEL` (default
 `mistralai/mistral-small-3.2-24b-instruct`) and
-`OWL_GROUNDING_VERIFY_MIN_SUPPORT` (default 0.30). OpenRouter models use the
-`vendor/model` slug; Bedrock models use the `provider.model-id` form. A
-malformed pair disables verification and logs a warning instead of failing
-startup. It runs on every lesson route; the model pin is in
-`config/manifest.toml` under `[judge.claim]`. The deploy workflow does not inject
-the provider, model or floor, so set them in `owl.env` only if the defaults are
-wrong.
+`OWL_GROUNDING_VERIFY_MIN_SUPPORT` (default 0.30).
+
+- OpenRouter models use the `vendor/model` slug; Bedrock models use the
+  `provider.model-id` form.
+- A malformed pair disables verification and logs a warning instead of failing
+  startup.
+- It runs on every lesson route; the model pin is in `config/manifest.toml` under
+  `[judge.claim]`.
+- The deploy workflow does not inject the provider, model or floor, so set them
+  in `owl.env` only if the defaults are wrong.
 
 Set `OWL_LESSON_MODE=true` and `OWL_PERSONA=true`, make sure the packs you want
 to serve exist under `/data/subjects/` (`charms`, `dada`, `herbology`,

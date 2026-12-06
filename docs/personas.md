@@ -45,14 +45,16 @@ compiles the address, full-name and last-name forms from those.
 
 `meta_topic(question, subject=...)` returns the first matching topic for the
 room's own card: identity, scope, subject, professor, the card's boundaries and
-greeting cues, and the shared school, auror and policy cues. DADA also answers
-to its department name and short form; the other rooms use their subject title.
-The light spelling alias table covers the DADA names and the shared title:
-`crane`/`crain`/`craine`, `alistair`/`alister`/`alistar`, and
-`professor`/`profesor`/`proffesor`. The other names match exactly. A possessive
-is claimed only when the next noun is a meta noun ("Professor Vale's
-background"); "Professor Vale's assistant" stays on the answer path. A DADA
-name in another room does not fire.
+greeting cues, and the shared school, auror and policy cues.
+
+- DADA also answers to its department name and short form; the other rooms use
+  their subject title.
+- The light spelling alias table covers the DADA names and the shared title:
+  `crane`/`crain`/`craine`, `alistair`/`alister`/`alistar`, and
+  `professor`/`profesor`/`proffesor`. The other names match exactly.
+- A possessive is claimed only when the next noun is a meta noun ("Professor
+  Vale's background"); "Professor Vale's assistant" stays on the answer path.
+- A DADA name in another room does not fire.
 
 ## Potions: Professor Vale
 

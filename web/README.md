@@ -83,16 +83,20 @@ prose.
 - The API payload, verification and typed-citation contract are unchanged
   (#290, #294, #301).
 
-The venue fetches `GET /v1/subjects`; with `OWL_LESSON_MODE=true` Ask sends
-`mode=lesson` for each open room whose subject is in `lesson_subjects`, and with
-`OWL_PERSONA=true` each subject in `persona_subjects` uses its own professor
-copy. A room outside those lists keeps neutral copy.
-Without the flags Ask sends `answer` and the venue uses neutral copy. The
-exam room uses the served bank at `/v1/exams`; it needs the imported
-`data/exams/exams.db` (`uv run python scripts/import_exam_bank.py --subject <subject>`
-for each of `dada`, `charms`, `potions`, `transfiguration` and `herbology`) and records results in the signed browser session until
-auth (#35). Each venue requests its own subject, so the Charms room serves
-`charms-1.0.0` without changing the API default.
+The venue fetches `GET /v1/subjects`.
+
+- With `OWL_LESSON_MODE=true`, Ask sends `mode=lesson` for each open room whose
+  subject is in `lesson_subjects`.
+- With `OWL_PERSONA=true`, each subject in `persona_subjects` uses its own
+  professor copy. A room outside those lists keeps neutral copy.
+- Without the flags, Ask sends `answer` and the venue uses neutral copy.
+- The exam room uses the served bank at `/v1/exams`; it needs the imported
+  `data/exams/exams.db` (`uv run python scripts/import_exam_bank.py --subject
+  <subject>` for each of `dada`, `charms`, `potions`, `transfiguration` and
+  `herbology`) and records results in the signed browser session until auth
+  (#35).
+- Each venue requests its own subject, so the Charms room serves `charms-1.0.0`
+  without changing the API default.
 
 ## Room copy ownership
 

@@ -358,16 +358,19 @@ the pack builder slices the quote from the corpus at build time.
 
 The spike crawled 55 hand-picked spell/potion entries around the DADA and
 Charms pilot plus 14 chapter pages (gitignored cache under `data/lexicon/`).
-Final parsed result: 343 citations; 274 books-bucket edges, 54 excluded
-(film/play/screenplay/other canon), 15 secondary-books; 0 out-of-range chapter
-codes; 0 fetch or parse failures; 7 unknown tokens queued (SDNY, FWT, BCE,
-BLC, TLC2 and the tale-level `TBB/BR`, `TBB/WHH`); 1 legitimate zero-citation
-page (Wideye Potion, whose references say only "brewable on Pottermore").
-Reverse-tab corroboration over the 14 sampled chapters: 40 magic-family tab
-edges, 24 agreeing with forward edges, 16 reverse-only (entries outside the
-hand-picked 55, as expected). Spot checks agree with the book text: Summoning
-Charm cites GF6 and `Accio!` appears in chunk `b4-c06-0011` of our corpus. The
-parse rules were rebuilt on these observations:
+
+- Final parsed result: 343 citations; 274 books-bucket edges, 54 excluded
+  (film/play/screenplay/other canon), 15 secondary-books; 0 out-of-range chapter
+  codes; 0 fetch or parse failures; 7 unknown tokens queued (SDNY, FWT, BCE,
+  BLC, TLC2 and the tale-level `TBB/BR`, `TBB/WHH`); 1 legitimate zero-citation
+  page (Wideye Potion, whose references say only "brewable on Pottermore").
+- Reverse-tab corroboration over the 14 sampled chapters: 40 magic-family tab
+  edges, 24 agreeing with forward edges, 16 reverse-only (entries outside the
+  hand-picked 55, as expected).
+- Spot checks agree with the book text: Summoning Charm cites GF6 and `Accio!`
+  appears in chunk `b4-c06-0011` of our corpus.
+
+The parse rules were rebuilt on these observations:
 
 - citations live anywhere in the article, not only the references list; prose
   outside the section still carries real citations (Corporeal Patronus carries

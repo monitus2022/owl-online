@@ -187,14 +187,16 @@ frontend reads the list route instead of localStorage.
 Attempts are capped per session at three per day anonymous and five per day
 signed-in, with a separate nine-per-day per-IP cap; over a cap is `429` with
 `Retry-After`. The signed-in path is reserved for auth (#35), so the route
-currently admits everyone as anonymous. The exam limiter is separate from the
-chat limiter. The exam judge is built from each bank's pinned judge model at
-startup, so a bank that pins a different model is graded by its own adapter
-rather than the `OWL_EXAM_SUBJECT` one. Adapters are built for the most
-recently imported published version of each subject, which is the version
-serving selects. A missing judge configuration for a bank leaves its papers
-serving and returns `503` for its grades. A provider failure during grading is
-`502`.
+currently admits everyone as anonymous.
+
+- The exam limiter is separate from the chat limiter.
+- The exam judge is built from each bank's pinned judge model at startup, so a
+  bank that pins a different model is graded by its own adapter rather than the
+  `OWL_EXAM_SUBJECT` one.
+- Adapters are built for the most recently imported published version of each
+  subject, which is the version serving selects.
+- A missing judge configuration for a bank leaves its papers serving and returns
+  `503` for its grades. A provider failure during grading is `502`.
 
 Serving settings: `OWL_EXAM_STORE_PATH` (default `data/exams/exams.db`),
 `OWL_EXAM_JUDGE_CACHE_PATH` (default `data/exam_judge_cache.jsonl`),

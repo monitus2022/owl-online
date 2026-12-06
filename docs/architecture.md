@@ -1142,18 +1142,19 @@ later moves them to a user id.
 Corpus-only answers pass through an in-process exact cache keyed by prompt
 version, index text hash, retrieval settings, retry budget, multi-book flag,
 embedder and reranker config, model, normalised question, the request subject,
-the optional student name, the persona flag, a hash of
-that subject's frame scope and card grounding rules, the lore pack version, the
-lore selection
+the optional student name, the persona flag, a hash of that subject's frame
+scope and card grounding rules, the lore pack version, the lore selection
 version, and when lesson mode is on the pack fingerprints, lesson top-k, floor,
-fallback setting and subject. Practice,
-feedback, meta, personal and lesson never read or write it: feedback is personalised by the
-student answer, practice is meant to vary, meta/personal are scripted, and
-lesson answers are pack-first and scope-tagged. Usage is logged for
-each processed request, cache hits included; a 429, 502, 503 or 504 does not
-produce a line. The line carries estimated input/output tokens,
-model, intent, cache hit, cost and latency; a client that disconnects before the
-stream ends may not produce a line. Prices are configuration, not constants.
+fallback setting and subject.
+
+- Practice, feedback, meta, personal and lesson never read or write it: feedback
+  is personalised by the student answer, practice is meant to vary, meta/personal
+  are scripted, and lesson answers are pack-first and scope-tagged.
+- Usage is logged for each processed request, cache hits included; a 429, 502,
+  503 or 504 does not produce a line.
+- The line carries estimated input/output tokens, model, intent, cache hit, cost
+  and latency; a client that disconnects before the stream ends may not produce a
+  line. Prices are configuration, not constants.
 
 The `Runtime` (the retriever with its optional reranker, the llm, the compiled
 agent graph, the index text hash used by the cache key, the loaded pack store
