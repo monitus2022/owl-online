@@ -2,7 +2,7 @@
 
 A grounded, agentic RAG application - a revision tool that answers questions, runs conversational practice, and serves pre-generated exams with hybrid grading.
 
-Status (2026-12-06): live at https://owl.monitus.org and https://api.monitus.org.
+Status (2026-12-06): live at https://owl.monitus.org, with a public API endpoint.
 
 - Live: grounded chat, five reviewed subject packs, five served exam banks, pack-grounded lesson mode and five professor voices.
 - Next: the read-only Study surface (#335) and the remaining RAG hardening (#247).
@@ -285,7 +285,7 @@ Execution is phased:
 
 | Phase | Scope | Status |
 |---|---|---|
-| V1 - Shippable | grounded RAG end-to-end: ingest, hybrid retrieval + rerank, cited generation with abstention, API, mini-eval, deployed | shipped (https://api.monitus.org) |
+| V1 - Shippable | grounded RAG end-to-end: ingest, hybrid retrieval + rerank, cited generation with abstention, API, mini-eval, deployed | shipped (public endpoint) |
 | V2 - Deepening | guardrails, chat intents (LangGraph), Bedrock Llm adapter, cost controls, local eval gate, retrieval foundation, multi-book answer path, professor persona | chat foundation, retrieval foundation, held-out set, CI gate, persona, the stateless lesson slice and the lesson voice delivered (#176); #105 flag-off and time-boxed |
 | V2.5 - Subject packs | taxonomy, material packs, source refs, validation, lesson mode | all five O.W.L. packs 1.0.0 published |
 | V3 - Exam bank and continuity | exam bank, hybrid grading, memory, threads, lesson continuity, explicit study modes, Study surface, progress | five exam banks published (DADA 1.1.0, the other four 1.0.0); grading, calibration and serving built (#191-#193); explicit Ask / Practice / Feedback modes live (#337-#339); threads and threaded lesson validation live (#30, #381); Study surface next (#335) |
