@@ -2,7 +2,24 @@
 
 A grounded, agentic RAG application - a revision tool that answers questions, runs conversational practice, and serves pre-generated exams with hybrid grading.
 
-> Status: grounded chat, all five O.W.L. knowledge packs published at 1.0.0, the DADA exam bank published at 1.1.0 and the Charms, Potions, Transfiguration and Herbology banks at 1.0.0, lesson mode live behind `OWL_LESSON_MODE`, and the professor persona live behind `OWL_PERSONA`. The academy frontend ships from `web/` on Cloudflare Pages, and the API is at https://api.monitus.org. Lesson answers cite reviewed materials and their book source refs; questions outside the pack fall back to labelled set-text answers. On the 2026-12-05 lesson evaluation with the claim validator on, 12 of 30 judged cores are fully supported by their notes (up from 8/30), 98.56% of factual sentences are supported after validation (#381's run measures 99.52%), citation recall is 0.9808 and there are no lesson false refusals; every lesson route checks each factual sentence against its notes and drops unsupported ones before display, the threaded route keeps the unvalidated draft as context, and the sources panel shows the sentence check (#375, #381; [run record](docs/runs/2026-12-06-375-claim-validator.md)). On the 45-scenario voice fixture, every professor clears 0.50 (overall 0.7714; Potions 0.5238; practice 0.5667; feedback 0.5333), with the core body shape recorded as the design exception (#373; [run record](docs/runs/2026-12-06-373-voice-fixture.md)). Each bank holds 25 MCQ and 25 short-answer items, hybrid grading is built, all five judge calibrations are recorded, and served papers are live; result history is session-scoped until auth (#35). The router applies the policy and closed-fact gates before retrieval, and an explicit lesson reaches the lesson node's semantic selector; answers carry typed `policy:script:`, `persona:`, `lore:` and `lesson:` citations with a deterministic cross-type check (#216-#220). The room offers explicit Ask, Practice and Feedback tabs; every web chat request carries its mode, and `auto` stays the API compatibility path (#337-#339). The frozen explicit-mode fixture and gate are committed (#353). Short-term conversation memory is live behind an opt-in `thread_id` (#30), with a bounded conversation block in the chat prompt (except the experimental multi-book path); the next product surface is accounts (#35). See [`docs/workplan.md`](docs/workplan.md), [`docs/api.md`](docs/api.md), [`web/README.md`](web/README.md) and the milestones.
+Status (2026-12-06): live at https://owl.monitus.org and https://api.monitus.org.
+
+- Live: grounded chat, five reviewed subject packs, five served exam banks, pack-grounded lesson mode and five professor voices.
+- Next: the read-only Study surface (#335) and the remaining RAG hardening (#247).
+- Optional last phase: accounts and per-user history (#35).
+
+This README is the entry point and the tour. The source of truth lives in the core docs:
+
+| Question | Document |
+|---|---|
+| What is built, and how does it fit together? | [`docs/architecture.md`](docs/architecture.md) |
+| What is planned, in what order, and what is parked? | [`docs/workplan.md`](docs/workplan.md) |
+| What is the HTTP contract? | [`docs/api.md`](docs/api.md) |
+| How is it evaluated, and what are the baselines? | [`eval/README.md`](eval/README.md) |
+| What did each run measure? | [`docs/runs/README.md`](docs/runs/README.md) |
+| What is the portfolio pitch and demo script? | [`docs/portfolio.md`](docs/portfolio.md) |
+| How is it deployed? | [`docs/deploy.md`](docs/deploy.md) |
+| Who are the professors, and how are cards authored? | [`docs/persona.md`](docs/persona.md), [`docs/personas.md`](docs/personas.md) |
 
 See [the portfolio brief](docs/portfolio.md) for a one-page overview, the headline evaluation numbers and a three-minute demo script.
 
@@ -24,45 +41,51 @@ O.W.L. Online has two product surfaces on one retrieval core:
 | Routing contracts | Policy and closed-fact gates, the lesson node's semantic selector, typed citations and the cross-type authority checker | live (#216-#220, #339) |
 
 Chat practice and feedback are ephemeral and formative. The exam bank is the
-authoritative surface: papers are generated offline, validated, versioned and
-stored. Objective answers are scored deterministically; free-text answers are
-judged by a pinned LLM against the stored rubric and evidence snapshot; totals
-and score bands are deterministic.
+authoritative surface.
+
+### Chat
+
+- Grounded answers with citations, practice questions and formative feedback.
+- Messages are capped per session and per IP, with a concurrency limit, an exact
+  cache for repeated questions, per-request usage and cost logs, and a daily
+  token budget.
+
+### Exam bank
+
+- Papers are authored offline, validated against the pack and the corpus, and
+  stored with an evidence snapshot on every item.
+- A served attempt samples 6 MCQ and 4 short answers for 50 marks.
+- MCQ is scored by code; short answers go to a pinned judge with the stored
+  rubric and evidence. The judge never writes the final total or band.
+- The exam room uses `POST /v1/exams/{paper_id}/attempts`; result history is
+  session-scoped until auth (#35).
+
+### Subject packs
+
+- One grounded material store per O.W.L. subject, with every material linked to
+  a book chunk, quote and text hash.
+- A generated exam question or pack-backed lesson section that cannot cite a
+  pack material is rejected before publication.
+- A labelled off-pack lesson section cites set-text chunk ids instead; exam
+  generation and authoritative grading never consume that fallback.
+- External references such as the Harry Potter Lexicon are attributed links for
+  discovery and cross-checking; they are not copied into the packs and are not
+  the canonical source.
+
+### Scope
+
+- Core exam content uses the seven novels.
+- Companion books and interviews are optional further reading, not exam-gradable
+  in the first version.
+- Films, games and fan works are excluded from the set texts.
 
 See [`docs/workplan.md`](docs/workplan.md) for the phase plan, ticket map and
-grading decisions.
+grading decisions, and [`docs/exams/README.md`](docs/exams/README.md) for the
+scope rule.
 
-The exam bank is not a request-time generator. The bank is authored offline,
-validated against the pack and the corpus, and stored with an evidence snapshot
-on every item. A served attempt samples 6 MCQ and 4 short answers for 50 marks:
-the server keeps the MCQ key, the client gets the correct option plus three
-distractors, MCQ answers are scored by code, short answers go to a pinned judge
-with the rubric and evidence, and the judge never writes the final total or band.
-The exam room takes a served paper through `POST /v1/exams/{paper_id}/attempts`
-and submits it for grading; result history is session-scoped until auth (#35).
-Questions test the subject, not the plot; the scope rule is in
-[`docs/exams/README.md`](docs/exams/README.md).
-
-Exam generation reads from versioned subject knowledge packs: one grounded
-material store per O.W.L. subject, with every material linked to a book chunk,
-quote and text hash. A generated exam question or pack-backed lesson section
-that cannot cite a pack material is rejected before publication. A labelled
-off-pack lesson section cites set-text chunk ids instead; exam generation and
-authoritative grading never consume that fallback. External references such as
-the Harry Potter Lexicon are stored as attributed links for discovery and
-cross-checking; they are not copied into the packs and are not the canonical
-source.
-
-Core exam content uses the seven novels. Rowling companion books and interviews
-are optional further reading, not exam-gradable in the first version. Films,
-games and fan works are excluded from the set texts.
-
-Chat is the variable-cost surface. Messages are capped per session and per IP,
-with a concurrency limit, an exact cache for repeated questions, per-request
-usage and cost logs, and a daily token budget that degrades chat before it can
-exhaust the spend.
-
-The corpus is a single well-known work of fiction. The source text is not included (see Disclaimer). The point of the project is not the corpus - it is the evaluation discipline and the full-stack agent around it.
+The corpus is a single well-known work of fiction. The source text is not
+included (see Disclaimer). The point of the project is not the corpus; it is the
+evaluation discipline and the full-stack agent around it.
 
 ---
 
@@ -71,7 +94,7 @@ The corpus is a single well-known work of fiction. The source text is not includ
 A portfolio project that does the two hard things, then wraps them in a served application:
 
 1. A retrieval core that works - hybrid (dense + BM25, fused with RRF) then rerank.
-2. An evaluation harness that separates failures - retrieval scored on chunk ids, generation scored by a judge, plus a closed-book control and perturbation probes.
+2. An evaluation harness that separates failures - retrieval scored on chunk ids, generation scored by a judge, and a lesson/chat RAG slice with a pinned, calibrated judge. Closed-book and perturbation probes are tracked in #14 and #24 but are not built.
 
 ---
 
@@ -108,7 +131,7 @@ flowchart TD
 
 Every model call goes through an adapter, so the provider is a config value, not an architecture.
 
-See [`docs/architecture.md`](docs/architecture.md) for the current contracts, module dependencies, and the `/ask` and `/ask/stream` request flows. The exam-bank pipeline is documented there as a separate served boundary, not as a chat intent.
+See [`docs/architecture.md`](docs/architecture.md) for the current contracts, module dependencies, and the `/v1/chat` and `/v1/chat/stream` request flows. The exam-bank pipeline is documented there as a separate served boundary, not as a chat intent.
 
 ---
 
@@ -123,20 +146,22 @@ OWL_PROVIDER=bedrock OWL_BEDROCK_LLM_MODEL=qwen.qwen3-32b-v1:0 \
   uv run uvicorn app.main:app --reload
 ```
 
-Needs an `OWL_OPENROUTER_API_KEY` and an Ollama daemon for embeddings; for cloud,
-set `OWL_EMBEDDER_PROVIDER=bedrock` (Amazon Titan) instead, so no daemon is
-needed, and build the index with that embedder. Reranking uses Bedrock
-`amazon.rerank-v1:0` and needs AWS credentials; set `OWL_RERANK_PROVIDER=none` to
-run without AWS. `OWL_PROVIDER=bedrock` uses `BedrockLlm` over the Converse API;
-probe the configured model once with
-`uv run python scripts/probe_bedrock.py`. Copy `.env.example` to `.env` and fill
-it in. For containers and hosting, see [`docs/deploy.md`](docs/deploy.md).
+- Needs `OWL_OPENROUTER_API_KEY` and an Ollama daemon for embeddings.
+- For cloud, set `OWL_EMBEDDER_PROVIDER=bedrock` (Amazon Titan) and build the
+  index with that embedder.
+- Reranking uses Bedrock `amazon.rerank-v1:0` and needs AWS credentials; set
+  `OWL_RERANK_PROVIDER=none` to run without AWS.
+- `OWL_PROVIDER=bedrock` uses `BedrockLlm` over the Converse API; probe the
+  model once with `uv run python scripts/probe_bedrock.py`.
+- Copy `.env.example` to `.env` and fill it in. For containers and hosting, see
+  [`docs/deploy.md`](docs/deploy.md).
 
-The academy frontend, or a direct client, uses `POST /ask/stream`. To watch the
-raw SSE events:
+The academy frontend, or a direct client, uses `POST /v1/chat/stream`. The
+unversioned `/ask` and `/ask/stream` routes remain deprecated aliases for one
+release. To watch the raw SSE events:
 
 ```
-curl -N -X POST http://localhost:8000/ask/stream \
+curl -N -X POST http://localhost:8000/v1/chat/stream \
   -H 'Content-Type: application/json' \
   -d '{"question":"Who is the Head of Gryffindor House?"}'
 ```
@@ -153,7 +178,9 @@ The harness scores each stage separately, so a failure can be attributed to retr
 | Generation | judge correctness, faithfulness | thresholds |
 | Grounding | citation validity | `= 1.0` |
 | Abstention | refusal on `unanswerable` | high |
-| Leakage | closed-book gap | augmented >> closed-book |
+| Lesson RAG | scope, citation recall, claim support | thresholds in `eval/rag/` |
+
+Closed-book control and perturbation probes are future work (#14, #24), not part of the current gate.
 
 First measured run (V1 mini-eval #51, reranker #6; details in `eval/README.md`):
 
@@ -177,9 +204,27 @@ Current pinned baseline (`20261106T214850Z`, quota 0; canonical record: `docs/ru
 | Faithful | 13/15 |
 | Abstention on unanswerable | 10/10 |
 
-The aggregation fixture adds cross-book coverage: book coverage 0.46, entity completeness 0.45, full coverage 0.00. The routed per-book prototype reaches 0.79 coverage and 0.76 completeness at equal k=7, but citation validity is 0.56 and it is not wired into chat yet. The router separates all 10 multi-book items from the 5 near-misses on the fixture, in-sample.
+The aggregation fixture adds cross-book coverage:
 
-Generator `qwen/qwen3-30b-a3b-instruct-2507`; judge `deepseek/deepseek-v4.1-flash-1017` (different family); reranker `amazon.rerank-v1:0`. The pinned configuration (model slugs, chunking, `top_k`, `rrf_k`, pool) is in [`config/manifest.toml`](config/manifest.toml). The eval reads the judge slug from it, and `eval/test_manifest.py` asserts the code's pinned defaults agree, so the gate fails on drift.
+- book coverage 0.46
+- entity completeness 0.45
+- full coverage 0.00
+
+The routed per-book prototype reaches 0.79 coverage and 0.76 completeness at
+equal k=7, but citation validity is 0.56 and it is not wired into chat yet. The
+router separates all 10 multi-book items from the 5 near-misses on the fixture,
+in-sample.
+
+| Component | Model |
+|---|---|
+| Generator | `qwen/qwen3-30b-a3b-instruct-2507` |
+| Judge | `deepseek/deepseek-v4.1-flash-1017` (different family) |
+| Reranker | `amazon.rerank-v1:0` |
+
+The pinned configuration (model slugs, chunking, `top_k`, `rrf_k`, pool) is in
+[`config/manifest.toml`](config/manifest.toml). The eval reads the judge slug
+from it, and `eval/test_manifest.py` asserts the code's pinned defaults agree, so
+the gate fails on drift.
 
 Every finished eval run also gets a committed Markdown record under [`docs/runs/`](docs/runs/README.md): run id, configuration, per-slice tables, reading notes, and the raw summary. The record is the strategy history; timestamped CSVs stay local.
 
@@ -200,37 +245,26 @@ bank and the short-answer judge:
   agreement, mean absolute error, per-criterion agreement, retry rate and length
   bias.
 
-The DADA record is `docs/runs/2026-11-09-191-dada-bank-eval.md`: 25/25 MCQ
-keys, 0 ambiguities, 25/25 golden answers, adjacent agreement 0.9167, mean
-absolute error 0.5000 and gate PASS. The DADA 1.1.0 option-length revision is
-`docs/runs/2026-11-13-271-dada-1.1.0.md`: 36.0% longest-option bias, -0.36-word
-mean gap, adjacent 0.9167, MAE 0.3750 and gate PASS. The DADA judge re-baseline
-is `docs/runs/2026-11-13-273-dada-calibration-rebaseline.md`: four runs measured
-exact 0.5833-0.7083, adjacent 0.8750-1.0000 and MAE 0.3750-0.5417; one run failed
-the 0.90 adjacent gate. DADA now uses `--calibration-repeats 3` and gates on the
-median; `docs/runs/2026-11-13-275-dada-median-calibration.md` passes at adjacent
-0.9583 and MAE 0.4167; all three runs passed on that draw, while #273 observed a
-failing run. The Transfiguration and Herbology 4/2 mid-band stays diagnostic;
-#281 tracks the judge work, and a larger held-out set is the condition for
-revisiting. The Charms calibration
-record is
-`docs/runs/2026-11-13-261-charms-judge-calibration.md`: 24 cases, exact 0.6250,
-adjacent 1.0000, MAE 0.3750 and gate PASS. The Potions record is
-`docs/runs/2026-11-13-264-potions-judge-calibration.md`: 24 cases, exact 0.6667,
-adjacent 0.9583, MAE 0.3750 and gate PASS. The Transfiguration record is
-`docs/runs/2026-11-13-266-transfiguration-judge-calibration.md`: 24 cases, exact
-0.9583, adjacent 1.0000, MAE 0.0417 and gate PASS. The Herbology record is
-`docs/runs/2026-11-13-267-herbology-judge-calibration.md`: 24 cases, exact
-0.9583, adjacent 0.9583, MAE 0.1250 and gate PASS. The mid-band reconciliation
-adds a 4/2 partial to the two-element completeness rubrics as a diagnostic slice
-outside the gate: Transfiguration is
-`docs/runs/2026-11-14-279-transfiguration-midband-calibration.md` (26 cases,
-gated exact 0.9167, adjacent 1.0000, MAE 0.0833; mid-band 0.5000/0.5000) and
-Herbology is `docs/runs/2026-11-14-279-herbology-midband-calibration.md` (28
-cases, gated exact 0.9583, adjacent 0.9583, MAE 0.0833; mid-band
-0.5000/0.5000), both from a median of three passes. The bank and corpus are host
-data, so the live exam eval runs on the host; CI runs its offline tests. The chat
-RAG baseline above remains the retrieval evaluation.
+| Bank or check | Record | Result |
+|---|---|---|
+| DADA bank eval | `docs/runs/2026-11-09-191-dada-bank-eval.md` | 25/25 MCQ keys, 0 ambiguities, 25/25 golden answers, adjacent 0.9167, MAE 0.5000, PASS |
+| DADA 1.1.0 option length | `docs/runs/2026-11-13-271-dada-1.1.0.md` | 36.0% longest-option bias, -0.36-word gap, adjacent 0.9167, MAE 0.3750, PASS |
+| DADA judge re-baseline | `docs/runs/2026-11-13-273-dada-calibration-rebaseline.md` | exact 0.5833-0.7083, adjacent 0.8750-1.0000, MAE 0.3750-0.5417; one run failed the 0.90 adjacent gate |
+| DADA median | `docs/runs/2026-11-13-275-dada-median-calibration.md` | median of three, adjacent 0.9583, MAE 0.4167, PASS |
+| Charms | `docs/runs/2026-11-13-261-charms-judge-calibration.md` | 24 cases, exact 0.6250, adjacent 1.0000, MAE 0.3750, PASS |
+| Potions | `docs/runs/2026-11-13-264-potions-judge-calibration.md` | 24 cases, exact 0.6667, adjacent 0.9583, MAE 0.3750, PASS |
+| Transfiguration | `docs/runs/2026-11-13-266-transfiguration-judge-calibration.md` | 24 cases, exact 0.9583, adjacent 1.0000, MAE 0.0417, PASS |
+| Herbology | `docs/runs/2026-11-13-267-herbology-judge-calibration.md` | 24 cases, exact 0.9583, adjacent 0.9583, MAE 0.1250, PASS |
+| Transfiguration mid-band | `docs/runs/2026-11-14-279-transfiguration-midband-calibration.md` | 26 cases, gated exact 0.9167, adjacent 1.0000, MAE 0.0833; mid-band 0.5000/0.5000 |
+| Herbology mid-band | `docs/runs/2026-11-14-279-herbology-midband-calibration.md` | 28 cases, gated exact 0.9583, adjacent 0.9583, MAE 0.0833; mid-band 0.5000/0.5000 |
+
+DADA uses `--calibration-repeats 3` and gates on the median; #273 observed a
+failing run and #275 passes on the median. The Transfiguration and Herbology 4/2
+mid-band stays diagnostic; #281 tracks the judge work, and a larger held-out set
+is the condition for revisiting. Both mid-band records come from a median of
+three passes. The bank and corpus are host data, so the live exam eval runs on
+the host; CI runs its offline tests. The chat RAG baseline above remains the
+retrieval evaluation.
 
 ---
 
@@ -248,7 +282,8 @@ Execution is phased:
 | V1 - Shippable | grounded RAG end-to-end: ingest, hybrid retrieval + rerank, cited generation with abstention, API, mini-eval, deployed | shipped (https://api.monitus.org) |
 | V2 - Deepening | guardrails, chat intents (LangGraph), Bedrock Llm adapter, cost controls, local eval gate, retrieval foundation, multi-book answer path, professor persona | chat foundation, retrieval foundation, held-out set, CI gate, persona, the stateless lesson slice and the lesson voice delivered (#176); #105 flag-off and time-boxed |
 | V2.5 - Subject packs | taxonomy, material packs, source refs, validation, lesson mode | all five O.W.L. packs 1.0.0 published |
-| V3 - Exam bank and continuity | exam bank, hybrid grading, memory, threads, lesson continuity, explicit study modes, progress | five exam banks published (DADA 1.1.0, the other four 1.0.0); grading, calibration and serving built (#191-#193); explicit Ask / Practice / Feedback modes live (#337-#339); continuity after |
+| V3 - Exam bank and continuity | exam bank, hybrid grading, memory, threads, lesson continuity, explicit study modes, Study surface, progress | five exam banks published (DADA 1.1.0, the other four 1.0.0); grading, calibration and serving built (#191-#193); explicit Ask / Practice / Feedback modes live (#337-#339); threads and threaded lesson validation live (#30, #381); Study surface next (#335) |
+| V3.1 - RAG hardening | lesson and chat quality: false refusals, multi-part retrieval, cross-subject referral, claim binding | claim validator and threaded validation live (#375, #381); #250, the #251 chat half, #252, #253, #259 and #282 remain |
 | V4 - Identity (optional) | Google auth, per-user chat and exam history, progress tracking, long-term memory | last, if needed |
 
 ---
@@ -271,13 +306,21 @@ This repository is developed with AI coding agents under human review.
 
 ## AI usage
 
-This project is developed with AI coding agents under human review, and that usage is recorded per ticket.
+This project is developed with AI coding agents under human review.
 
-- AI drafted most implementation code and tests: provider adapters and probes, retrieval and reranking, generation and verification, the API and SSE surface, the agent graph and router, the persona and lore layer, the persona lesson voice and conformance eval (#176), the differentiated professor voice schema, per-subject router cues, four voice cards, voice conformance suite, per-room frontend copy, the split-frame voice spike, the production split-frame prompt and the claim-level lesson validator and the stronger voice fixture (#334, #340, #341, #342, #354, #355, #368, #370, #373, #375), ingest and index, the eval harness and CI gate, the deploy files, and the entire frontend (`web/`, tickets #132, #134-#137, #141, #143, #145), including a read-only reviewer agent that checked each frontend ticket against its acceptance criteria before merge. It also drafted the DADA, Charms, Potions, Transfiguration and Herbology subject-pack materials and the lesson-table audit that produced the five packs at 1.0.0, the five exam banks (DADA 1.1.0 and the other four 1.0.0, 25 MCQ + 25 short answers each), which an independent Mistral Small verifier checked, the hybrid grading path (#192), the bank evaluation and judge calibration (#191, #261, #264, #266, #267), the DADA option-length revision (#271), the served exam API and frontend swap (#193), and short-term chat memory with its deterministic follow-up resolver, bounded conversation context and thread tests (#30), and the Keeper's static first-run welcome with browser-local student names passed to every chat prompt (#288), the reviewed-material route and source panel (#294), the brief-driven persona authoring pipeline (#297) and the four card migrations (#303, #312, #314, #316), the instruction-hierarchy prompt ordering (#310), and the gated evidence inspector (#295).
-- The human set the contracts, provider abstraction, eval discipline and scope boundaries; chose the defaults, degradation policies and flag states; froze the held-out sets; approved the DADA prose and lesson-table scope on 2026-11-08; and reviewed and owns every line.
-- AI assisted with documentation, issue text and run records; the human reviewed the published text.
+- AI drafted most implementation code and tests: the providers, retrieval and
+  reranking, generation and verification, the API and SSE surface, the agent
+  graph, the persona and lore layer, the eval harness and CI gate, the subject
+  packs, the exam banks and grading, the deploy files, and the entire frontend.
+- The human set the contracts, provider abstraction, eval discipline and scope
+  boundaries; chose the defaults and flag states; froze the held-out sets;
+  approved the published pack prose; and reviewed and owns every line.
+- AI assisted with documentation, issue text and run records; the human reviewed
+  the published text.
 
-Per-ticket records live in the commit history (`(#N)` suffixes) and pull request descriptions. Each agent-drafted PR says what was agent-written, what was human-written, and that the human reviewed it.
+Each agent-drafted PR says what was agent-written, what was human-written, and
+that the human reviewed it. Per-ticket detail lives in the commit history and
+pull request descriptions.
 
 ---
 
@@ -285,15 +328,18 @@ Per-ticket records live in the commit history (`(#N)` suffixes) and pull request
 
 - Corpus: the seven Harry Potter novels. The source text is not included (see
   Disclaimer) and stays the only canonical source for answers, packs and exams.
-- Canon index: [The Harry Potter Lexicon](https://www.hp-lexicon.org/) is used
-  as a secondary, attributed reference to map key items - spells, potions,
-  creatures, objects, places, characters and events - to the novel chapters the
-  books cite them in (for example `GF6` = Goblet of Fire chapter 6). The
-  project harvests citation codes and links only; no Lexicon prose is copied
-  into the corpus, the packs or the index, and every pack reference credits the
-  Lexicon with a link and an access date. Film citations (for example `CG48` or
-  any `/f` code) are recorded and tagged out of scope. The pipeline plan is in
-  [`docs/lexicon-canon-index.md`](docs/lexicon-canon-index.md).
+- Canon index: [The Harry Potter Lexicon](https://www.hp-lexicon.org/) is a
+  secondary, attributed reference.
+  - It maps spells, potions, creatures, objects, places, characters and events
+    to the novel chapters the books cite them in (for example `GF6` = Goblet of
+    Fire chapter 6).
+  - The project harvests citation codes and links only; no Lexicon prose is
+    copied into the corpus, the packs or the index.
+  - Every pack reference credits the Lexicon with a link and an access date.
+  - Film citations (for example `CG48` or any `/f` code) are recorded and tagged
+    out of scope.
+  - The pipeline plan is in
+    [`docs/lexicon-canon-index.md`](docs/lexicon-canon-index.md).
 
 ---
 
