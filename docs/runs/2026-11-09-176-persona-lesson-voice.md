@@ -1,7 +1,7 @@
 # Run record: #176 persona lesson voice
 
 - Date: 2026-11-09
-- Run id: `20261109T171502Z`
+- Run id: `20261109T171502Z`; earlier `20261109T161750Z`, `20261109T161910Z`, `20261109T162635Z`, `20261109T162833Z`, `20261109T171430Z` (provenance below)
 - Ticket: #176
 - Config: `persona-conformance` (baseline pre-#176 prompt vs persona-first candidate)
 - Artifacts: `eval/results/persona-20261109T171502Z.json` (local, gitignored)
@@ -18,6 +18,21 @@
 | Samples | 3 per scenario per condition |
 | Calibration | `eval/persona/fixtures/calibration.jsonl`, 10 owner-adopted cases |
 | Corpus gate | `eval/results/20261108T080558Z.csv`, `gate: PASS` |
+
+## Run provenance
+
+Five conformance iterations preceded the recorded run. They used 29-30
+scenarios at three samples and the older persona judge (`judge_score`, the
+pre-#342 rubric); the #342 voice-match dimension (`voice_score`) is absent.
+They were superseded by the fixture and prompt changes in the recorded run.
+
+| Run | Fixture | Abstention checks | Why superseded |
+|---|---|---|---|
+| `20261109T161750Z` | `2cc44e8bc9d2` | 86/87 | next fixture/prompt iteration |
+| `20261109T161910Z` | `ad3951e92b38` | 86/87 | next fixture/prompt iteration |
+| `20261109T162635Z` | `ad3951e92b38` | 86/87 | next fixture/prompt iteration |
+| `20261109T162833Z` | `c0687f80a762` | 87/87 | next fixture/prompt iteration |
+| `20261109T171430Z` | `84e3bcc341bb` | 90/90 | immediate predecessor of the recorded run |
 
 ## Conformance
 

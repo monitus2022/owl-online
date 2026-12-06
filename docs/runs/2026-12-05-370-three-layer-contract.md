@@ -43,7 +43,7 @@ defensible.
 | v2 claim-bearing frame | v0 | 0.8500 | 4/20 whole | 4/30 whole |
 | v3 voice-only frame | v0 | 0.7750 | 4/20 whole | 6/30 whole |
 | Arm C answer-first 160w | v0/v1 | 0.7000, Potions 3/8 | 0/20 whole | 5/30 |
-| Arm D frame + compact register | v1 | not run | n/a | 1/30 core |
+| Arm D frame + compact register | v1 | not run | n/a | 1/30 core (`20261205T140804Z`) |
 | v4 frame | v1 | 0.8500 | 2/20 whole, 0/20 core | 5/30 whole, 8/30 core |
 
 The v0 numbers remain valid records of the old contract and are not comparable

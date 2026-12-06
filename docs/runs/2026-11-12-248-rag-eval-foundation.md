@@ -1,7 +1,7 @@
 # Run record: #248 lesson and multi-turn RAG baseline
 
 - Date: 2026-11-12
-- Run id: `20261112T135058Z`
+- Run id: `20261112T135058Z`; earlier `20261112T111751Z`, `20261112T113707Z`, `20261112T122937Z`, `20261112T125848Z`, `20261112T130542Z`, `20261112T133009Z`, `20261112T134656Z` (provenance below)
 - Ticket: #248 (lesson and multi-turn evaluation foundation)
 - Config: `rag-eval` (persona on, lesson mode on, lesson fallback on, temperature 0)
 - Artifacts: `eval/results/rag-20261112T135058Z.json` (local, gitignored), `eval/results/rag-baseline.json` (committed)
@@ -24,6 +24,25 @@ The fixtures store concept titles, material ids and source-ref structure only.
 No pack prose or corpus text is committed. The generator and judge temperature
 are pinned at 0; a baseline with a different setting is refused unless
 `--force-baseline` is passed deliberately.
+
+## Run provenance
+
+Seven iterations preceded the recorded baseline. The generator and judge were
+pinned; the lesson fixture SHA changed across them (`f7580e6c7b31`,
+`16f5c7b3f6cb`, `703b128ad6c6`, `c6e1915797e9`, `1daac0c1286e`) and the
+multi-turn fixture moved from `9856d2d1fa09` to `1a86ba5c554d`, so the metric
+moves are not attributable to code alone. `134656Z` and `135058Z` are the two
+runs on the final fixtures; `135058Z` is the recorded baseline.
+
+| Run | Core faithfulness | Citation recall | Multi-turn citation / comparison | Why superseded |
+|---|---:|---:|---:|---|
+| `20261112T111751Z` | 5/30 | 0.9187 | 0.5455 / 0.5000 | next iteration (`113707Z`), fixture/prompt change |
+| `20261112T113707Z` | 5/30 | 0.9600 | 0.5758 / 0.5455 | next iteration (`122937Z`), fixture change |
+| `20261112T122937Z` | 2/30 | 0.8942 | 0.5455 / 0.0833 | next iteration (`125848Z`) |
+| `20261112T125848Z` | 2/30 | 0.9038 | 0.5455 / 0.0000 | next iteration (`130542Z`) |
+| `20261112T130542Z` | 2/30 | 0.9231 | 0.5455 / 0.0833 | next iteration (`133009Z`) |
+| `20261112T133009Z` | 2/30 | 0.9231 | 0.6061 / 0.1667 | next iteration (`134656Z`) |
+| `20261112T134656Z` | 2/30 | 0.9231 | 0.5455 / 0.0000 | next run `135058Z`, the recorded baseline, also on the final fixtures |
 
 ## Lesson
 

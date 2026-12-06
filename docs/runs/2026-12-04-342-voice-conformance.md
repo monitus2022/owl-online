@@ -1,7 +1,7 @@
 # Run record: #342 professor voice conformance
 
 - Date: 2026-12-04
-- Run ids: voice `20261204T123845Z` (gated), earlier `20261204T111254Z`, `20261204T111658Z`, `20261204T112429Z`, `20261204T112933Z`, `20261204T123524Z`; RAG `20261204T113640Z`; conformance `20261204T123646Z`
+- Run ids: voice `20261204T123845Z` (gated), earlier `20261204T111254Z`, `20261204T111658Z`, `20261204T112429Z`, `20261204T112933Z`, `20261204T123524Z`; RAG `20261204T113640Z`; conformance `20261204T123646Z`, `20261204T121616Z`, `20261204T121732Z`
 - Ticket: #342 (professor voice conformance suite)
 - Config: `persona-voice` (samples 2), `rag-eval`
 - Fixture: `eval/persona/fixtures/voice.jsonl`, SHA-256 `e08de5cd058b`
@@ -35,6 +35,18 @@ negated-hurry style false positive, and a judge rubric that counted a reviewed
 line as sufficient. The final run uses the regenerated Potions card, the
 candidate-only baseline marking, and the current `persona-voice-match-v2`
 rubric.
+
+## Run provenance
+
+Two conformance reruns on the 32-scenario conformance fixture ran alongside
+the earlier voice runs. They used one sample per scenario, judged 10 candidate
+answers (11 baseline) with the older persona judge, and have no #342
+voice-match dimension; the voice run below supersedes them for the gate.
+
+| Run | Kind | Result | Why superseded |
+|---|---|---|---|
+| `20261204T121616Z` | Conformance | 32 scenarios, 1 sample, 10 candidate judged (11 baseline), no `voice_score` | next voice run (`123524Z`) |
+| `20261204T121732Z` | Conformance | 32 scenarios, 1 sample, 10 candidate judged (11 baseline), no `voice_score` | next voice run (`123524Z`) |
 
 ## Voice match
 
