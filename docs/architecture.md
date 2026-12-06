@@ -1016,16 +1016,21 @@ sequenceDiagram
 
 The attempt is persisted before the client sees it, so a reload returns the same
 options and a repeated grade returns the stored result without a second judge
-call. Served papers are untimed practice: the descriptor says `timed: false`,
-`duration_minutes` is advisory, and neither serving nor grading enforces an
-expiry. The server never puts `correct_option_id`, the golden answer, the rubric
-or evidence into the pre-submission view. The history list is scoped to the
-signed anonymous session cookie, and another session gets `404` on the attempt
-and grade routes, so an attempt id is not a shared bearer token. The exam limiter
-caps attempts at three per day anonymous, five signed-in and nine per day per
-IP; it is separate from the chat limiter. Grading selects the judge adapter
-pinned by the attempt's own bank, so a subject cannot be marked by the
-`OWL_EXAM_SUBJECT` model when its bank pins a different one.
+call.
+
+- Served papers are untimed practice: the descriptor says `timed: false`,
+  `duration_minutes` is advisory, and neither serving nor grading enforces an
+  expiry.
+- The server never puts `correct_option_id`, the golden answer, the rubric or
+  evidence into the pre-submission view.
+- The history list is scoped to the signed anonymous session cookie, and another
+  session gets `404` on the attempt and grade routes, so an attempt id is not a
+  shared bearer token.
+- The exam limiter caps attempts at three per day anonymous, five signed-in and
+  nine per day per IP; it is separate from the chat limiter.
+- Grading selects the judge adapter pinned by the attempt's own bank, so a
+  subject cannot be marked by the `OWL_EXAM_SUBJECT` model when its bank pins a
+  different one.
 
 The boundary matters because the two surfaces have different guarantees. Chat
 practice is disposable and formative. Exam-bank papers are validated, versioned

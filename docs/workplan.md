@@ -557,28 +557,32 @@ Exit criteria (met by #190-#193):
 - invalid judge output is retried once and then flagged, never silently zeroed;
 - totals and bands are deterministic;
 - an owner-reviewed calibration set (AI-proposed marks adopted by the owner)
-  reports score agreement and mean absolute error
-  (`docs/runs/2026-11-09-191-dada-bank-eval.md`,
-  `docs/runs/2026-11-13-261-charms-judge-calibration.md`,
-  `docs/runs/2026-11-13-264-potions-judge-calibration.md`,
-  `docs/runs/2026-11-13-266-transfiguration-judge-calibration.md` and
-  `docs/runs/2026-11-13-267-herbology-judge-calibration.md`). The DADA re-baseline
-  found single-run variance (adjacent 0.8750-1.0000, MAE 0.3750-0.5417). DADA now
-  uses `--calibration-repeats 3` and gates on the median; the 2026-11-13 median
-  record passes at adjacent 0.9583 and MAE 0.4167; all three runs passed on
-  that draw, while #273 observed a failing run.
-  The partial bands are rubric-driven: DADA and Charms 3/2, Potions 4/2-3, and
-  Transfiguration and Herbology 4/0 plus a 4/2 `partial_mid` case on two-element
-  completeness rubrics (#279). The mid-band is a diagnostic slice outside the
-  gate; the gated calibration passes at the median (Transfiguration adjacent
-  1.0000, MAE 0.0833; Herbology adjacent 0.9583, MAE 0.0833) while the #279
-  mid-band median is 0.5000 exact and 0.5000 adjacent on both. The #281 baseline
-  drew 0.7500 for Herbology, so the mid-band baseline itself is session-unstable.
-  Two prompt candidates did not produce a safe improvement: the first moved
-  Transfiguration's two cases up but moved Herbology's four one case lower, and the
-  second collapsed Transfiguration's gated calibration, so the prompt stays
-  pinned and the slice stays diagnostic (#281, closed with the probe record). A
-  larger held-out set is the condition for revisiting the 4/2 mid-band.
+  reports score agreement and mean absolute error:
+  - `docs/runs/2026-11-09-191-dada-bank-eval.md`
+  - `docs/runs/2026-11-13-261-charms-judge-calibration.md`
+  - `docs/runs/2026-11-13-264-potions-judge-calibration.md`
+  - `docs/runs/2026-11-13-266-transfiguration-judge-calibration.md`
+  - `docs/runs/2026-11-13-267-herbology-judge-calibration.md`
+  - The DADA re-baseline found single-run variance (adjacent 0.8750-1.0000, MAE
+    0.3750-0.5417). DADA now uses `--calibration-repeats 3` and gates on the
+    median; the 2026-11-13 median record passes at adjacent 0.9583 and MAE
+    0.4167; all three runs passed on that draw, while #273 observed a failing
+    run.
+  - The partial bands are rubric-driven: DADA and Charms 3/2, Potions 4/2-3, and
+    Transfiguration and Herbology 4/0 plus a 4/2 `partial_mid` case on
+    two-element completeness rubrics (#279).
+  - The mid-band is a diagnostic slice outside the gate; the gated calibration
+    passes at the median (Transfiguration adjacent 1.0000, MAE 0.0833; Herbology
+    adjacent 0.9583, MAE 0.0833) while the #279 mid-band median is 0.5000 exact
+    and 0.5000 adjacent on both.
+  - The #281 baseline drew 0.7500 for Herbology, so the mid-band baseline itself
+    is session-unstable.
+  - Two prompt candidates did not produce a safe improvement: the first moved
+    Transfiguration's two cases up but moved Herbology's four one case lower, and
+    the second collapsed Transfiguration's gated calibration, so the prompt
+    stays pinned and the slice stays diagnostic (#281, closed with the probe
+    record). A larger held-out set is the condition for revisiting the 4/2
+    mid-band.
 
 Do not add a request-time `/generate-exam` endpoint. Generation is a batch job.
 
