@@ -59,16 +59,18 @@ page describes what comes next and why.
     grounded answers, then generative-within-the-record bounded by the lore pack
     - with tier 3 (invented non-canon flavor) explicitly out of scope; tiers and
     the five-professor card model are recorded in `docs/persona.md`.
-- The contract/authority epic #216 is delivered: #217's design note and
-  207-item frozen fixture, #219's policy/closed-fact/teaching gates, #222's
-  five-card registry and subject fixtures, #218's typed citations and
-  cross-type checker, #220's fact IDs/templates and #184's no-classifier
-  decision. The explicit study-mode split is delivered through #337-#339 and
-  #353: the room sends Ask, Practice or Feedback, practice and feedback are
-  policy-only overrides, and an explicit lesson reaches the semantic selector.
-  After #339 the DADA fixture records four teaching residuals and the
-  five-subject fixture records five cross-subject residuals; both are lesson
-  gaps, not paraphrase misses, and the five-subject fixture is 55/55.
+- The contract/authority epic #216 is delivered:
+  - #217's design note and 207-item frozen fixture;
+  - #219's policy/closed-fact/teaching gates;
+  - #222's five-card registry and subject fixtures;
+  - #218's typed citations and cross-type checker;
+  - #220's fact IDs/templates and #184's no-classifier decision.
+  - The explicit study-mode split is delivered through #337-#339 and #353: the
+    room sends Ask, Practice or Feedback, practice and feedback are policy-only
+    overrides, and an explicit lesson reaches the semantic selector.
+  - After #339 the DADA fixture records four teaching residuals and the
+    five-subject fixture records five cross-subject residuals; both are lesson
+    gaps, not paraphrase misses, and the five-subject fixture is 55/55.
 - The academy frontend surface has shipped: `web/` deployed on Cloudflare Pages
   - the gate, the cloister with five identified venues, live chat against
   `/v1/chat/stream` with citation chips and in-world limit copy, the served exam
@@ -104,16 +106,19 @@ page describes what comes next and why.
     chapter-to-subject lesson table) has all five O.W.L. packs published at
     1.0.0; reference prefill and queue reporting remain.
   - The #87 pack schema and validator landed with PR #153.
-- The served exam paper (#193) is built; all five packs are at 1.0.0 and all
-  five exam banks are published (DADA 1.1.0, the other four 1.0.0),
-  mixed-scope lesson answers are delivered (#177, PR #199),
-  and the answer path is settled, and the lesson voice is delivered (#176). The bank blueprint (#188)
-  fixes a target of 25 MCQ and 25 short-answer items. The bank schema, validator
-  and SQLite import are in #189, the DADA bank 1.0.0 is published in #190, the
-  Charms bank 1.0.0 is published in #213, Potions in #228, Transfiguration in
-  #230 and Herbology in #231; the hybrid grader is built in #192, the bank evals
-  and judge calibrations are recorded in #191, #261, #264, #266 and #267, and
-  served attempts are in #193.
+- The served exam paper (#193) is built:
+  - all five packs are at 1.0.0 and all five exam banks are published (DADA
+    1.1.0, the other four 1.0.0);
+  - mixed-scope lesson answers are delivered (#177, PR #199), the answer path is
+    settled, and the lesson voice is delivered (#176);
+  - the bank blueprint (#188) fixes a target of 25 MCQ and 25 short-answer
+    items;
+  - the bank schema, validator and SQLite import are in #189; the DADA bank
+    1.0.0 is published in #190, Charms in #213, Potions in #228,
+    Transfiguration in #230 and Herbology in #231;
+  - the hybrid grader is built in #192, the bank evals and judge calibrations
+    are recorded in #191, #261, #264, #266 and #267, and served attempts are in
+    #193.
 
 ## Product shape
 
@@ -658,15 +663,17 @@ rejected variants and the iteration runs. The slice corrected one off-pack gold
 chunk and re-pinned the RAG baseline at `20261113T082614Z`; the gate passes.
 
 The historical baseline is `docs/runs/2026-11-12-248-rag-eval-foundation.md`:
-62 lesson items and 36 multi-turn turns. At #248, lesson citation recall was
-0.9231 and citation validity 1.0000, with faithfulness 2/30; multi-turn query
-accuracy was 0.9444, mode 0.8611, citation 0.5152, false refusal 0.1515,
-comparison 0.0833 and referral 0.0000 because the cross-subject contract is
-#253. The pinned baseline is now run `20261113T082614Z` in
-`eval/results/rag-baseline.json`: faithfulness 4/30, citation recall 0.9615,
-query accuracy 1.0000, mode 0.8889, citation 0.5758, false refusal 0.0909 and
-comparison 0.1667. The gate is `scripts/run_rag_eval.py --check` or
-`run_eval.py --rag --check`.
+62 lesson items and 36 multi-turn turns.
+
+- At #248, lesson citation recall was 0.9231 and citation validity 1.0000, with
+  faithfulness 2/30; multi-turn query accuracy was 0.9444, mode 0.8611, citation
+  0.5152, false refusal 0.1515, comparison 0.0833 and referral 0.0000 because
+  the cross-subject contract is #253.
+- The pinned baseline is now run `20261113T082614Z` in
+  `eval/results/rag-baseline.json`: faithfulness 4/30, citation recall 0.9615,
+  query accuracy 1.0000, mode 0.8889, citation 0.5758, false refusal 0.0909 and
+  comparison 0.1667.
+- The gate is `scripts/run_rag_eval.py --check` or `run_eval.py --rag --check`.
 
 The earlier live probes found a false refusal on "How do I defeat a Boggart?",
 a cross-subject abstain on "what about Avifors?", and an implicit follow-up that
@@ -745,15 +752,16 @@ Exit criteria:
 
 Status: implementation delivered with a recorded core-shape exception (#334);
 the epic stays open for the core-body design.
-#340, #341, #354, #342, #355, #350, #368, #370, #373 and #375 are delivered. The
-production frame ships on lesson and answer under `three-layer-v1`; #373
-delivered the larger voice fixture, the feedback route and the route table.
-#375 adds the claim-level metric and
-the lesson-core validator; #381 then validated threaded turns by keeping
-the unvalidated draft as context and showed the check in the sources panel.
-DADA stays the anchor voice, and the other four cards differentiate within the
-existing silhouettes and the unchanged policy, abstention and citation
-contracts.
+
+- #340, #341, #354, #342, #355, #350, #368, #370, #373 and #375 are delivered.
+- The production frame ships on lesson and answer under `three-layer-v1`; #373
+  delivered the larger voice fixture, the feedback route and the route table.
+- #375 adds the claim-level metric and the lesson-core validator; #381 then
+  validated threaded turns by keeping the unvalidated draft as context and
+  showed the check in the sources panel.
+- DADA stays the anchor voice, and the other four cards differentiate within the
+  existing silhouettes and the unchanged policy, abstention and citation
+  contracts.
 
 The card gains a reviewed voice schema. `tone` and `pacing` default to the
 shared spine and a card may override either; `humour`, `signature`, `pet_peeve`
@@ -971,19 +979,22 @@ Phase C, and Phase C.2 is the product-level mode split; neither blocks Phase D.
 - A delivered or superseded ticket is closed with a link; nothing is deleted.
 - An active ticket needs a `Done when` and a verification step.
 
-The #216 and #333/#334 epics are delivered; #30, #19, #27, #43, #181, #248,
-#249, #258, #281, #323 and the #251 lesson half are delivered. The active work
-is the Study surface and lesson authoring (#335/#336 with #343-#352) plus the
-RAG hardening line (#250, the #251 chat half, #252, #253, #259, #282).
-Exam mode is delegated to a separate agent and is not part of this workplan's
-active set. Next is #35 and #44 after the Study surface, with #128 and #33 as
-the remaining pack and dashboard work. On the pack line, the canon index is
-harvested (#125, #126) and resolved (#127); #128 carries reference prefill and
-coverage maintenance. The #87 schema, validator and all five 1.0.0 packs are
-delivered.
-#16, #120, #127, #170, #172, #174 and #182 are closed. #107 is deferred and
-likely superseded by the per-book path. The courtesy note to the Lexicon is
-deferred to project completion by maintainer decision.
+The #216 and #333/#334 epics are delivered. The following are also delivered:
+#30, #19, #27, #43, #181, #248, #249, #258, #281, #323 and the #251 lesson half.
+
+- Active work: the Study surface and lesson authoring (#335/#336 with
+  #343-#352) plus the RAG hardening line (#250, the #251 chat half, #252, #253,
+  #259, #282).
+- Exam mode is delegated to a separate agent and is not part of this workplan's
+  active set.
+- Next: #35 and #44 after the Study surface, with #128 and #33 as the remaining
+  pack and dashboard work.
+- On the pack line, the canon index is harvested (#125, #126) and resolved
+  (#127); #128 carries reference prefill and coverage maintenance. The #87
+  schema, validator and all five 1.0.0 packs are delivered.
+- Closed: #16, #120, #127, #170, #172, #174 and #182. #107 is deferred and
+  likely superseded by the per-book path. The courtesy note to the Lexicon is
+  deferred to project completion by maintainer decision.
 
 ## Decisions
 

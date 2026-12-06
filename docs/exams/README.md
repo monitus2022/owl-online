@@ -276,15 +276,18 @@ The partial band is per subject because the rubrics differ.
 
 The 4/2 cases bring the two outliers into the same partial total as Potions and
 within one mark of Charms, so the bands are comparable even though the rubric
-granularity still differs. The gated values above are #279's median; the
-baseline medians across #279 and #281 have been 0.9167-0.9583, and per pass they
-reach 0.8750, so read them with the stability table. A 2026-11-14 prompt probe
-tested two partial-completeness instructions. The first moved Transfiguration's
-two mid-band cases up but moved Herbology's four down (0.7500 to 0.5000). The
-second collapsed Transfiguration's gated calibration (exact 0.5833, adjacent
-0.6667, gate FAIL) and did not improve Herbology. Neither is safe, so the pinned
-prompt and the diagnostic split stay
-(`docs/runs/2026-11-14-281-midband-prompt-probe.md`).
+granularity still differs.
+
+- The gated values above are #279's median; the baseline medians across #279 and
+  #281 have been 0.9167-0.9583, and per pass they reach 0.8750, so read them
+  with the stability table.
+- A 2026-11-14 prompt probe tested two partial-completeness instructions. The
+  first moved Transfiguration's two mid-band cases up but moved Herbology's four
+  down (0.7500 to 0.5000).
+- The second collapsed Transfiguration's gated calibration (exact 0.5833,
+  adjacent 0.6667, gate FAIL) and did not improve Herbology. Neither is safe, so
+  the pinned prompt and the diagnostic split stay
+  (`docs/runs/2026-11-14-281-midband-prompt-probe.md`).
 
 For DADA, the eval also gates a strict one-MCQ and one-short-answer per
 material; the 1.1.0 bank has no recorded slot swaps. The calibration gate treats

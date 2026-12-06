@@ -117,7 +117,7 @@ use a labelled set-text fallback.
 7. Evidence: show `docs/runs/` and the numbers above. The story is the gated
    evaluation, including the gaps.
 
-## What the project demonstrates
+## Design highlights
 
 - Evaluation first: every model, prompt and ranking change has a baseline, a
   gate, a calibration and a committed run record. Failures are recorded, not
@@ -125,7 +125,7 @@ use a labelled set-text fallback.
 - Grounded RAG end to end: hybrid retrieval, pack-first lesson selection,
   deterministic citation checks, and a post-generation validator that trades a
   little latency for support.
-- Full-stack scope: agent graph, providers, API, SSE, web app, Docker, deploy,
+- Full-stack surface: agent graph, providers, API, SSE, web app, Docker, deploy,
   observability, cost controls and the test suite.
 - Judgement: the compact-register body was measured and rejected; the threaded
   validator keeps the unvalidated draft as context; the remaining gaps are

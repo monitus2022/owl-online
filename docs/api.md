@@ -418,6 +418,8 @@ The answer is composed teaching prose, not an extract.
   sources by material, book and chapter; a client that renders lesson answers
   should carry the same distinction.
 
+These are historical; the current headline is 12/30 with claim support 0.9952.
+
 ### `GET /v1/subjects`
 
 Returns the published subject packs the server can serve. A draft, broken or
