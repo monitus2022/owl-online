@@ -163,16 +163,19 @@ expire an attempt, and grades a late submission exactly like an immediate one.
 The attempt is persisted before it is returned, so a reload is stable and a
 repeated grade returns the stored result without a second judge call. Grading
 also stores the submitted answers with the grade so a result can be audited.
-The grade response carries the MCQ key, per-question marks, model answer,
-feedback, criteria and the band. `model_answer` is the stored, reviewed
-expected answer, not a runtime generation; the web client labels it as the
-expected answer. For a short answer, the judge's `feedback` is a short comment
-the web client presents as the professor's note speaking to the student; a
-blank answer uses the deterministic no-answer text as the note. Each criterion
-`reason` is shown as a marking note. MCQ feedback is the deterministic grader
-text, and a kept-back answer shows its state in place of the note. The judge
-prompt itself is unchanged. An unresolved judge result sets `needs_review` and
-leaves the total and band null.
+
+- The grade response carries the MCQ key, per-question marks, model answer,
+  feedback, criteria and the band.
+- `model_answer` is the stored, reviewed expected answer, not a runtime
+  generation; the web client labels it as the expected answer.
+- For a short answer, the judge's `feedback` is a short comment the web client
+  presents as the professor's note speaking to the student; a blank answer uses
+  the deterministic no-answer text as the note.
+- Each criterion `reason` is shown as a marking note. MCQ feedback is the
+  deterministic grader text, and a kept-back answer shows its state in place of
+  the note.
+- The judge prompt itself is unchanged. An unresolved judge result sets
+  `needs_review` and leaves the total and band null.
 
 Attempts are scoped to the signed anonymous session cookie. The list route
 returns only the current session's graded attempts, and fetching or grading
@@ -184,14 +187,16 @@ frontend reads the list route instead of localStorage.
 Attempts are capped per session at three per day anonymous and five per day
 signed-in, with a separate nine-per-day per-IP cap; over a cap is `429` with
 `Retry-After`. The signed-in path is reserved for auth (#35), so the route
-currently admits everyone as anonymous. The exam limiter is separate from the
-chat limiter. The exam judge is built from each bank's pinned judge model at
-startup, so a bank that pins a different model is graded by its own adapter
-rather than the `OWL_EXAM_SUBJECT` one. Adapters are built for the most
-recently imported published version of each subject, which is the version
-serving selects. A missing judge configuration for a bank leaves its papers
-serving and returns `503` for its grades. A provider failure during grading is
-`502`.
+currently admits everyone as anonymous.
+
+- The exam limiter is separate from the chat limiter.
+- The exam judge is built from each bank's pinned judge model at startup, so a
+  bank that pins a different model is graded by its own adapter rather than the
+  `OWL_EXAM_SUBJECT` one.
+- Adapters are built for the most recently imported published version of each
+  subject, which is the version serving selects.
+- A missing judge configuration for a bank leaves its papers serving and returns
+  `503` for its grades. A provider failure during grading is `502`.
 
 Serving settings: `OWL_EXAM_STORE_PATH` (default `data/exams/exams.db`),
 `OWL_EXAM_JUDGE_CACHE_PATH` (default `data/exam_judge_cache.jsonl`),
@@ -222,38 +227,44 @@ option" check is model-judged and comes from `candidates/exam_eval-1.1.0.json`,
 not the older local `verification.json`. The 1.1.0 record is
 `docs/runs/2026-11-13-271-dada-1.1.0.md`.
 
-The DADA judge is not bit-stable. The 2026-11-13 re-baseline recorded four runs
-on the frozen set with adjacent 0.8750-1.0000 and MAE 0.3750-0.5417; one run
-failed the single-run 0.90 gate. DADA defaults to three repeats
-(`--calibration-repeats 3`) and gates on the median. The median run passes at
-adjacent 0.9583 and MAE 0.4167; all three runs passed on that draw, while
-the #273 probe observed a failure at 0.8750. This stabilizes the gate. Partial
-scoring is a known slice: the 4/2 mid-band for Transfiguration and Herbology
-stays diagnostic; #281 tracks the judge work, and a larger held-out set is the
-condition for revisiting. A model probe found Qwen3
-32B parse-ailing (7/24 cases needed review, retries in every pass group) and
-Mistral Medium no better on exact agreement and excluded as closed-weight; the
-pin stays unchanged
-(`docs/runs/2026-11-13-277-dada-judge-model-probe.md`). Records:
-`docs/runs/2026-11-13-273-dada-calibration-rebaseline.md` and
-`docs/runs/2026-11-13-275-dada-median-calibration.md`.
+The DADA judge is not bit-stable.
 
-The partial band is per subject because the rubrics differ. DADA and Charms use
-3/2, Potions uses 4/2-3, and Transfiguration and Herbology used only 4/0 (correct
-core, completeness omitted entirely). #279 adds a `partial_mid` case to the last
-two wherever the completeness rubric names two separable elements that the
-item's required points operationalise, scoring the one-element answer 4/2; single-clause rubrics keep 4/0. The mid-band is a
-diagnostic slice, not part of the gate: the gate keeps the 24 established cases
-and the mid-band is reported separately. On the gated slice Transfiguration is
-exact 0.9167, adjacent 1.0000, MAE 0.0833 (26 cases overall) and Herbology is
-exact 0.9583, adjacent 0.9583, MAE 0.0833 (28 cases overall), both from a median
-of three passes. The #279 median mid-band agreement is 0.5000 exact and 0.5000
-adjacent on both subjects, but the same-prompt #281 baseline drew 0.7500 for
-Herbology, so even the mid-band baseline is session-unstable: the judge awards
-the half mark (2/4) on only part of the one-element answers, and which part
-varies. That instability is why the slice does not gate yet. Records:
-`docs/runs/2026-11-14-279-transfiguration-midband-calibration.md` and
-`docs/runs/2026-11-14-279-herbology-midband-calibration.md`.
+- The 2026-11-13 re-baseline recorded four runs on the frozen set with adjacent
+  0.8750-1.0000 and MAE 0.3750-0.5417; one run failed the single-run 0.90 gate.
+- DADA defaults to three repeats (`--calibration-repeats 3`) and gates on the
+  median. The median run passes at adjacent 0.9583 and MAE 0.4167; all three
+  runs passed on that draw, while the #273 probe observed a failure at 0.8750.
+  This stabilizes the gate.
+- Partial scoring is a known slice: the 4/2 mid-band for Transfiguration and
+  Herbology stays diagnostic; #281 tracks the judge work, and a larger held-out
+  set is the condition for revisiting.
+- A model probe found Qwen3 32B parse-ailing (7/24 cases needed review, retries
+  in every pass group) and Mistral Medium no better on exact agreement and
+  excluded as closed-weight; the pin stays unchanged
+  (`docs/runs/2026-11-13-277-dada-judge-model-probe.md`).
+- Records: `docs/runs/2026-11-13-273-dada-calibration-rebaseline.md` and
+  `docs/runs/2026-11-13-275-dada-median-calibration.md`.
+
+The partial band is per subject because the rubrics differ.
+
+- DADA and Charms use 3/2; Potions uses 4/2-3; Transfiguration and Herbology
+  used only 4/0 (correct core, completeness omitted entirely).
+- #279 adds a `partial_mid` case to the last two wherever the completeness
+  rubric names two separable elements that the item's required points
+  operationalise, scoring the one-element answer 4/2; single-clause rubrics keep
+  4/0.
+- The mid-band is a diagnostic slice, not part of the gate: the gate keeps the
+  24 established cases and the mid-band is reported separately.
+- On the gated slice Transfiguration is exact 0.9167, adjacent 1.0000, MAE
+  0.0833 (26 cases overall) and Herbology is exact 0.9583, adjacent 0.9583, MAE
+  0.0833 (28 cases overall), both from a median of three passes.
+- The #279 median mid-band agreement is 0.5000 exact and 0.5000 adjacent on both
+  subjects, but the same-prompt #281 baseline drew 0.7500 for Herbology, so even
+  the mid-band baseline is session-unstable: the judge awards the half mark (2/4)
+  on only part of the one-element answers, and which part varies. That
+  instability is why the slice does not gate yet.
+- Records: `docs/runs/2026-11-14-279-transfiguration-midband-calibration.md` and
+  `docs/runs/2026-11-14-279-herbology-midband-calibration.md`.
 
 | Subject | Partial band | Partial total (of 8) | Mid-band source |
 |---|---|---:|---|
@@ -265,15 +276,18 @@ varies. That instability is why the slice does not gate yet. Records:
 
 The 4/2 cases bring the two outliers into the same partial total as Potions and
 within one mark of Charms, so the bands are comparable even though the rubric
-granularity still differs. The gated values above are #279's median; the
-baseline medians across #279 and #281 have been 0.9167-0.9583, and per pass they
-reach 0.8750, so read them with the stability table. A 2026-11-14 prompt probe
-tested two partial-completeness instructions. The first moved Transfiguration's
-two mid-band cases up but moved Herbology's four down (0.7500 to 0.5000). The
-second collapsed Transfiguration's gated calibration (exact 0.5833, adjacent
-0.6667, gate FAIL) and did not improve Herbology. Neither is safe, so the pinned
-prompt and the diagnostic split stay
-(`docs/runs/2026-11-14-281-midband-prompt-probe.md`).
+granularity still differs.
+
+- The gated values above are #279's median; the baseline medians across #279 and
+  #281 have been 0.9167-0.9583, and per pass they reach 0.8750, so read them
+  with the stability table.
+- A 2026-11-14 prompt probe tested two partial-completeness instructions. The
+  first moved Transfiguration's two mid-band cases up but moved Herbology's four
+  down (0.7500 to 0.5000).
+- The second collapsed Transfiguration's gated calibration (exact 0.5833,
+  adjacent 0.6667, gate FAIL) and did not improve Herbology. Neither is safe, so
+  the pinned prompt and the diagnostic split stay
+  (`docs/runs/2026-11-14-281-midband-prompt-probe.md`).
 
 For DADA, the eval also gates a strict one-MCQ and one-short-answer per
 material; the 1.1.0 bank has no recorded slot swaps. The calibration gate treats

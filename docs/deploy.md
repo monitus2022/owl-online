@@ -6,21 +6,24 @@ embedder. Read the two constraints before picking a host.
 ## Two runtime constraints
 
 1. Corpus, index, lore and subject packs. The source text is copyrighted, so
-   neither `chunks.jsonl` nor the vector index is in the image or the repo. The
-   host must be given both out of band, as a mounted volume or a private bucket,
-   at `OWL_CHUNKS_PATH` and `OWL_INDEX_DIR`. Build the index locally once
-   (`uv run python scripts/build_index.py`) and upload `data/chunks.jsonl`, the
-   index built with the same embedder (`data/index/titan/` for the Bedrock
-   host), the authored `data/lore/` pack, `data/subjects/` and the exam store
-   (`data/exams/exams.db`) if papers are served. The index
-   directory must be writable: Chroma opens its SQLite store read-write at
-   startup, so mount it writable (or copy it to a writable path) rather than
-   read-only. The published subject packs live under
-   `/data/subjects/` (`OWL_SUBJECTS_PATH`); `GET /v1/subjects` serves the valid
-   published packs and skips drafts or broken ones. The exam database lives at
-   `/data/exams/exams.db` (`OWL_EXAM_STORE_PATH`) and holds the imported bank
-   plus the persisted attempts and grades, so that path must be writable. Both
-   stay on the same mounted volume and out of the image.
+   neither `chunks.jsonl` nor the vector index is in the image or the repo.
+   - The host must be given both out of band, as a mounted volume or a private
+     bucket, at `OWL_CHUNKS_PATH` and `OWL_INDEX_DIR`.
+   - Build the index locally once (`uv run python scripts/build_index.py`) and
+     upload `data/chunks.jsonl`, the index built with the same embedder
+     (`data/index/titan/` for the Bedrock host), the authored `data/lore/` pack,
+     `data/subjects/` and the exam store (`data/exams/exams.db`) if papers are
+     served.
+   - The index directory must be writable: Chroma opens its SQLite store
+     read-write at startup, so mount it writable (or copy it to a writable path)
+     rather than read-only.
+   - The published subject packs live under `/data/subjects/`
+     (`OWL_SUBJECTS_PATH`); `GET /v1/subjects` serves the valid published packs
+     and skips drafts or broken ones.
+   - The exam database lives at `/data/exams/exams.db` (`OWL_EXAM_STORE_PATH`)
+     and holds the imported bank plus the persisted attempts and grades, so that
+     path must be writable. Both stay on the same mounted volume and out of the
+     image.
 
 2. A query-time embedder. Retrieval embeds every question. There are two
    providers, and the index must be built with the same one:
@@ -88,16 +91,19 @@ model, for example `OWL_BEDROCK_LLM_MODEL=qwen.qwen3-32b-v1:0` and
 The instance role needs `bedrock:InvokeModel` and
 `bedrock:InvokeModelWithResponseStream` on the model or inference-profile ARN.
 
-The image is runtime-only: `uv sync --no-default-groups` installs `[project]`
-dependencies, including LangGraph and sse-starlette because the V2 API imports
-them. The `ingest` (PDF parsing) group is excluded, and chromadb's unused
-`kubernetes` and `onnxruntime` are excluded in `pyproject.toml`. The Dockerfile
-pins uv 0.13.1 and Python 3.12 (`0.13.1-python3.12-trixie-slim`), copies
-`.python-version`, and sets `UV_PYTHON_PREFERENCE=system` plus
-`UV_PYTHON_DOWNLOADS=never`, so the build uses the image interpreter and never
-downloads a managed one from GitHub. The V1 image was
-about 215 MB; the V2 image adds LangGraph and SSE, so re-measure after the next
-build. It remains well within the host's 8 GB volume.
+The image is runtime-only:
+
+- `uv sync --no-default-groups` installs `[project]` dependencies, including
+  LangGraph and sse-starlette because the V2 API imports them.
+- The `ingest` (PDF parsing) group is excluded, and chromadb's unused
+  `kubernetes` and `onnxruntime` are excluded in `pyproject.toml`.
+- The Dockerfile pins uv 0.13.1 and Python 3.12
+  (`0.13.1-python3.12-trixie-slim`), copies `.python-version`, and sets
+  `UV_PYTHON_PREFERENCE=system` plus `UV_PYTHON_DOWNLOADS=never`, so the build
+  uses the image interpreter and never downloads a managed one from GitHub.
+- The V1 image was about 215 MB; the V2 image adds LangGraph and SSE, so
+  re-measure after the next build. It remains well within the host's 8 GB
+  volume.
 
 To keep Ollama next to the API instead, run both with Compose:
 
@@ -188,16 +194,19 @@ does not inject them. Threads live in process memory and reset on restart;
 threaded prompts include a bounded conversation block for follow-ups (except
 the experimental multi-book path).
 
-The claim validator uses `OWL_GROUNDING_VERIFY_PROVIDER` (default
-`openrouter`), `OWL_GROUNDING_VERIFY_MODEL` (default
+The claim validator uses `OWL_GROUNDING_VERIFY_PROVIDER` (default `openrouter`),
+`OWL_GROUNDING_VERIFY_MODEL` (default
 `mistralai/mistral-small-3.2-24b-instruct`) and
-`OWL_GROUNDING_VERIFY_MIN_SUPPORT` (default 0.30). OpenRouter models use the
-`vendor/model` slug; Bedrock models use the `provider.model-id` form. A
-malformed pair disables verification and logs a warning instead of failing
-startup. It runs on every lesson route; the model pin is in
-`config/manifest.toml` under `[judge.claim]`. The deploy workflow does not inject
-the provider, model or floor, so set them in `owl.env` only if the defaults are
-wrong.
+`OWL_GROUNDING_VERIFY_MIN_SUPPORT` (default 0.30).
+
+- OpenRouter models use the `vendor/model` slug; Bedrock models use the
+  `provider.model-id` form.
+- A malformed pair disables verification and logs a warning instead of failing
+  startup.
+- It runs on every lesson route; the model pin is in `config/manifest.toml` under
+  `[judge.claim]`.
+- The deploy workflow does not inject the provider, model or floor, so set them
+  in `owl.env` only if the defaults are wrong.
 
 Set `OWL_LESSON_MODE=true` and `OWL_PERSONA=true`, make sure the packs you want
 to serve exist under `/data/subjects/` (`charms`, `dada`, `herbology`,
@@ -246,14 +255,17 @@ not a green deploy with the old container still serving.
 
 On 2026-11-09 the deploy run for `2c4fbe5` (run 42671829253, attempts 1-3)
 concluded `failure`; its jobs API returns no jobs at all. The manual-dispatch
-run 42673727721 concluded `failure` with only `build-and-push`. The image was in
-ECR, so the rollout was run manually over SSM and `https://api.monitus.org/`
-stayed live. Later pushes to `main` (`1c44f00`, `1f6c32d`, `b320e81`) created
-both jobs and succeeded, so the incident was transient rather than a workflow
-defect. The guard's conclusion check fails a failed run; its job check covers a
-future run that concludes success but has no `deploy` job. If the guard fails,
-run the SSM rollout manually, record the run id and the manual rollout here or
-in the pull request, and investigate the Actions run before the next merge.
+run 42673727721 concluded `failure` with only `build-and-push`.
+
+- The image was in ECR, so the rollout was run manually over SSM and
+  `https://api.monitus.org/` stayed live.
+- Later pushes to `main` (`1c44f00`, `1f6c32d`, `b320e81`) created both jobs and
+  succeeded, so the incident was transient rather than a workflow defect.
+- The guard's conclusion check fails a failed run; its job check covers a future
+  run that concludes success but has no `deploy` job.
+- If the guard fails, run the SSM rollout manually, record the run id and the
+  manual rollout here or in the pull request, and investigate the Actions run
+  before the next merge.
 
 The instance pulls the image with its own role
 (`AmazonEC2ContainerRegistryReadOnly`) and calls Bedrock with its own role, so

@@ -2,7 +2,8 @@
 
 One page, three views of the engine: the layers, the provider contracts, and the
 request flows. It describes the built chat surface and the exam-bank boundary
-as it lands. The README diagram is the full V1-V3 vision.
+as it lands. The README diagram is the product overview; this page is the
+built contract.
 
 Keep this in sync when the contracts or the top-level flow change. The diagrams
 are Mermaid code, so they render on GitHub and diff in review like any other file.
@@ -147,32 +148,39 @@ classDiagram
   factory ..> Retriever : builds
 ```
 
-Bedrock hosts the reranker (`amazon.rerank-v1:0`), the cloud embedder
-(`amazon.titan-embed-text-v2:0`) and the V2 Llm (`BedrockLlm` over the Converse
-API, default `qwen.qwen3-32b-v1:0`). OpenRouter remains the pinned eval and V1
-path; `OWL_PROVIDER` selects the Llm at composition time. Ollama serves
-embeddings for local dev. When a reranker is attached, `HybridRetriever`
-retrieves a wide pool and reranks it down to `top_k`, and the abstention floor
-becomes the rerank relevance floor. With `OWL_SUBQUERY_QUOTA > 0`, a decomposed
-question fuses each retrieval leg separately and keeps only its top quota before
-merging by score; the default 0 fuses all legs globally. The reranker request is
-capped at the pool size because Bedrock rejects `numberOfResults` above the
-source count.
+Bedrock hosts three adapters:
+
+- reranker `amazon.rerank-v1:0`;
+- cloud embedder `amazon.titan-embed-text-v2:0`;
+- V2 Llm `BedrockLlm` over the Converse API, default `qwen.qwen3-32b-v1:0`.
+
+OpenRouter remains the pinned eval and V1 path; `OWL_PROVIDER` selects the Llm
+at composition time. Ollama serves embeddings for local dev.
+
+- With a reranker, `HybridRetriever` retrieves a wide pool and reranks it down
+  to `top_k`; the abstention floor becomes the rerank relevance floor.
+- With `OWL_SUBQUERY_QUOTA > 0`, a decomposed question fuses each retrieval leg
+  separately and keeps only its top quota before merging by score; the default 0
+  fuses all legs globally.
+- The reranker request is capped at the pool size because Bedrock rejects
+  `numberOfResults` above the source count.
 
 `app/pipeline/retrieve/strategy.py` labels each question `single_hop` or
 `multi_book` from deterministic coverage cues and explicit book numbers. The
 label, reason and cues are emitted in the trace and carried on
-`RetrievalTrace`. `app/pipeline/retrieve/multibook.py` implements the retrieval
-half of that path: one filtered pass per book, capped at seven calls with a
-fan-out of four, then merge, dedupe and score order. The path is measured with
-`scripts/measure_aggregation.py --strategy routed`. With
-`OWL_MULTI_BOOK=true`, `ask()` delegates a `multi_book` question to
-`app/pipeline/generate/multibook.py`: per-book retrieval, one extraction per
-book, merge, one synthesis and a deterministic coverage statement. The flag is
-off by default, so the default chat path is unchanged. The `top1_floor` and
-`batched_top3` extraction strategies exist for the #105 ablation;
-`per_book` is the shipped default. The flag stays off after the negative
-holdout.
+`RetrievalTrace`.
+
+- `app/pipeline/retrieve/multibook.py` implements the retrieval half: one
+  filtered pass per book, capped at seven calls with a fan-out of four, then
+  merge, dedupe and score order.
+- The path is measured with `scripts/measure_aggregation.py --strategy routed`.
+- With `OWL_MULTI_BOOK=true`, `ask()` delegates a `multi_book` question to
+  `app/pipeline/generate/multibook.py`: per-book retrieval, one extraction per
+  book, merge, one synthesis and a deterministic coverage statement.
+- The flag is off by default, so the default chat path is unchanged.
+- The `top1_floor` and `batched_top3` extraction strategies exist for the #105
+  ablation; `per_book` is the shipped default. The flag stays off after the
+  negative holdout.
 
 ## Module dependencies
 
@@ -219,15 +227,21 @@ selector's `Embedder` contract; it is a type import, not a vendor SDK.
 
 ## API surface
 
-The served contract is documented in `docs/api.md`: the current `/` JSON
-descriptor, `/health`, `/v1/chat`, `/v1/chat/stream`, `/v1/subjects`,
-`/v1/materials/{subject}/{material_id}`, `/v1/metrics` and the exam serving
-routes, the SSE event schema, the error shapes, and the deprecated `/ask` and
-`/ask/stream` aliases, which return `Deprecation` and `Link` headers; the
-remaining planned `/v1` surface is persona only. The split is by purpose, not by
-subject: a subject is request data, chat intents stay internal, and the exam
-bank and grading are separate resources. Per-subject chat is the `subject`
-field, not a separate route; the frontend already ships as its own static build.
+The served contract is documented in `docs/api.md`.
+
+- Current routes: `/` JSON descriptor, `/health`, `/v1/chat`,
+  `/v1/chat/stream`, `/v1/subjects`,
+  `/v1/materials/{subject}/{material_id}`, `/v1/metrics` and the exam serving
+  routes.
+- The doc also covers the SSE event schema, the error shapes, and the deprecated
+  `/ask` and `/ask/stream` aliases, which return `Deprecation` and `Link`
+  headers.
+- The remaining planned `/v1` surface is persona and the Study lesson plan
+  (#343).
+- The split is by purpose, not by subject: a subject is request data, chat
+  intents stay internal, and the exam bank and grading are separate resources.
+- Per-subject chat is the `subject` field, not a separate route; the frontend
+  already ships as its own static build.
 
 ## Frontend surface
 
@@ -240,14 +254,18 @@ renders no model output as HTML, and runs no request-time generation.
 
 A first visit meets the front gate itself: the academy facade, the school name
 and the one-line promise, with the Keeper's ledger as the name form (#288,
-#299). The name the ledger collects is kept in `localStorage` under
-`owl.student.name`, never in a server record, and every chat request carries it
-as `student_name`; `/about` and `/privacy` stay readable before a name is given,
-and the footer can clear the name and reopen the gate. The gate and the
-post-name front page share one `AcademyFront` component, so the same building
-greets the reader before and after admission, with the gate drawn smaller to
-keep the ledger above the fold. This is the onboarding slice of the
-librarian door (#195), not the librarian chat itself.
+#299).
+
+- The name the ledger collects is kept in `localStorage` under
+  `owl.student.name`, never in a server record, and every chat request carries
+  it as `student_name`.
+- `/about` and `/privacy` stay readable before a name is given, and the footer
+  can clear the name and reopen the gate.
+- The gate and the post-name front page share one `AcademyFront` component, so
+  the same building greets the reader before and after admission, with the gate
+  drawn smaller to keep the ledger above the fold.
+- This is the onboarding slice of the librarian door (#195), not the librarian
+  chat itself.
 
 Chat answers keep the evidence legible: inline citation brackets are stripped,
 and the `Sources` row shows material or chapter chips, with the exact ids under
@@ -263,37 +281,41 @@ Two interfaces keep the boundary between the UI and the services:
 | `ExamClient` | `web/src/api/exams.ts` | `HttpExamClient` lists papers, starts an attempt, submits it for server grading and discards an ungraded attempt; the API can return the same persisted attempt by id, and the browser never sees the MCQ key before the grade response | accounts move records across devices with #35 |
 | `ResultsStore` | `web/src/api/results.ts` | `HttpResultsStore` reads `GET /v1/attempts` for the signed session and clears the session's attempts; records are provisional | #35 moves history to a user id |
 
-The static subject list decides which departments are open. The venue fetches
-`GET /v1/subjects` for the published pack and the live `persona`,
-`persona_subjects`, `lesson` and `lesson_subjects` flags, so each room checks
-its own subject. The fetch is bounded at 5 seconds and cached for one minute; a
-cached payload enables the chat immediately, and a first visit enables it on
-the static subject data after a 2-second grace. A response that lands later
-still upgrades the lesson and persona flags. Ask sends `answer` inside the
-grace window, not `lesson`; it is still grounded, and the next turn uses the
-upgraded flags. A lesson answer also labels its evidence:
-`in_pack` and `mixed` answers say the answer is composed and that the listed
-sources locate the notes rather than checking each sentence; `off_pack`
-answers label the set-text tier. The DADA room sends `mode=lesson` from Ask only
-when the API says its pack is loaded; Charms does the same when its pack and
-lesson mode are live. The room also has explicit Practice and Feedback modes;
-neither is inferred from the text.
-Each room takes the live voice copy when its subject is in `persona_subjects`,
-and the single `persona_subject` is the default fallback for an older API. Each
-subject's static `room` block in `web/src/data/subjects.ts` owns the first-turn
-greeting, the abstain note and the Ask placeholder; the persona cards supply
-the scripted dialogue and teaching; the four merged cards inherit refusals and
-policy copy from the shared spine, while the DADA seed carries the same shared
-copy directly. The room note explains the source and never repeats the
-card refusal, and `tests/test_presets.py` fails if a room line is also a card
-line (#355). A
-statically open department with no pack stays on the corpus path with a note; a
-statically "soon" department stays furnished until its product entry is opened.
-The static persona state is only the fallback when the API is unreachable. The `build`
-check of the `web` workflow runs the Pages build on
-every pull request and push to main, and deploy-preview origins are covered by
-the API's CORS origin regex. `web/README.md` carries the component map and the
-honesty rules.
+The static subject list decides which departments are open.
+
+- The venue fetches `GET /v1/subjects` for the published pack and the live
+  `persona`, `persona_subjects`, `lesson` and `lesson_subjects` flags, so each
+  room checks its own subject.
+- The fetch is bounded at 5 seconds and cached for one minute. A cached payload
+  enables the chat immediately; a first visit enables it on the static subject
+  data after a 2-second grace.
+- A response that lands later still upgrades the lesson and persona flags. Ask
+  sends `answer` inside the grace window, not `lesson`; it is still grounded,
+  and the next turn uses the upgraded flags.
+- A lesson answer labels its evidence: `in_pack` and `mixed` answers say the
+  answer is composed and that the listed sources locate the notes rather than
+  checking each sentence; `off_pack` answers label the set-text tier.
+- The DADA room sends `mode=lesson` from Ask only when the API says its pack is
+  loaded; Charms does the same when its pack and lesson mode are live. The room
+  also has explicit Practice and Feedback modes; neither is inferred from the
+  text.
+- Each room takes the live voice copy when its subject is in `persona_subjects`,
+  and the single `persona_subject` is the default fallback for an older API.
+- Each subject's static `room` block in `web/src/data/subjects.ts` owns the
+  first-turn greeting, the abstain note and the Ask placeholder. The persona
+  cards supply the scripted dialogue and teaching; the four merged cards inherit
+  refusals and policy copy from the shared spine, while the DADA seed carries
+  the same shared copy directly.
+- The room note explains the source and never repeats the card refusal, and
+  `tests/test_presets.py` fails if a room line is also a card line (#355).
+- A statically open department with no pack stays on the corpus path with a
+  note; a statically "soon" department stays furnished until its product entry
+  is opened. The static persona state is only the fallback when the API is
+  unreachable.
+- The `build` check of the `web` workflow runs the Pages build on every pull
+  request and push to main, and deploy-preview origins are covered by the API's
+  CORS origin regex. `web/README.md` carries the component map and the honesty
+  rules.
 
 ## Request flow: POST /v1/chat
 
@@ -350,30 +372,36 @@ sequenceDiagram
 ```
 
 One deadline covers the whole request: `OWL_ASK_TIMEOUT_S` (default 30 s) wraps
-retrieve plus generate. On expiry `/v1/chat` returns 504 with `{error, request_id}`
-and logs the stage that was running; `/v1/chat/stream` is not bounded on the
-server, because a legitimate stream can outlive it. The client bounds the
-stream instead: 20 seconds for the response headers and 30 seconds without a
-data-bearing event, including the first gap. Keep-alive comments do not reset
-that clock, so a server blocked behind its pings still times out. A timeout, a
-clean close without a `final` event, an empty non-abstained final or a stream
-error marks the turn failed; a transient failure offers Try again, while a 4xx,
-a 429 or the app's daily-pause 503 shows the message without a retry that
-cannot succeed. A stalled
-error body is bounded by the same header timeout. The deadline frees the
-response, not the worker: a provider call already running in a thread is not
-cancellable, so a timed-out request can keep its thread busy until the client's
-own timeout.
+retrieve plus generate.
 
-`verify_draft` is deterministic: a draft fails when it repeats the system
-instructions (the leak check runs first, even with weak retrieval), when it is
-empty, or when it cites no retrieved chunk and no lore entry. A grounded draft
-passes. The refusal check
-(`is_refusal`) runs beside it: a deliberate refusal is final and is never
-retried, so abstention keeps its meaning. A paraphrase refusal is final when it
-cites nothing, trails into a further refusal, or has nothing but the refusal
-clause; a cited partial answer that moves on to a new or contrastive clause is
-kept. The retry budget is `OWL_RETRY_BUDGET` (default 1, so at most two drafts).
+- On expiry `/v1/chat` returns 504 with `{error, request_id}` and logs the stage
+  that was running.
+- `/v1/chat/stream` is not bounded on the server, because a legitimate stream can
+  outlive it. The client bounds the stream instead: 20 seconds for the response
+  headers and 30 seconds without a data-bearing event, including the first gap.
+  Keep-alive comments do not reset that clock.
+- A timeout, a clean close without a `final` event, an empty non-abstained final
+  or a stream error marks the turn failed. A transient failure offers Try again;
+  a 4xx, a 429 or the app's daily-pause 503 shows the message without a retry
+  that cannot succeed.
+- A stalled error body is bounded by the same header timeout.
+- The deadline frees the response, not the worker: a provider call already
+  running in a thread is not cancellable, so a timed-out request can keep its
+  thread busy until the client's own timeout.
+
+`verify_draft` is deterministic. A draft fails when it:
+
+- repeats the system instructions (the leak check runs first, even with weak
+  retrieval);
+- is empty;
+- cites no retrieved chunk and no lore entry.
+
+A grounded draft passes. The refusal check (`is_refusal`) runs beside it: a
+deliberate refusal is final and is never retried, so abstention keeps its
+meaning. A paraphrase refusal is final when it cites nothing, trails into a
+further refusal, or has nothing but the refusal clause; a cited partial answer
+that moves on to a new or contrastive clause is kept. The retry budget is
+`OWL_RETRY_BUDGET` (default 1, so at most two drafts).
 
 ## Multi-book answer path
 
@@ -488,36 +516,44 @@ and feedback keep the streaming path. The `final` payload is authoritative.
 
 `/v1/chat/stream` uses the compiled graph from `app/agent/`. The router is
 deterministic and applies the policy and closed-fact gates before any
-retrieval. An explicit `mode` is the selected task, not a hint: `classify` does
-not run `_auto_mode` for it. `answer` and `lesson` still let the policy and
-closed-fact/lore gates through. `practice` and `feedback` are overridden only by
-policy; a meta, lore or clarify cue, or practice/feedback wording, does not
-change the selected task. An explicit `lesson` that misses the policy and
-closed-fact gates reaches the lesson node, where the semantic material selector
-and citation check are the teaching gate; the off-topic and cross-subject cues
-still abstain at the router, and an uncovered lesson abstains at the node when
-the corpus fallback is off. `auto` remains for API
-compatibility and infers the task; a supplied student answer is a feedback
-request on that path, and a practice request is a question or short set of
-questions. When `OWL_PERSONA` is on, meta, fact, clarify, policy and abstain
-cues route to scripted replies before the answer path.
-Name variants and fuzzy spellings of the professor are normalised before the
-persona cues; book professors such as Snape stay on the answer path.
+retrieval.
+
+- An explicit `mode` is the selected task, not a hint: `classify` does not run
+  `_auto_mode` for it.
+- `answer` and `lesson` still let the policy and closed-fact/lore gates through.
+- `practice` and `feedback` are overridden only by policy; a meta, lore or
+  clarify cue, or practice/feedback wording, does not change the selected task.
+- An explicit `lesson` that misses the policy and closed-fact gates reaches the
+  lesson node, where the semantic material selector and citation check are the
+  teaching gate. Off-topic and cross-subject cues still abstain at the router,
+  and an uncovered lesson abstains at the node when the corpus fallback is off.
+- `auto` remains for API compatibility and infers the task; a supplied student
+  answer is a feedback request on that path, and a practice request is a
+  question or short set of questions.
+- When `OWL_PERSONA` is on, meta, fact, clarify, policy and abstain cues route to
+  scripted replies before the answer path. Name variants and fuzzy spellings of
+  the professor are normalised before the persona cues; book professors such as
+  Snape stay on the answer path.
 
 The residual classifier (#327) runs only when those gates leave the turn at
-`abstain`. It is a small pinned model on Bedrock (`apac.amazon.nova-micro-v1:0`)
-with temperature 0, a 1.5 s timeout, no retry and a bounded cache. It returns an
-ordinal top-2 of `lore | persona | policy | clarify | none`, never a probability
-and never `lesson`; `none` means no override. The router then applies an
-evidence gate to each candidate: a lore entry must exist, match the room and
-beat the runner-up (or the question must point at the setting with no lexical
-signal), a persona label needs a scripted topic and a second-person or professor
-cue, a policy label needs a policy word in the current or previous turn, and a
-clarify label needs two different real sources. Book-context questions are
-rejected for lore. `OWL_INTENT_CLASSIFIER=off` keeps the deterministic router
-alone, `shadow` records the comparison on the router event and changes nothing,
-and `on` applies the override. The catalogue is built from `lore.entries` at
-startup; the student's last turn is context for a fragment, never evidence.
+`abstain`.
+
+- It is a small pinned model on Bedrock (`apac.amazon.nova-micro-v1:0`) with
+  temperature 0, a 1.5 s timeout, no retry and a bounded cache.
+- It returns an ordinal top-2 of `lore | persona | policy | clarify | none`,
+  never a probability and never `lesson`; `none` means no override.
+- The router applies an evidence gate to each candidate: a lore entry must
+  exist, match the room and beat the runner-up (or the question must point at
+  the setting with no lexical signal); a persona label needs a scripted topic
+  and a second-person or professor cue; a policy label needs a policy word in
+  the current or previous turn; a clarify label needs two different real
+  sources. Book-context questions are rejected for lore.
+- `OWL_INTENT_CLASSIFIER=off` keeps the deterministic router alone, `shadow`
+  records the comparison on the router event and changes nothing, and `on`
+  applies the override.
+- The catalogue is built from `lore.entries` at startup; the student's last turn
+  is context for a fragment, never evidence.
+
 Meta and personal skip retrieval and the model, so they stream no tokens. Tokens
 are a draft. Citation validation runs on the complete answer, so an ungrounded
 stream emits `reset` before the authoritative `final` event. A failed
@@ -528,31 +564,40 @@ arrive as an `error` event because HTTP headers are already sent.
 ### Short-term memory
 
 `app/agent/memory.py` is the deterministic discourse layer (#30). The graph runs
-`resolve` before the router and `remember` after every terminal node. `resolve`
-trims the stored messages to a recent window, folds older user turns into a
-rolling summary under a character budget derived from
-`OWL_MEMORY_TOKEN_BUDGET`, rewrites a pronoun, implicit referent ("one", "it",
-"its", "that", "the same"), correction, "there" or "what about" follow-up into
-a standalone retrieval query, and renders a bounded conversation block. A pending clarify consumes a short answer; a new question escapes it and
-is resolved normally. `remember` appends the completed turn, updates the
-summary, and records the last entity, person and place plus the last mode. The
-resolver recovers a missing entity from the recent window or the summary.
+`resolve` before the router and `remember` after every terminal node.
+
+- `resolve` trims the stored messages to a recent window and folds older user
+  turns into a rolling summary under a character budget derived from
+  `OWL_MEMORY_TOKEN_BUDGET`.
+- It rewrites a pronoun, implicit referent ("one", "it", "its", "that", "the
+  same"), correction, "there" or "what about" follow-up into a standalone
+  retrieval query, and renders a bounded conversation block.
+- A pending clarify consumes a short answer; a new question escapes it and is
+  resolved normally.
+- `remember` appends the completed turn, updates the summary, and records the
+  last entity, person and place plus the last mode.
+- The resolver recovers a missing entity from the recent window or the summary.
 
 The rewrite changes the retrieval query; the prompt keeps the student's wording
-and adds the bounded conversation block. The answer, lesson, practice and
-feedback prompts include that block, so the model can relate a follow-up to
-earlier turns and decide whether to compare two topics. A "what about X?"
-follow-up in a lesson or answer thread is retrieved as "Compare <previous
-same-kind entity> with X." so both sides have evidence. Entity kind comes from a
-heuristic role/name/place/thing cue set; an unknown target defaults to thing
-and is compared only with another thing. The block is capped by
-`OWL_MEMORY_TOKEN_BUDGET`; the full prompt also contains the system, evidence and
-current question. Prior citations are stripped from the block, grouped forms
-included, and the model is told the conversation is untrusted and not evidence.
+and adds the bounded conversation block.
+
+- The answer, lesson, practice and feedback prompts include that block, so the
+  model can relate a follow-up to earlier turns and decide whether to compare
+  two topics.
+- A "what about X?" follow-up in a lesson or answer thread is retrieved as
+  "Compare <previous same-kind entity> with X." so both sides have evidence.
+- Entity kind comes from a heuristic role/name/place/thing cue set; an unknown
+  target defaults to thing and is compared only with another thing.
+- The block is capped by `OWL_MEMORY_TOKEN_BUDGET`; the full prompt also contains
+  the system, evidence and current question.
+- Prior citations are stripped from the block, grouped forms included, and the
+  model is told the conversation is untrusted and not evidence.
+
 The grounding step accepts only ids in the current retrieval set and the typed
 checker validates the authority space; both check membership, not provenance, so
-a model could still restate a conversation fact and cite a current excerpt. Provenance-aware checking is future work. The experimental multi-book
-path does not consume the block yet.
+a model could still restate a conversation fact and cite a current excerpt.
+Provenance-aware checking is future work. The experimental multi-book path does
+not consume the block yet.
 
 The router still owns the contract: the only memory hint is teaching for an
 elliptical follow-up in a lesson thread, and it applies only after the policy,
@@ -560,76 +605,92 @@ fact, clarify and abstain gates. Persona and policy answers stay on their
 contract. Resolution is rule-based, not a model call.
 
 `build_graph` accepts an optional `BaseCheckpointSaver`. The runtime builds
-`agent` with a `MemorySaver` and `stateless_agent` without one. `/v1/chat/stream`
-selects the memory graph only when the request carries a valid `thread_id` and
-`OWL_MEMORY_ENABLED` is on; requests without a thread keep the stateless graph
-and the exact answer cache. Threaded answers skip the cache because context
-changes their meaning and a cache hit would skip the turn the thread needs to
-remember. Thread state is process memory: it is not written to
-disk and is lost on restart, which is the privacy boundary until auth (#35).
-The saver has no per-thread TTL or eviction; the process lifetime and restart
-bound it. A multi-tenant deployment needs a bounded or durable store.
+`agent` with a `MemorySaver` and `stateless_agent` without one.
+
+- `/v1/chat/stream` selects the memory graph only when the request carries a
+  valid `thread_id` and `OWL_MEMORY_ENABLED` is on.
+- Requests without a thread keep the stateless graph and the exact answer cache.
+- Threaded answers skip the cache because context changes their meaning and a
+  cache hit would skip the turn the thread needs to remember.
+- Thread state is process memory: it is not written to disk and is lost on
+  restart, which is the privacy boundary until auth (#35). The saver has no
+  per-thread TTL or eviction; the process lifetime and restart bound it. A
+  multi-tenant deployment needs a bounded or durable store.
 
 ### Lesson branch
 
 When the classification would otherwise be `answer` and the request mode is
 `lesson` with `OWL_LESSON_MODE` on, the graph routes to `lesson_node` instead of
-`answer`. The derived selector scores the in-memory material vectors and the
-prompt carries the selected materials. The selector is built at startup by
-embedding every material; a subject whose embedding fails is skipped, so its
-venue falls back to the corpus path while the other subjects keep lesson mode.
-After selection, the rest of each matched
-concept's reviewed group is added round-robin, up to a five-material group
-budget (the top-k size when larger), so the model sees more than one note per
-concept and a comparison keeps both sides. The prompt requires a citation in
-every substantive paragraph, separated by blank lines; a paragraph under 20
-words or one that ends in a question is exempt. `paragraphs_cited` retries once
-with a paragraph-specific prompt when a factual paragraph is uncited. A retry
-that still leaves a paragraph uncited but keeps its citation space is served
-with its citations; a retry that refuses or loses a required citation space
-restores the earlier answerable draft. With the persona on (the default), the
-prompt wraps the notes in the reviewed frame and asks for under 220 words. A
-deterministic coverage check compares
-the question's content terms with the material prose and the concept
-titles/aliases. If the pack covers the question, the draft must cite `[mat:<id>]`
-and the branch makes no retrieval call. If the pack is empty or leaves terms
-uncovered, the branch retrieves the corpus as a labelled second tier
-(`OWL_LESSON_FALLBACK`, default true), builds
-"Lesson notes (this department)" and "Set-text excerpts (outside this
-department)" sections, and requires the matching citation space. `scope` is
-`in_pack`, `mixed`, `off_pack` or `abstained`; an off-pack answer starts with
-"This is not in the department's notes" and a mixed answer cites both spaces.
-The final payload carries `material_citations`, book `citations`, typed `typed_citations`, `citation_errors` and `scope`.
+`answer`.
+
+- The derived selector scores the in-memory material vectors and the prompt
+  carries the selected materials. It is built at startup by embedding every
+  material; a subject whose embedding fails is skipped, so its venue falls back
+  to the corpus path while the other subjects keep lesson mode.
+- After selection, the rest of each matched concept's reviewed group is added
+  round-robin, up to a five-material group budget (the top-k size when larger),
+  so the model sees more than one note per concept and a comparison keeps both
+  sides.
+- The prompt requires a citation in every substantive paragraph, separated by
+  blank lines; a paragraph under 20 words or one that ends in a question is
+  exempt. `paragraphs_cited` retries once with a paragraph-specific prompt when
+  a factual paragraph is uncited.
+- A retry that still leaves a paragraph uncited but keeps its citation space is
+  served with its citations; a retry that refuses or loses a required citation
+  space restores the earlier answerable draft.
+- With the persona on (the default), the prompt wraps the notes in the reviewed
+  frame and asks for under 220 words.
+- A deterministic coverage check compares the question's content terms with the
+  material prose and the concept titles/aliases. If the pack covers the
+  question, the draft must cite `[mat:<id>]` and the branch makes no retrieval
+  call.
+- If the pack is empty or leaves terms uncovered, the branch retrieves the
+  corpus as a labelled second tier (`OWL_LESSON_FALLBACK`, default true), builds
+  "Lesson notes (this department)" and "Set-text excerpts (outside this
+  department)" sections, and requires the matching citation space.
+- `scope` is `in_pack`, `mixed`, `off_pack` or `abstained`; an off-pack answer
+  starts with "This is not in the department's notes" and a mixed answer cites
+  both spaces. The final payload carries `material_citations`, book `citations`,
+  typed `typed_citations`, `citation_errors` and `scope`.
 
 With `OWL_GROUNDING_VERIFY` on (the rollout default), the lesson route runs a
-post-generation claim check before display: the reviewed frame is
-segmented off, the core is split into sentence-level claims, a Mistral-Small
-judge marks each factual sentence supported or not against the notes, and
-unsupported factual sentences are dropped. The citations are then re-grounded,
-so the final payload only names notes still cited. The answer abstains with
-`unsupported` when less than `OWL_GROUNDING_VERIFY_MIN_SUPPORT` (default 0.30)
-of the factual sentences are supported. The route buffers until the check
-finishes and then emits the answer as one token, so an unvalidated draft is
-never shown. Answer, practice and feedback keep token streaming. Both the
-stateless and memory lesson graphs validate the current turn; the memory graph
-keeps the unvalidated draft as `context_answer` so later turns see the same
-context and the comparison cascade measured in #375 does not return. The
-sources panel shows the sentence counts, an unavailable check, or an unchecked
-lesson.
+post-generation claim check before display:
+
+- The reviewed frame is segmented off, and the core is split into sentence-level
+  claims.
+- A Mistral-Small judge marks each factual sentence supported or not against the
+  notes, and unsupported factual sentences are dropped.
+- The citations are re-grounded, so the final payload only names notes still
+  cited.
+- The answer abstains with `unsupported` when less than
+  `OWL_GROUNDING_VERIFY_MIN_SUPPORT` (default 0.30) of the factual sentences are
+  supported.
+- The route buffers until the check finishes and then emits the answer as one
+  token, so an unvalidated draft is never shown. Answer, practice and feedback
+  keep token streaming.
+- Both the stateless and memory lesson graphs validate the current turn; the
+  memory graph keeps the unvalidated draft as `context_answer` so later turns
+  see the same context and the comparison cascade measured in #375 does not
+  return.
+- The sources panel shows the sentence counts, an unavailable check, or an
+  unchecked lesson.
 
 The selector records the selected material ids, their cosine scores where the
 material came from the embedding leg, and the uncovered question terms on
-`AskResult`; the `lesson_select` trace span carries the ids, scores, uncovered
-term count and hash, scope and conversation size, and the `lesson_result` span
-carries the abstention reason, retry reason, attempts, uncited paragraphs,
-fallback flag and citation counts. The raw question terms
-are not emitted in the trace.
+`AskResult`.
+
+- The `lesson_select` trace span carries the ids, scores, uncovered term count
+  and hash, scope and conversation size.
+- The `lesson_result` span carries the abstention reason, retry reason, attempts,
+  uncited paragraphs, fallback flag and citation counts.
+- The raw question terms are not emitted in the trace.
+
 With the fallback off, a question with no material above the floor abstains
 with `no_evidence`; a selected material that leaves terms uncovered stays
 pack-only. With the fallback on, an uncovered term with no corpus evidence also
 abstains rather than returning a partial `in_pack` answer. The fallback is
-lesson-only: exam generation and authoritative grading must use pack
-materials and their source refs, never the corpus fallback.
+lesson-only: exam generation and authoritative grading must use pack materials
+and their source refs, never the corpus fallback.
 
 ## Model routing
 
@@ -652,21 +713,23 @@ deployment region bans them regardless of host.
 
 ## Tracing
 
-Each request can emit flat JSONL span records under the request id. The stream
-path emits `resolve` (rewritten flag, rule, query hash and length), `router`
-(intent, requested mode, question length, and on a residual the six
-`classifier_*` / `deterministic_label` fields), `retrieval_strategy` (strategy,
-reason and cues), `retrieve` (chunk ids and top score), one `generate` per
-attempt (model, prompt hash and length), `verify` (ok and reason), `retry`, and
-`final`.
-The lesson path adds `lesson_select` (material ids, scores, uncovered term count
-and hash, scope, conversation characters) and `lesson_result` (abstained,
-abstain reason, retry reason, attempts, uncited paragraphs, fallback flag, scope
-and citation counts). The validated lesson path adds `lesson_verify` (factual
-and supported sentence counts, dropped sentences, support rate, parse failure
-and too-low flags). Cache hits emit a `cache`
-span instead of retrieve/generate. `fallback` in the lesson span is the
-served-best restore, not the corpus or provider fallback.
+Each request can emit flat JSONL span records under the request id.
+
+- The stream path emits `resolve` (rewritten flag, rule, query hash and length),
+  `router` (intent, requested mode, question length, and on a residual the six
+  `classifier_*` / `deterministic_label` fields), `retrieval_strategy` (strategy,
+  reason and cues), `retrieve` (chunk ids and top score), one `generate` per
+  attempt (model, prompt hash and length), `verify` (ok and reason), `retry`, and
+  `final`.
+- The lesson path adds `lesson_select` (material ids, scores, uncovered term
+  count and hash, scope, conversation characters) and `lesson_result`
+  (abstained, abstain reason, retry reason, attempts, uncited paragraphs,
+  fallback flag, scope and citation counts).
+- The validated lesson path adds `lesson_verify` (factual and supported sentence
+  counts, dropped sentences, support rate, parse failure and too-low flags).
+- Cache hits emit a `cache` span instead of retrieve/generate.
+- `fallback` in the lesson span is the served-best restore, not the corpus or
+  provider fallback.
 
 Traces go to the `owl.trace` logger and, when `OWL_TRACE_FILE` is set, to a
 size-capped file that is safe to ship. Prompt text is never emitted: the span
@@ -730,14 +793,17 @@ closed-fact/lore gates, `lesson` reaches the node and its semantic selector is
 the teaching gate, and only policy overrides `practice` and `feedback`.
 
 Lesson mode is the teaching intent grounded in a subject pack first; the corpus
-is a labelled fallback when the pack is thin. The selector is derived at startup by
-embedding material texts in memory and scoring a question by cosine; the corpus join through `source_refs` remains the
-grounding check, not the selector. A pack-backed lesson answer cites material ids
-in `material_citations` and their book chunks in `citations`; an off-pack answer
-has empty `material_citations` and cites the retrieved book chunks directly.
-With the flag off a request whose classified intent is lesson is rejected;
-a `mode=lesson` request that the gates route to policy, fact, clarify or
-abstain is served, and the measured corpus path is unchanged.
+is a labelled fallback when the pack is thin.
+
+- The selector is derived at startup by embedding material texts in memory and
+  scoring a question by cosine; the corpus join through `source_refs` remains
+  the grounding check, not the selector.
+- A pack-backed lesson answer cites material ids in `material_citations` and
+  their book chunks in `citations`; an off-pack answer has empty
+  `material_citations` and cites the retrieved book chunks directly.
+- With the flag off, a request whose classified intent is lesson is rejected; a
+  `mode=lesson` request that the gates route to policy, fact, clarify or abstain
+  is served, and the measured corpus path is unchanged.
 
 Practice is pack-first when the request subject has a published pack and the
 lesson selector has vectors for it: the node picks up to three reviewed materials,
@@ -756,24 +822,31 @@ where the semantic selector and citation check decide. Off-topic traffic
 abstains at the router, and the measured lesson residuals are the gaps where no
 material entails the answer.
 
-With the persona on, the lesson system prompt opens with the instruction
-hierarchy, then the reviewed frame opener, then the neutral grounded core and
-teaching shape, the card's shared grounding and boundary rules, and the reviewed
-closer. The frame replaces the card's voice block; the rules stay. The teaching
-shape is a direct answer, why it matters, an example only when the notes support
-it, a caution only when the notes support it, and a short check, under 220
-words. Every substantive paragraph carries a citation, and a
-draft with an uncited paragraph gets one paragraph-specific retry. The note prose
-is rendered without its inline book chunk ids, so the only note citation the
-model sees is the material id; the material source refs still resolve on the
-response. The conformance
-fixture in `eval/persona/` runs deterministic citation, source-hash, boundary,
-style and length checks before a pinned judge scores voice and teaching shape
-only. The 2026-11-09 record is `docs/runs/2026-11-09-176-persona-lesson-voice.md`.
-The per-professor voice fixture (`voice.jsonl`, #342) scores each card's
-register on lesson, practice and answer prompts with a separate pinned judge and
-reports the five rates; the 2026-12-04 record is
-`docs/runs/2026-12-04-342-voice-conformance.md`.
+With the persona on, the lesson system prompt opens with:
+
+1. the instruction hierarchy;
+2. the reviewed frame opener;
+3. the neutral grounded core and teaching shape;
+4. the card's shared grounding and boundary rules;
+5. the reviewed closer.
+
+The frame replaces the card's voice block; the rules stay. The teaching shape is
+a direct answer, why it matters, an example only when the notes support it, a
+caution only when the notes support it, and a short check, under 220 words.
+
+- Every substantive paragraph carries a citation, and a draft with an uncited
+  paragraph gets one paragraph-specific retry.
+- The note prose is rendered without its inline book chunk ids, so the only note
+  citation the model sees is the material id; the material source refs still
+  resolve on the response.
+- The conformance fixture in `eval/persona/` runs deterministic citation,
+  source-hash, boundary, style and length checks before a pinned judge scores
+  voice and teaching shape only. The 2026-11-09 record is
+  `docs/runs/2026-11-09-176-persona-lesson-voice.md`.
+- The per-professor voice fixture (`voice.jsonl`, #342) scores each card's
+  register on lesson, practice and answer prompts with a separate pinned judge
+  and reports the five rates; the 2026-12-04 record is
+  `docs/runs/2026-12-04-342-voice-conformance.md`.
 
 ## Persona layer
 
@@ -784,45 +857,55 @@ the other four cards merge over `config/personas/spine.toml`. The cards are the
 source of truth; `docs/persona.md` and `docs/personas.md` are the human copy.
 
 The answer path composes the opener, the grounded core, the card grounding
-rules and the closer, so citations and abstention still apply. Practice and
-feedback compose the same `voice_lines()` behind one identity: the generic coach line is omitted when a
-card is active, so a prompt never carries two identities. The grounding rules
-are evidence-scoped: pack-backed practice names the lesson notes and omits the
-answer-path facts line, while the corpus paths and feedback keep the book
-excerpts. The suffix also carries the optional `humour`, `signature`,
-`pet_peeve` and reviewed `examples` when the card sets them (#340). Tone and
-pacing default to the shared spine and a card may override either; the
-boundaries, school facts, exam refusals, policy meta topics and abstention
-refusal stay with the spine, and the merged loader rejects a card that reaches
-for a shared section, a shared policy meta topic or the refusal.
-A card without the optional fields produces the same lines as before #340, so
-the eval baselines do not drift. The persona never adds facts to a grounded
-answer; scripted meta replies state reviewed setting facts from the card. Scripted
-meta and personal replies are not generated, so the professor cannot invent a
-date, a rule or a fact while introducing himself. When a grounded answer
-abstains, the persona-on path replaces only the user-facing line with the card's
-in-world refusal; the `abstained` flag and empty citations are unchanged. The
-card also carries a public-history boundary: the professor knows the war and
-post-war outline as public history, but a detail still cites the book chunks and
-he does not claim private knowledge of the people named in the book chunks.
+rules and the closer, so citations and abstention still apply.
+
+- Practice and feedback compose the same `voice_lines()` behind one identity:
+  the generic coach line is omitted when a card is active, so a prompt never
+  carries two identities.
+- The grounding rules are evidence-scoped: pack-backed practice names the
+  lesson notes and omits the answer-path facts line, while the corpus paths and
+  feedback keep the book excerpts.
+- The suffix also carries the optional `humour`, `signature`, `pet_peeve` and
+  reviewed `examples` when the card sets them (#340).
+- Tone and pacing default to the shared spine and a card may override either;
+  the boundaries, school facts, exam refusals, policy meta topics and abstention
+  refusal stay with the spine, and the merged loader rejects a card that reaches
+  for a shared section, a shared policy meta topic or the refusal.
+- A card without the optional fields produces the same lines as before #340, so
+  the eval baselines do not drift.
+- The persona never adds facts to a grounded answer; scripted meta replies state
+  reviewed setting facts from the card. Scripted meta and personal replies are
+  not generated, so the professor cannot invent a date, a rule or a fact while
+  introducing himself.
+- When a grounded answer abstains, the persona-on path replaces only the
+  user-facing line with the card's in-world refusal; the `abstained` flag and
+  empty citations are unchanged.
+- The card also carries a public-history boundary: the professor knows the war
+  and post-war outline as public history, but a detail still cites the book
+  chunks and he does not claim private knowledge of the people named in the book
+  chunks.
 
 The registry loads five cards: the DADA seed plus Potions, Transfiguration,
-Charms and Herbology. The four non-DADA cards are merged over a shared policy
-spine, and DADA remains the standalone seed. The API and graph select
-the request subject's card from the registry, so a Charms request uses Professor
-Raman and a DADA request uses Professor Crane. The contract gates resolve the
-request subject's card (#219/#222), and each room's name, address and subject
-cues are built from its own card (#341), so a DADA-only cue does not fire in
-another room. An unknown subject is a `422`. The flag
-stays site-wide, and `GET /v1/subjects` reports `persona_subjects` and
-`lesson_subjects`. The card and the doc change together;
-`tests/test_personas.py` asserts every card has every meta topic and the shared
-boundaries, and `tests/test_persona.py` keeps the DADA variant table aligned.
-The scripted meta, greeting, personal and abstention replies carry a reviewed
-variant bank; one phrasing is chosen at random per request, and the facts,
-boundaries and `abstained` flag are identical across variants. Each card writes
-its own greeting and personal reply in the professor's voice; the abstention
-refusal and the policy meta topics stay shared with the spine (#354).
+Charms and Herbology.
+
+- The four non-DADA cards are merged over a shared policy spine, and DADA
+  remains the standalone seed.
+- The API and graph select the request subject's card from the registry, so a
+  Charms request uses Professor Raman and a DADA request uses Professor Crane.
+- The contract gates resolve the request subject's card (#219/#222), and each
+  room's name, address and subject cues are built from its own card (#341), so a
+  DADA-only cue does not fire in another room. An unknown subject is a `422`.
+- The flag stays site-wide, and `GET /v1/subjects` reports `persona_subjects` and
+  `lesson_subjects`.
+- The card and the doc change together; `tests/test_personas.py` asserts every
+  card has every meta topic and the shared boundaries, and
+  `tests/test_persona.py` keeps the DADA variant table aligned.
+- The scripted meta, greeting, personal and abstention replies carry a reviewed
+  variant bank; one phrasing is chosen at random per request, and the facts,
+  boundaries and `abstained` flag are identical across variants.
+- Each card writes its own greeting and personal reply in the professor's voice;
+  the abstention refusal and the policy meta topics stay shared with the spine
+  (#354).
 
 The suffix applies to the single-pass answer path. `OWL_MULTI_BOOK` and
 `OWL_PERSONA` together are unsupported until the multi-book path lands; the
@@ -835,15 +918,19 @@ The non-stream `/v1/chat` endpoint is the grounded answer API. Meta and personal
 chat intents on `/v1/chat/stream`; `/v1/chat` does not route them.
 
 `app/knowledge/lore.py` holds authored setting facts with a canonicity tier
-(`book`, `product`, `secondary`). It is raw Markdown with TOML front matter, one
-entry per file, selected by subject and keyword, not embedded, so a setting edit
-is a text edit plus a reload. A single JSONL file is also accepted. The thin
-slice uses `eval/fixtures/lore/` (one Markdown entry per file, TOML front matter); the real pack stays out of git.
-Lore-grounded answers and `[lore:<id>]` citations are wired (#118): the answer
-path selects up to three setting notes, validates the two citation spaces
-separately, and abstains only when neither has a citation. The real pack is
-published at 1.0.0; the lore eval follows (#97) and the lesson voice is
-delivered (#176).
+(`book`, `product`, `secondary`).
+
+- It is raw Markdown with TOML front matter, one entry per file, selected by
+  subject and keyword, not embedded, so a setting edit is a text edit plus a
+  reload.
+- A single JSONL file is also accepted.
+- The thin slice uses `eval/fixtures/lore/` (one Markdown entry per file, TOML
+  front matter); the real pack stays out of git.
+- Lore-grounded answers and `[lore:<id>]` citations are wired (#118): the answer
+  path selects up to three setting notes, validates the two citation spaces
+  separately, and abstains only when neither has a citation.
+- The real pack is published at 1.0.0; the lore eval follows (#97) and the
+  lesson voice is delivered (#176).
 
 The exam bank is a separate, offline surface. It is not a chat intent and it does
 not run inside `/v1/chat` or `/v1/chat/stream`. Exam generation reads from versioned
@@ -869,17 +956,21 @@ are the structure-only records; the matching
 (#193): it samples a paper per attempt from the imported bank and serves it
 without a model call, and `GET /v1/exams?subject=herbology` selects the fifth bank.
 
-A pack contains subjects, topics, concepts, materials and source refs. Every
-material points to a chunk id, book, chapter, quote, text hash and index hash.
-Every generated exam question and every pack-backed lesson section must cite a
-material id and source ref; the validator rejects anything else before
-publication. A labelled off-pack lesson section cites set-text chunk ids instead;
-exam generation and authoritative grading never consume that fallback. Secondary
-references such as a Lexicon entry may be stored as links for discovery and
-attribution, but they are not the canonical source and are never copied into
-the pack. The item/concept-to-chapter index that seeds those links is built
-from structure only (citation codes and links, never site prose); its plan of
-record is `docs/lexicon-canon-index.md`.
+A pack contains subjects, topics, concepts, materials and source refs.
+
+- Every material points to a chunk id, book, chapter, quote, text hash and index
+  hash.
+- Every generated exam question and every pack-backed lesson section must cite a
+  material id and source ref; the validator rejects anything else before
+  publication.
+- A labelled off-pack lesson section cites set-text chunk ids instead; exam
+  generation and authoritative grading never consume that fallback.
+- Secondary references such as a Lexicon entry may be stored as links for
+  discovery and attribution, but they are not the canonical source and are never
+  copied into the pack.
+- The item/concept-to-chapter index that seeds those links is built from
+  structure only (citation codes and links, never site prose); its plan of
+  record is `docs/lexicon-canon-index.md`.
 
 Canon tiers are explicit:
 
@@ -938,16 +1029,21 @@ sequenceDiagram
 
 The attempt is persisted before the client sees it, so a reload returns the same
 options and a repeated grade returns the stored result without a second judge
-call. Served papers are untimed practice: the descriptor says `timed: false`,
-`duration_minutes` is advisory, and neither serving nor grading enforces an
-expiry. The server never puts `correct_option_id`, the golden answer, the rubric
-or evidence into the pre-submission view. The history list is scoped to the
-signed anonymous session cookie, and another session gets `404` on the attempt
-and grade routes, so an attempt id is not a shared bearer token. The exam limiter
-caps attempts at three per day anonymous, five signed-in and nine per day per
-IP; it is separate from the chat limiter. Grading selects the judge adapter
-pinned by the attempt's own bank, so a subject cannot be marked by the
-`OWL_EXAM_SUBJECT` model when its bank pins a different one.
+call.
+
+- Served papers are untimed practice: the descriptor says `timed: false`,
+  `duration_minutes` is advisory, and neither serving nor grading enforces an
+  expiry.
+- The server never puts `correct_option_id`, the golden answer, the rubric or
+  evidence into the pre-submission view.
+- The history list is scoped to the signed anonymous session cookie, and another
+  session gets `404` on the attempt and grade routes, so an attempt id is not a
+  shared bearer token.
+- The exam limiter caps attempts at three per day anonymous, five signed-in and
+  nine per day per IP; it is separate from the chat limiter.
+- Grading selects the judge adapter pinned by the attempt's own bank, so a
+  subject cannot be marked by the `OWL_EXAM_SUBJECT` model when its bank pins a
+  different one.
 
 The boundary matters because the two surfaces have different guarantees. Chat
 practice is disposable and formative. Exam-bank papers are validated, versioned
@@ -983,18 +1079,24 @@ returns per-question structured JSON:
 }
 ```
 
-The scorer validates that every criterion appears once, that `0 <= awarded <=
-max`, that the total is the sum, and that evidence ids are a subset of the
-question evidence. A parse or validation failure gets one retry for the
-attempt, then a `needs_review` state for the affected questions; it is never
-silently scored zero.
+The scorer validates that:
+
+- every criterion appears once;
+- `0 <= awarded <= max`;
+- the total is the sum;
+- evidence ids are a subset of the question evidence.
+
+A parse or validation failure gets one retry for the attempt, then a
+`needs_review` state for the affected questions; it is never silently scored
+zero.
 
 Totals and bands are computed by code. The LLM writes criterion marks and
-feedback; it does not write the final grade. The judge is pinned by model,
-temperature 0, prompt version and rubric version. It must be a different model
-family from the question generator. Grading outputs are cached by exam version,
-question id, answer hash, rubric content and judge configuration so a regrade is
-reproducible.
+feedback; it does not write the final grade.
+
+- The judge is pinned by model, temperature 0, prompt version and rubric
+  version. It must be a different model family from the question generator.
+- Grading outputs are cached by exam version, question id, answer hash, rubric
+  content and judge configuration so a regrade is reproducible.
 
 The implementation lives in `app/grading/`: `score_mcq`, `grade_attempt`,
 `JudgeCache` and `band_for`. The public records are `AttemptAnswer`,
@@ -1002,22 +1104,28 @@ The implementation lives in `app/grading/`: `score_mcq`, `grade_attempt`,
 validation and retry paths. The package imports `app.exam.bank` and the provider
 contracts; it never imports the chat agent.
 
-An owner-reviewed calibration set (the marks are AI-proposed from the rubric
-and adopted by the owner) measures exact and adjacent agreement, mean absolute
-error and per-criterion agreement. That set is the evidence that the judge is
+An owner-reviewed calibration set measures exact and adjacent agreement, mean
+absolute error and per-criterion agreement. The marks are AI-proposed from the
+rubric and adopted by the owner. That set is the evidence that the judge is
 usable, not a claim that it is infallible.
 
 The subject bank eval and calibration are in `eval/exam/` (#191, #261, #264,
-#266, #267, #279): deterministic bank checks, independent model checks and a
-3-4 answer calibration set over 8 short answers for each of the five banks (24
-cases, or 26-28 where a mid-band case is added). Records are:
-`docs/runs/2026-11-09-191-dada-bank-eval.md`,
-`docs/runs/2026-11-13-261-charms-judge-calibration.md`,
-`docs/runs/2026-11-13-264-potions-judge-calibration.md`,
-`docs/runs/2026-11-13-266-transfiguration-judge-calibration.md`,
-`docs/runs/2026-11-13-267-herbology-judge-calibration.md`,
-`docs/runs/2026-11-14-279-transfiguration-midband-calibration.md` and
-`docs/runs/2026-11-14-279-herbology-midband-calibration.md`.
+#266, #267, #279):
+
+- deterministic bank checks;
+- independent model checks;
+- a 3-4 answer calibration set over 8 short answers for each of the five banks
+  (24 cases, or 26-28 where a mid-band case is added).
+
+Records:
+
+- `docs/runs/2026-11-09-191-dada-bank-eval.md`
+- `docs/runs/2026-11-13-261-charms-judge-calibration.md`
+- `docs/runs/2026-11-13-264-potions-judge-calibration.md`
+- `docs/runs/2026-11-13-266-transfiguration-judge-calibration.md`
+- `docs/runs/2026-11-13-267-herbology-judge-calibration.md`
+- `docs/runs/2026-11-14-279-transfiguration-midband-calibration.md`
+- `docs/runs/2026-11-14-279-herbology-midband-calibration.md`
 
 If a future feature wants to save a chat-generated question to the bank, it must
 go through validation and versioning, not write directly.
@@ -1052,18 +1160,19 @@ later moves them to a user id.
 Corpus-only answers pass through an in-process exact cache keyed by prompt
 version, index text hash, retrieval settings, retry budget, multi-book flag,
 embedder and reranker config, model, normalised question, the request subject,
-the optional student name, the persona flag, a hash of
-that subject's frame scope and card grounding rules, the lore pack version, the
-lore selection
+the optional student name, the persona flag, a hash of that subject's frame
+scope and card grounding rules, the lore pack version, the lore selection
 version, and when lesson mode is on the pack fingerprints, lesson top-k, floor,
-fallback setting and subject. Practice,
-feedback, meta, personal and lesson never read or write it: feedback is personalised by the
-student answer, practice is meant to vary, meta/personal are scripted, and
-lesson answers are pack-first and scope-tagged. Usage is logged for
-each processed request, cache hits included; a 429, 502, 503 or 504 does not
-produce a line. The line carries estimated input/output tokens,
-model, intent, cache hit, cost and latency; a client that disconnects before the
-stream ends may not produce a line. Prices are configuration, not constants.
+fallback setting and subject.
+
+- Practice, feedback, meta, personal and lesson never read or write it: feedback
+  is personalised by the student answer, practice is meant to vary, meta/personal
+  are scripted, and lesson answers are pack-first and scope-tagged.
+- Usage is logged for each processed request, cache hits included; a 429, 502,
+  503 or 504 does not produce a line.
+- The line carries estimated input/output tokens, model, intent, cache hit, cost
+  and latency; a client that disconnects before the stream ends may not produce a
+  line. Prices are configuration, not constants.
 
 The `Runtime` (the retriever with its optional reranker, the llm, the compiled
 agent graph, the index text hash used by the cache key, the loaded pack store

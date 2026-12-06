@@ -68,27 +68,35 @@ footer's "Change the name" control clears the value and returns to the gate.
 The API never stores the name.
 
 Chat answers keep the grounding visible without showing machine ids in the
-prose. Inline citation brackets are stripped at render time, the `Sources` row
-uses the material breadcrumb (for example `Dark creatures · Boggarts ·
-Counter`) and one chip per cited chapter (`Book 3, Chapter 7`), and the exact
-material ids, book chunk ids and typed citations stay under a collapsed
-`Exact references` disclosure. A material chip is a button that fetches the
-reviewed pack note from `GET /v1/materials/{subject}/{material_id}` and shows
-its authored text with the inline grounding refs removed and the same refs as
-book locators plus exact chunk ids; a book chip stays a locator and never
-opens novel text. The API payload, verification and typed-citation contract are
-unchanged (#290, #294, #301).
+prose.
 
-The venue fetches `GET /v1/subjects`; with `OWL_LESSON_MODE=true` Ask sends
-`mode=lesson` for each open room whose subject is in `lesson_subjects`, and with
-`OWL_PERSONA=true` each subject in `persona_subjects` uses its own professor
-copy. A room outside those lists keeps neutral copy.
-Without the flags Ask sends `answer` and the venue uses neutral copy. The
-exam room uses the served bank at `/v1/exams`; it needs the imported
-`data/exams/exams.db` (`uv run python scripts/import_exam_bank.py --subject <subject>`
-for each of `dada`, `charms`, `potions`, `transfiguration` and `herbology`) and records results in the signed browser session until
-auth (#35). Each venue requests its own subject, so the Charms room serves
-`charms-1.0.0` without changing the API default.
+- Inline citation brackets are stripped at render time.
+- The `Sources` row uses the material breadcrumb (for example
+  `Dark creatures · Boggarts · Counter`) and one chip per cited chapter
+  (`Book 3, Chapter 7`).
+- The exact material ids, book chunk ids and typed citations stay under a
+  collapsed `Exact references` disclosure.
+- A material chip is a button that fetches the reviewed pack note from
+  `GET /v1/materials/{subject}/{material_id}` and shows its authored text with
+  the inline grounding refs removed and the same refs as book locators plus
+  exact chunk ids; a book chip stays a locator and never opens novel text.
+- The API payload, verification and typed-citation contract are unchanged
+  (#290, #294, #301).
+
+The venue fetches `GET /v1/subjects`.
+
+- With `OWL_LESSON_MODE=true`, Ask sends `mode=lesson` for each open room whose
+  subject is in `lesson_subjects`.
+- With `OWL_PERSONA=true`, each subject in `persona_subjects` uses its own
+  professor copy. A room outside those lists keeps neutral copy.
+- Without the flags, Ask sends `answer` and the venue uses neutral copy.
+- The exam room uses the served bank at `/v1/exams`; it needs the imported
+  `data/exams/exams.db` (`uv run python scripts/import_exam_bank.py --subject
+  <subject>` for each of `dada`, `charms`, `potions`, `transfiguration` and
+  `herbology`) and records results in the signed browser session until auth
+  (#35).
+- Each venue requests its own subject, so the Charms room serves `charms-1.0.0`
+  without changing the API default.
 
 ## Room copy ownership
 
@@ -142,13 +150,13 @@ are in `docs/personas.md`.
   the chat on the static subject data after a two-second grace, and a late
   response upgrades the lesson and persona flags. A question sent inside that
   grace window is sent as `answer`, not `lesson`; it is still grounded, and the
-  next turn uses the upgraded flags. The web app never sends `auto`. A stalled
-  chat stream is bounded on the
-  client: keep-alive pings do not reset the idle clock, and a timeout, a stream
-  error, an empty non-abstained final or a clean close without a `final` fails
-  visibly instead of leaving an endless placeholder. Transient failures offer
-  Try again; a 4xx, a 429 or the app's daily-pause 503 does not offer a retry
-  that cannot succeed.
+  next turn uses the upgraded flags. The web app never sends `auto`.
+- A stalled chat stream is bounded on the client: keep-alive pings do not reset
+  the idle clock, and a timeout, a stream error, an empty non-abstained final or
+  a clean close without a `final` fails visibly instead of leaving an endless
+  placeholder.
+- Transient failures offer Try again; a 4xx, a 429 or the app's daily-pause 503
+  does not offer a retry that cannot succeed.
 - A lesson answer labels its evidence: `in_pack` and `mixed` answers say they are
   composed and carry the source caveat: the listed sources locate the notes,
   they are not a sentence-level check. `off_pack` answers label the set-text

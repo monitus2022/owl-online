@@ -1,6 +1,6 @@
 # O.W.L. Online
 
-A grounded, agentic RAG application - a revision tool that answers questions, runs conversational practice, and serves pre-generated exams with hybrid grading.
+A fan-built, grounded, agentic RAG application - a revision tool for the Harry Potter novels that answers questions, runs conversational practice and serves pre-generated exams with hybrid grading.
 
 Status (2026-12-06): live at https://owl.monitus.org, with a public API endpoint.
 
@@ -26,7 +26,7 @@ This README is the entry point and the tour. The source of truth lives in the co
 | How is it deployed? | [`docs/deploy.md`](docs/deploy.md) |
 | Who are the professors, and how are cards authored? | [`docs/persona.md`](docs/persona.md), [`docs/personas.md`](docs/personas.md) |
 
-See [the portfolio brief](docs/portfolio.md) for a one-page overview, the headline evaluation numbers and a three-minute demo script.
+See [the project overview](docs/overview.md) for the headline evaluation numbers and a three-minute demo script.
 
 ---
 
@@ -96,7 +96,7 @@ evaluation discipline and the full-stack agent around it.
 
 ## Why it exists
 
-A portfolio project that does the two hard things, then wraps them in a served application:
+A fan project that does the two hard things, then wraps them in a served application:
 
 1. A retrieval core that works - hybrid (dense + BM25, fused with RRF) then rerank.
 2. An evaluation harness that separates failures - retrieval scored on chunk ids, generation scored by a judge, and a lesson/chat RAG slice with a pinned, calibrated judge. Closed-book and perturbation probes are tracked in #14 and #24 but are not built.
@@ -350,4 +350,4 @@ pull request descriptions.
 
 ## Disclaimer
 
-The source corpus is copyrighted and is not included in this repository. Only original code, questions, and metrics are published. This is a personal, non-commercial study project.
+The source corpus is copyrighted and is not included in this repository. Only original code, questions, and metrics are published. This is a personal, non-commercial fan project.

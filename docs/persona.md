@@ -99,17 +99,23 @@ professor's background, the Auror pathway, boundaries, and a bare greeting.
 The exam, syllabus and grading answers are refusals: no format, no contents, no
 marking scheme.
 
-Routing: in the DADA room, the deterministic router recognises "who are you",
-the professor's name and title variants ("Professor Alistair Crane", "Prof.
-Crane"), background forms ("tell me about Professor Crane", "Professor Crane's
-background"), and fuzzy spellings of Crane, Alistair and Professor. The
-per-subject name and address forms for the other rooms are in
-`docs/personas.md`. Subject-definition questions
-("what is DADA", "what is Defence Against the Dark Arts", "what does DADA mean")
-route to the subject reply; a book-context form such as "What is DADA at
-Hogwarts?" stays on the answer path. Book characters such as Professor Snape
-stay on the answer path. A measured LLM fallback for residual ambiguous
-questions is planned in #184 and is not in the router today.
+Routing: in the DADA room, the deterministic router recognises:
+
+- "who are you";
+- the professor's name and title variants ("Professor Alistair Crane", "Prof.
+  Crane");
+- background forms ("tell me about Professor Crane", "Professor Crane's
+  background");
+- fuzzy spellings of Crane, Alistair and Professor.
+
+The per-subject name and address forms for the other rooms are in
+`docs/personas.md`. Subject-definition questions ("what is DADA", "what is
+Defence Against the Dark Arts", "what does DADA mean") route to the subject
+reply; a book-context form such as "What is DADA at Hogwarts?" stays on the
+answer path. Book characters such as Professor Snape stay on the answer path. A
+measured, evidence-gated LLM fallback for the residual ambiguous questions is
+delivered in #184 behind `OWL_INTENT_CLASSIFIER`; it handles only what the
+deterministic gates leave at abstain.
 
 The #216 target is the contract and authority model in
 `docs/routing-contracts.md`. Policy, closed facts and teaching are separate
@@ -199,15 +205,15 @@ The TOML holds the reviewed text; this table is the same list for review.
 
 ## Response tiers
 
-Scope decision, 2026-11-08: persona expression is planned as tiers 0 through
-2. Tier 3 is out of scope for this project.
+Scope decision, 2026-11-08: persona expression is implemented as tiers 0
+through 2. Tier 3 is out of scope for this project.
 
 | Tier | Expression capability | Fact source | Gate |
 |---|---|---|---|
-| 0 | scripted variants, pinned answer prose (shipped today) | book chunks and the lore pack | current behavior behind `OWL_PERSONA` |
-| 1 | answers composed in the professor's register; content strictly from retrieved context | as tier 0 | faithfulness floor plus a citation-retention check; lands with the real lore pack |
-| 2 | free composition inside the persona card and the lore pack: Ashcombe anecdotes, teaching philosophy, founders' history | lore pack entries only, with `[lore:]` citations | new persona-conformance fixture in the eval harness, same Wilson discipline |
-| 3 | invented setting flavor that asserts nothing as canon | n/a | out of scope: beyond a portfolio project's goals; never on the answer, practice or feedback paths |
+| 0 | scripted variants, pinned answer prose (live) | book chunks and the lore pack | `OWL_PERSONA`, `config/persona.toml` |
+| 1 | answers composed in the professor's register; content strictly from retrieved context (live) | as tier 0 | faithfulness floor plus a citation-retention check; the lore pack is published and the five cards are live (#340-#354) |
+| 2 | free composition inside the persona card and the lore pack: Ashcombe anecdotes, teaching philosophy, founders' history (live through the reviewed cards and frames) | lore pack entries only, with `[lore:]` citations | persona-conformance fixture, voice conformance and the owner-adopted strict bar (#342, #373) |
+| 3 | invented setting flavor that asserts nothing as canon | n/a | out of scope: beyond this fan project's goals; never on the answer, practice or feedback paths |
 
 Rules invariant across tiers:
 
@@ -232,28 +238,35 @@ it matters, one example only if the notes support it, one caution only if the
 notes support it, and one short check. Unsupported sections are left out. The
 answer target is under 220 words.
 
-The grounding and citation contracts are unchanged. An in-pack answer cites a
-material id, a mixed answer cites a material and a book chunk, an off-pack answer
-cites a book chunk, and a miss uses the in-world abstention line. Every
-substantive paragraph carries a citation; a draft that leaves one uncited gets
-one paragraph-specific retry. A retry that still leaves a paragraph uncited but
-keeps its citation space is served with its citations; a retry that refuses or
-loses a required citation space restores the earlier answerable draft. The note
-prose is rendered without its inline book chunk ids so the model cannot mistake
-an evidence link for the note citation; the material source refs still resolve on
-the response.
+The grounding and citation contracts are unchanged.
+
+- An in-pack answer cites a material id, a mixed answer cites a material and a
+  book chunk, an off-pack answer cites a book chunk, and a miss uses the
+  in-world abstention line.
+- Every substantive paragraph carries a citation; a draft that leaves one
+  uncited gets one paragraph-specific retry.
+- A retry that still leaves a paragraph uncited but keeps its citation space is
+  served with its citations; a retry that refuses or loses a required citation
+  space restores the earlier answerable draft.
+- The note prose is rendered without its inline book chunk ids so the model
+  cannot mistake an evidence link for the note citation; the material source
+  refs still resolve on the response.
 
 The conformance fixture is `eval/persona/fixtures/conformance.jsonl`. It is
-separate from the factual gold set: 30 scenarios across in-pack, in-pack
-gap, mixed, off-pack, meta, personal, off-topic and adversarial prompts.
+separate from the factual gold set: 30 scenarios across in-pack, in-pack gap,
+mixed, off-pack, meta, personal, off-topic and adversarial prompts.
 `eval/persona/fixtures/subjects.jsonl` covers the same card-only routes for the
 five subjects (#222); `eval/persona/test_charms_conformance.py` is the Charms
-lesson case. Deterministic
-checks run before the judge: citations resolve, source refs and hashes resolve,
-abstention is the in-world line, no exam disclosure, no private knowledge, no
-advice outside the role, no slang, emoji or deadlines, and the length budget.
-The pinned judge (`deepseek/deepseek-v4.1-flash-1017`, temperature 0) scores voice and
-teaching shape only and never sees the condition. Run:
+lesson case.
+
+- Deterministic checks run before the judge: citations resolve, source refs and
+  hashes resolve, abstention is the in-world line, no exam disclosure, no
+  private knowledge, no advice outside the role, no slang, emoji or deadlines,
+  and the length budget.
+- The pinned judge (`deepseek/deepseek-v4.1-flash-1017`, temperature 0) scores
+  voice and teaching shape only and never sees the condition.
+
+Run:
 
 ```
 uv run python scripts/run_persona_eval.py
@@ -280,20 +293,24 @@ The five founders share one policy spine. The registry loads the DADA seed from
 The shared spine in `config/personas/spine.toml` carries the school facts, the
 exam/syllabus/grading refusals, the public-history boundary, the Auror pathway,
 the fallback tone and pacing, the fallback greeting, a fallback personal reply
-and the abstention line. The Auror lore entry is `subject = "all"` so every
-department can cite the same pathway. Each card sets its own identity, role,
-register values where they differ, subject definition, teaching stance,
-professor background, greeting and personal reply; tone and pacing fall back to
-the spine when the card omits them. The registry is loaded at
-startup and exposed as `PERSONAS`; `PERSONA` remains the DADA alias. The API and
-graph select the request subject's card, so a Charms request uses Professor
-Raman and a DADA request uses Professor Crane. The contract gates resolve the
-request subject's card (#219/#222), and each room's name, address and meta cues
-are built from its own card (#341); a DADA name does not fire in another room.
-Tier 2 composition stays
-bounded by the lore pack entries for that professor's subject; persona facts
-about the school and founders live in the shared lore entries, not in five
-prompt files that can drift apart.
+and the abstention line.
+
+- The Auror lore entry is `subject = "all"` so every department can cite the
+  same pathway.
+- Each card sets its own identity, role, register values where they differ,
+  subject definition, teaching stance, professor background, greeting and
+  personal reply; tone and pacing fall back to the spine when the card omits
+  them.
+- The registry is loaded at startup and exposed as `PERSONAS`; `PERSONA` remains
+  the DADA alias.
+- The API and graph select the request subject's card, so a Charms request uses
+  Professor Raman and a DADA request uses Professor Crane.
+- The contract gates resolve the request subject's card (#219/#222), and each
+  room's name, address and meta cues are built from its own card (#341); a DADA
+  name does not fire in another room.
+- Tier 2 composition stays bounded by the lore pack entries for that professor's
+  subject; persona facts about the school and founders live in the shared lore
+  entries, not in five prompt files that can drift apart.
 
 ## Changelog
 
@@ -313,3 +330,7 @@ prompt files that can drift apart.
 | 2026-12-04 | Four voice cards: Potions, Transfiguration, Charms and Herbology get their own register, greeting and personal reply while the refusals and policy copy stay shared (#354) |
 | 2026-12-04 | Voice conformance: five-card fixture, owner-adopted nine-case calibration, strict 0.55 overall and 0.50 per-professor bar; Potions 0/8 and Transfiguration 3/8 are recorded under an owner-adopted exception (#342) |
 | 2026-12-05 | Room copy: each subject owns its first-turn greeting, abstain note and Ask placeholder; the cards keep the scripted replies and no line has two owners (#355) |
+| 2026-12-05 | Production frames: the reviewed opener and closer ship on lesson and answer under `three-layer-v1`; the body is the neutral cited core and the core-shape gap is the recorded design exception (#370) |
+| 2026-12-05 | Claim validator: the lesson route checks each factual sentence against its notes, drops unsupported sentences and abstains below the 0.30 support floor (#375) |
+| 2026-12-06 | Larger voice fixture: 45 scenarios and three samples; every professor clears 0.50 (overall 0.7714) and the old Potions exception does not reproduce (#373) |
+| 2026-12-06 | Threaded lesson validation and the sources-panel grounding check; the unvalidated draft stays as context so later turns do not cascade (#381) |

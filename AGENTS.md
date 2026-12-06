@@ -6,56 +6,29 @@ O.W.L. Online - a grounded, agentic RAG application. Read this before making cha
 
 A retrieval-augmented question-answering engine with two surfaces: a chat that
 answers, sets practice and gives formative feedback, and a static exam bank with
-offline generation and hybrid grading. All five O.W.L. packs are published at
-1.0.0, and the DADA subject exam bank is published at 1.1.0 with the other four at 1.0.0; the professor
-persona is live behind `OWL_PERSONA`; lesson mode is live behind `OWL_LESSON_MODE` with a
-labelled corpus fallback when the pack is thin; hybrid grading is built, the bank
-eval and judge calibration are recorded, and served papers are live; the
-router applies policy and closed-fact gates before retrieval using the request
-room's card, with per-room persona name and meta cues (#341), and an explicit
-lesson reaches the lesson node's semantic selector; the four non-DADA cards
-carry their own register, greeting and personal reply while the refusal and
-policy copy stay shared (#354); the voice conformance suite scores each card
-against its register with an owner-adopted nine-case calibration, and the #342
-run records the Potions and Transfiguration gap under the strict bar;
-the #368 split-frame spike then passed on lesson and answer, and #370 ships
-the production frame under `three-layer-v1` with a recorded core-shape
-exception; #375 adds the claim-level metric and a Mistral-Small lesson-core
-validator that runs on the lesson route, drops unsupported factual
-sentences and abstains below a 0.30 support floor, lifting binary core
-faithfulness from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9856
-without a deterministic regression; #381 then validated threaded turns by
-keeping the unvalidated draft as conversation context, closed #377 and showed
-the sentence check in the sources panel; the lesson slice measures 0.9952; #373 grew the voice fixture to 45 scenarios and
-three samples, and the larger run scores 0.7714 overall with every professor
-above 0.50 (Potions 0.5238, practice 0.5667, feedback 0.5333), resolving the
-old Potions exception and leaving the core-body shape as the recorded design
-exception; each subject's static room
-copy owns the first-turn greeting, abstain note and Ask placeholder, with one
-owner per line (#355); the web room sends explicit
-Ask, Practice or Feedback on every chat request, and practice and feedback are
-policy-only overrides (#337-#339), with the explicit-mode fixture and gate
-committed (#353); the persona card carries a reviewed voice schema, with
-`tone`/`pacing` overridable per card and optional `humour`, `signature`,
-`pet_peeve` and `examples`, and the answer, lesson, practice and feedback
-prompts all read it (#340); a
-residual, evidence-gated small-model classifier behind `OWL_INTENT_CLASSIFIER`
-handles only what those gates leave at abstain (#327); and
-answers carry typed `policy:script:`, `persona:`, `lore:` and `lesson:`
-citations with a cross-type check; short-term chat memory is opt-in per
-`thread_id`, process-local and feeds a bounded conversation block into the chat
-prompts (except the experimental multi-book path), attempt history is
-session-scoped, and per-user
-history waits on auth (#35). A static first-run welcome gates the site behind a
-browser-local student name (#288), which the chat prompts use as an address.
-The lesson and multi-turn RAG baseline is committed
-(#248); implicit follow-ups are resolved before retrieval (#249), and
-lesson grounding and cross-subject referral are the active gaps (#251,
-#253); the #251 first slice moved lesson faithfulness to 4/30 and the #310
-prompt ordering to 11/30, and the judge is
-calibrated and owner-adopted (#258). The
-project's point is the evaluation discipline and the full-stack agent, not the
-corpus.
+offline generation and hybrid grading.
+
+### Status
+
+- Packs: all five O.W.L. packs at 1.0.0; the DADA exam bank at 1.1.0 and the other four at 1.0.0.
+- Persona: live behind `OWL_PERSONA`; lesson mode live behind `OWL_LESSON_MODE` with a labelled corpus fallback when the pack is thin.
+- Exams: hybrid grading built, the bank eval and judge calibration recorded, and served papers live.
+- Routing: policy and closed-fact gates before retrieval use the request room's card, with per-room persona name and meta cues (#341); an explicit lesson reaches the lesson node's semantic selector.
+- Persona cards: the four non-DADA cards carry their own register, greeting and personal reply while the refusal and policy copy stay shared (#354). The voice conformance suite scores each card against its register with an owner-adopted nine-case calibration, and #342 records the Potions and Transfiguration gap under the strict bar.
+- Frames: #368 passed the split-frame spike on lesson and answer; #370 ships the production frame under `three-layer-v1` with a recorded core-shape exception.
+- Claim validator: #375 adds the claim-level metric and a Mistral-Small lesson-core validator that runs on the lesson route, drops unsupported factual sentences and abstains below a 0.30 support floor. Binary core faithfulness moved from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9856 without a deterministic regression.
+- Threaded turns: #381 validates threaded turns by keeping the unvalidated draft as conversation context, closes #377 and shows the sentence check in the sources panel; the lesson slice measures 0.9952.
+- Voice: #373 grew the fixture to 45 scenarios and three samples; the larger run scores 0.7714 overall with every professor above 0.50 (Potions 0.5238, practice 0.5667, feedback 0.5333). The core-body shape remains the recorded design exception.
+- Room copy: each subject's static room copy owns the first-turn greeting, abstain note and Ask placeholder, with one owner per line (#355).
+- Modes: the web room sends explicit Ask, Practice or Feedback on every chat request; practice and feedback are policy-only overrides (#337-#339), with the explicit-mode fixture and gate committed (#353).
+- Voice schema: the persona card carries a reviewed voice schema, with `tone`/`pacing` overridable per card and optional `humour`, `signature`, `pet_peeve` and `examples`; the answer, lesson, practice and feedback prompts all read it (#340).
+- Classifier: a residual, evidence-gated small-model classifier behind `OWL_INTENT_CLASSIFIER` handles only what those gates leave at abstain (#327).
+- Citations: answers carry typed `policy:script:`, `persona:`, `lore:` and `lesson:` citations with a cross-type check.
+- Memory: short-term chat memory is opt-in per `thread_id`, process-local and feeds a bounded conversation block into the chat prompts (except the experimental multi-book path); attempt history is session-scoped, and per-user history waits on auth (#35).
+- Welcome: a static first-run welcome gates the site behind a browser-local student name (#288), which the chat prompts use as an address.
+- RAG baseline: the lesson and multi-turn baseline is committed (#248); implicit follow-ups are resolved before retrieval (#249). The #251 lesson half is the claim validator (#375) with threaded validation (#381): binary core 0.2667 to 0.4000, claim support 0.9079 to 0.9856, threaded 0.9952. The chat claim-binding residual and cross-subject referral remain (#251, #253); the judge is calibrated and owner-adopted (#258).
+- Next: the read-only Study surface (#335) and lesson authoring with a closed-lesson control (#336); #385 is the live frontend audit.
+- Point: the evaluation discipline and the full-stack agent, not the corpus.
 
 ## Commands
 

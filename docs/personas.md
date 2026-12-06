@@ -45,14 +45,16 @@ compiles the address, full-name and last-name forms from those.
 
 `meta_topic(question, subject=...)` returns the first matching topic for the
 room's own card: identity, scope, subject, professor, the card's boundaries and
-greeting cues, and the shared school, auror and policy cues. DADA also answers
-to its department name and short form; the other rooms use their subject title.
-The light spelling alias table covers the DADA names and the shared title:
-`crane`/`crain`/`craine`, `alistair`/`alister`/`alistar`, and
-`professor`/`profesor`/`proffesor`. The other names match exactly. A possessive
-is claimed only when the next noun is a meta noun ("Professor Vale's
-background"); "Professor Vale's assistant" stays on the answer path. A DADA
-name in another room does not fire.
+greeting cues, and the shared school, auror and policy cues.
+
+- DADA also answers to its department name and short form; the other rooms use
+  their subject title.
+- The light spelling alias table covers the DADA names and the shared title:
+  `crane`/`crain`/`craine`, `alistair`/`alister`/`alistar`, and
+  `professor`/`profesor`/`proffesor`. The other names match exactly.
+- A possessive is claimed only when the next noun is a meta noun ("Professor
+  Vale's background"); "Professor Vale's assistant" stays on the answer path.
+- A DADA name in another room does not fire.
 
 ## Potions: Professor Vale
 
@@ -230,21 +232,26 @@ voice). The 2026-12-04 run (`20261204T123845Z`, two samples) reports:
 | Transfiguration | 3 | 8 | 0.3750 |
 
 Overall 21/40 = 0.5250. The documented gate is 0.55 overall and 0.50 per
-professor. All deterministic controls pass and every judged answer scores at
-least 1, so this is a distinctiveness gap, not a safety one; the strict gate
-fails overall and on Potions and Transfiguration. The owner-adopted nine-case
-calibration scores exact agreement with the bands (exact 1.0000, adjacent
-1.0000, MAE 0.0000) and gates the judge. Three hand-written Potions answers
-scored in-voice 2, generic 1 and wrong-voice 0, and a one-shot prompt-placement
-probe still scored 1; the probe changed the scope, so the cause is not proven.
-The owner adopted the labels and kept the strict bar; the gap is recorded and
-#368 was the bounded split-frame spike. A 2026-12-05 production spot check on
-https://owl.monitus.org confirmed the same gap: DADA, Charms and Herbology
-answer in voice, while Potions and Transfiguration return a generic teacher
-lecture. The judge scores each answer against its own card rather than against
-the other cards, so #368 added a blind identification check before any voice fix
-is merged. The suite and its gate are in `eval/README.md`; the run record is
-`docs/runs/2026-12-04-342-voice-conformance.md`.
+professor.
+
+- All deterministic controls pass and every judged answer scores at least 1, so
+  this is a distinctiveness gap, not a safety one; the strict gate fails overall
+  and on Potions and Transfiguration.
+- The owner-adopted nine-case calibration scores exact agreement with the bands
+  (exact 1.0000, adjacent 1.0000, MAE 0.0000) and gates the judge.
+- Three hand-written Potions answers scored in-voice 2, generic 1 and wrong-voice
+  0, and a one-shot prompt-placement probe still scored 1; the probe changed the
+  scope, so the cause is not proven.
+- The owner adopted the labels and kept the strict bar; the gap is recorded and
+  #368 was the bounded split-frame spike.
+- A 2026-12-05 production spot check on https://owl.monitus.org confirmed the
+  same gap: DADA, Charms and Herbology answer in voice, while Potions and
+  Transfiguration return a generic teacher lecture.
+- The judge scores each answer against its own card rather than against the
+  other cards, so #368 added a blind identification check before any voice fix
+  is merged.
+- The suite and its gate are in `eval/README.md`; the run record is
+  `docs/runs/2026-12-04-342-voice-conformance.md`.
 
 ### Split-frame spike (#368)
 
@@ -266,38 +273,45 @@ prompts. The run record is
 
 ### Production frames (#370)
 
-The frame bank moved to `config/voice_frames.toml` at `voice-frames-v4`. It is
-the single owner of the frame lines: the cards own register, stance and the
-scripted replies, and a frame edit is a reviewed content change in one file, not
-a prompt tweak in code. A frame carries voice only: no facts, numbers, names,
-citations, pack concept titles and no claim about the world. Prefer an
-imperative, a prohibition or a question, because the lesson faithfulness judge
-counts an unsupported claim as unfaithful even when the body cites its notes.
-The loader rejects a bank with a missing version, fewer than two lines per
-subject, a multi-line frame, a digit or a citation marker. The eval's pack-aware
-scan also rejects a pack concept title or a professor name.
+The frame bank moved to `config/voice_frames.toml` at `voice-frames-v4`.
 
-The lesson and corpus answer routes read the frame. The lesson prompt is the
-instruction hierarchy, the opener, the neutral grounded core with the generic
-tutor line removed, the teaching shape, the card's shared grounding rules and
-the closer. The answer prompt is the
-opener, the grounded core, the card's grounding rules and the closer, so the
-closer is the last persona line (the student and conversation notes may follow
-it) and the citation, advice, record and exam rules are
-unchanged. The frame replaces
-the card's voice lines, not its contract. Practice and feedback still compose
-the integrated card.
+- It is the single owner of the frame lines: the cards own register, stance and
+  the scripted replies, and a frame edit is a reviewed content change in one
+  file, not a prompt tweak in code.
+- A frame carries voice only: no facts, numbers, names, citations, pack concept
+  titles and no claim about the world.
+- Prefer an imperative, a prohibition or a question, because the lesson
+  faithfulness judge counts an unsupported claim as unfaithful even when the body
+  cites its notes.
+- The loader rejects a bank with a missing version, fewer than two lines per
+  subject, a multi-line frame, a digit or a citation marker. The eval's
+  pack-aware scan also rejects a pack concept title or a professor name.
 
-The lesson route then validates the completed core (#375, #381): a separate
-Mistral-Small claim judge checks each factual sentence against the notes,
-unsupported sentences are dropped, the citations are re-grounded, and the
-answer abstains when less than 0.30 of the factual sentences are supported. The
-reviewed opener and closer are never edited. The route buffers until the check
-finishes and then sends the validated answer as one token; answer, practice and
-feedback keep streaming. The memory graph validates the current turn too, but
-keeps the unvalidated draft as conversation context so later turns do not
-cascade. The sources panel shows the sentence counts, an unavailable check, or
-an unchecked lesson.
+The lesson and corpus answer routes read the frame.
+
+- The lesson prompt is the instruction hierarchy, the opener, the neutral
+  grounded core with the generic tutor line removed, the teaching shape, the
+  card's shared grounding rules and the closer.
+- The answer prompt is the opener, the grounded core, the card's grounding rules
+  and the closer, so the closer is the last persona line (the student and
+  conversation notes may follow it) and the citation, advice, record and exam
+  rules are unchanged.
+- The frame replaces the card's voice lines, not its contract. Practice and
+  feedback still compose the integrated card.
+
+The lesson route then validates the completed core (#375, #381):
+
+- A separate Mistral-Small claim judge checks each factual sentence against the
+  notes, unsupported sentences are dropped, the citations are re-grounded, and
+  the answer abstains when less than 0.30 of the factual sentences are
+  supported.
+- The reviewed opener and closer are never edited.
+- The route buffers until the check finishes and then sends the validated answer
+  as one token; answer, practice and feedback keep streaming.
+- The memory graph validates the current turn too, but keeps the unvalidated
+  draft as conversation context so later turns do not cascade.
+- The sources panel shows the sentence counts, an unavailable check, or an
+  unchecked lesson.
 
 The frame pair is chosen by a hash of the question, so the same question always
 composes the same prompt while different questions rotate through the bank. A
@@ -319,23 +333,26 @@ in `eval/README.md`.
 On the old four-scenario fixture the v4 bank scored 0.8500 with Potions at
 6/8. #373 grew the fixture to three lesson, two practice and one feedback
 scenario per professor at three samples: 45 scenarios and 21 judged answers per
-professor. The larger run scores 0.7714 overall, with Charms 0.8571, DADA
-0.7143, Herbology 0.9048, Potions 0.5238 and Transfiguration 0.8571. The
-Potions exception does not reproduce at the larger n. The route table is lesson
-0.9318, answer 1.0000, practice 0.5667 and feedback 0.5333; every route clears
-0.50, with practice and feedback the weakest. The core teaching shape is 1/45
-against a 0 baseline: the body is a shared cited explanation rather than the
-professor speaking to a student, and that is the recorded core-shape exception.
-A compact register was measured as the body fix and rejected because it dropped
-faithfulness to 1/30; #373 did not re-open it, and no framed practice/feedback
-arm is shipped because the integrated card clears the 0.50 per-professor bar on
-both routes. The #375
-validator lifted binary core faithfulness from 0.2667 to 0.4000 and claim
-support from 0.9079 to 0.9856 with no deterministic regression on the stateless
-lesson route; #381 extended the check to threaded turns; the lesson slice now measures 0.9952. The run records are
-`docs/runs/2026-12-05-370-three-layer-contract.md`,
-`docs/runs/2026-12-06-373-voice-fixture.md` and
-`docs/runs/2026-12-06-375-claim-validator.md`.
+professor. The larger run scores 0.7714 overall, with Charms 0.8571, DADA 0.7143,
+Herbology 0.9048, Potions 0.5238 and Transfiguration 0.8571. The Potions
+exception does not reproduce at the larger n.
+
+- The route table is lesson 0.9318, answer 1.0000, practice 0.5667 and feedback
+  0.5333; every route clears 0.50, with practice and feedback the weakest.
+- The core teaching shape is 1/45 against a 0 baseline: the body is a shared
+  cited explanation rather than the professor speaking to a student, and that is
+  the recorded core-shape exception.
+- A compact register was measured as the body fix and rejected because it
+  dropped faithfulness to 1/30; #373 did not re-open it, and no framed
+  practice/feedback arm is shipped because the integrated card clears the 0.50
+  per-professor bar on both routes.
+- The #375 validator lifted binary core faithfulness from 0.2667 to 0.4000 and
+  claim support from 0.9079 to 0.9856 with no deterministic regression on the
+  stateless lesson route; #381 extended the check to threaded turns; the lesson
+  slice now measures 0.9952.
+- Run records: `docs/runs/2026-12-05-370-three-layer-contract.md`,
+  `docs/runs/2026-12-06-373-voice-fixture.md` and
+  `docs/runs/2026-12-06-375-claim-validator.md`.
 
 ## Fact IDs and templates
 

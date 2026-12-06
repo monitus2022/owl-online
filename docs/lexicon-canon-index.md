@@ -246,19 +246,22 @@ honest - practice tiers inform membership, they never define it.
 Approval (2026-11-08): the maintainer reviewed the seeded, key-concepts form
 and approved the full draft list at the time - 51 DADA and 11 Charms rows - on
 the grounds that the per-chapter context is rich and classroom evidence is
-scarce. The approved table is compiled, structure-only, to
-`config/lessons/dada.jsonl` and `config/lessons/charms.jsonl` with basis,
-reason, evidence chunk ids, seed counts and approval metadata per row. The
-DADA table was corrected to 53 rows during the materials audit on 2026-11-08:
-three non-DADA rows were struck (`b1 c8`, `b2 c12`, `b2 c13`), five DADA
-rows were added (`b3 c18`, `b5 c22`, `b5 c31`, `b6 c02`, `b7 c06`), and
-non-classroom rows were re-based to `author-pick` with their actual teaching
-context instead of inheriting the year's DADA teacher. The Charms table was
-corrected to 9 rows in the same audit: five non-lesson rows were struck and
-three real Charms scenes were added (`b1 c16`, `b4 c26`, `b6 c24`). The
-coverage report remains the feedback loop: an approved row that seeds
-nothing when the materials are authored is struck then, with the record
-updated.
+scarce.
+
+- The approved table is compiled, structure-only, to
+  `config/lessons/dada.jsonl` and `config/lessons/charms.jsonl` with basis,
+  reason, evidence chunk ids, seed counts and approval metadata per row.
+- The DADA table was corrected to 53 rows during the materials audit on
+  2026-11-08: three non-DADA rows were struck (`b1 c8`, `b2 c12`, `b2 c13`),
+  five DADA rows were added (`b3 c18`, `b5 c22`, `b5 c31`, `b6 c02`, `b7 c06`),
+  and non-classroom rows were re-based to `author-pick` with their actual
+  teaching context instead of inheriting the year's DADA teacher.
+- The Charms table was corrected to 9 rows in the same audit: five non-lesson
+  rows were struck and three real Charms scenes were added (`b1 c16`, `b4 c26`,
+  `b6 c24`).
+- The coverage report remains the feedback loop: an approved row that seeds
+  nothing when the materials are authored is struck then, with the record
+  updated.
 
 Scope-first keeps the problem tractable. A pack declares its topics (the workplan
 already fixes the DADA scope list), so we only ever assign items relevant to
@@ -313,19 +316,21 @@ span must contain the match phrase. `--check-only` summarises an existing
 index; `--sample N` prints a deterministic N-per-class review list with a
 per-edge hash verdict.
 
-Spot-check (ticket Done-when, two parts): the machine-checkable part is done
-and recorded - `scripts/lexicon_report.py --sample 25` printed 25
-both-agreement and 25 forward-only edges from the real corpus, every
-candidate-bearing edge in the sample reported `hash-ok` (for example
-`creature/acromantula` b5c16 -> `b5-c16-0057`, `magic/polyjuice-potion`
-b5c31 -> `b5-c31-0062`) and the rest `no-candidate` (mostly event/place
-entries whose titles are chapter names or formal geography, not verbatim
-phrases). The full-index `verify_edges` pass (0 problems) is the same check
-over everything, not just the sample. The human part - reading the sampled
-quotes against the books, per pilot subject - was not recorded before PR #159
-merged, so this criterion stands as automated-met / human-pending and the read
-is carried into the #128 DADA and Charms authoring review; when it happens it
-will be recorded here.
+Spot-check (ticket Done-when, two parts):
+
+- The machine-checkable part is done and recorded. `scripts/lexicon_report.py
+  --sample 25` printed 25 both-agreement and 25 forward-only edges from the real
+  corpus; every candidate-bearing edge in the sample reported `hash-ok` (for
+  example `creature/acromantula` b5c16 -> `b5-c16-0057`,
+  `magic/polyjuice-potion` b5c31 -> `b5-c31-0062`) and the rest `no-candidate`
+  (mostly event/place entries whose titles are chapter names or formal
+  geography, not verbatim phrases).
+- The full-index `verify_edges` pass (0 problems) is the same check over
+  everything, not just the sample.
+- The human part - reading the sampled quotes against the books, per pilot
+  subject - was not recorded before PR #159 merged, so this criterion stands as
+  automated-met / human-pending and the read is carried into the #128 DADA and
+  Charms authoring review; when it happens it will be recorded here.
 
 Rules as planned: the incantation beats the title as match phrase (rare
 tokens; plural-tolerant word-boundary spans); book-level citations scan the
@@ -353,16 +358,19 @@ the pack builder slices the quote from the corpus at build time.
 
 The spike crawled 55 hand-picked spell/potion entries around the DADA and
 Charms pilot plus 14 chapter pages (gitignored cache under `data/lexicon/`).
-Final parsed result: 343 citations; 274 books-bucket edges, 54 excluded
-(film/play/screenplay/other canon), 15 secondary-books; 0 out-of-range chapter
-codes; 0 fetch or parse failures; 7 unknown tokens queued (SDNY, FWT, BCE,
-BLC, TLC2 and the tale-level `TBB/BR`, `TBB/WHH`); 1 legitimate zero-citation
-page (Wideye Potion, whose references say only "brewable on Pottermore").
-Reverse-tab corroboration over the 14 sampled chapters: 40 magic-family tab
-edges, 24 agreeing with forward edges, 16 reverse-only (entries outside the
-hand-picked 55, as expected). Spot checks agree with the book text: Summoning
-Charm cites GF6 and `Accio!` appears in chunk `b4-c06-0011` of our corpus. The
-parse rules were rebuilt on these observations:
+
+- Final parsed result: 343 citations; 274 books-bucket edges, 54 excluded
+  (film/play/screenplay/other canon), 15 secondary-books; 0 out-of-range chapter
+  codes; 0 fetch or parse failures; 7 unknown tokens queued (SDNY, FWT, BCE,
+  BLC, TLC2 and the tale-level `TBB/BR`, `TBB/WHH`); 1 legitimate zero-citation
+  page (Wideye Potion, whose references say only "brewable on Pottermore").
+- Reverse-tab corroboration over the 14 sampled chapters: 40 magic-family tab
+  edges, 24 agreeing with forward edges, 16 reverse-only (entries outside the
+  hand-picked 55, as expected).
+- Spot checks agree with the book text: Summoning Charm cites GF6 and `Accio!`
+  appears in chunk `b4-c06-0011` of our corpus.
+
+The parse rules were rebuilt on these observations:
 
 - citations live anywhere in the article, not only the references list; prose
   outside the section still carries real citations (Corporeal Patronus carries

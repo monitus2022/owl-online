@@ -1,9 +1,9 @@
-# Portfolio brief
+# Project overview
 
-A grounded, agentic RAG study platform: a chat that answers, sets practice and
-gives formative feedback in five professor voices, plus offline-generated exam
-banks with hybrid grading. The point of the project is the evaluation
-discipline and the full-stack agent, not the corpus.
+A fan-built, grounded, agentic RAG study platform for the Harry Potter novels: a
+chat that answers, sets practice and gives formative feedback in five professor
+voices, plus offline-generated exam banks with hybrid grading. The point of the
+project is the evaluation discipline and the full-stack agent, not the corpus.
 
 - Live app: https://owl.monitus.org
 - API: https://api.monitus.org
@@ -49,17 +49,18 @@ use a labelled set-text fallback.
 
 ## Testing
 
-The contract suite is Playwright against a stub API and the real Vite frontend:
-49 browser cases over the gate, the five rooms, the explicit modes, the
-practice-to-feedback loop, citations, the exam flow and axe. The 2026-12-06
-Tier A live audit ran the live flows at 1000x700 plus a four-viewport layout and
-console matrix, with console and network capture on the route sweep, and failure
-injection (slow 3G, offline, reload mid-stream, back, double send, cookie loss,
-500s).
-All 25 checks pass with no blockers; the only findings are polish: literal
-Markdown in practice and feedback, one exam-rubric grammar slip, and a raw 5xx
-detail in the error alert. This is not a moderated usability study; Tier B is
-out of scope for this portfolio stage. See [the audit record](ux/2026-12-06-tier-a-live-audit.md).
+- Contract suite: Playwright against a stub API and the real Vite frontend, 49
+  browser cases over the gate, the five rooms, the explicit modes, the
+  practice-to-feedback loop, citations, the exam flow and axe.
+- Live audit: the 2026-12-06 Tier A audit ran the live flows at 1000x700 plus a
+  four-viewport layout and console matrix, with console and network capture on
+  the route sweep, and failure injection (slow 3G, offline, reload mid-stream,
+  back, double send, cookie loss, 500s).
+- Result: all 25 checks pass with no blockers. The only findings are polish:
+  literal Markdown in practice and feedback, one exam-rubric grammar slip, and a
+  raw 5xx detail in the error alert.
+- Scope: this is not a moderated usability study; Tier B is out of scope for
+  this stage. See [the audit record](ux/2026-12-06-tier-a-live-audit.md).
 
 ## Decisions and trade-offs
 
@@ -116,7 +117,7 @@ out of scope for this portfolio stage. See [the audit record](ux/2026-12-06-tier
 7. Evidence: show `docs/runs/` and the numbers above. The story is the gated
    evaluation, including the gaps.
 
-## What to say in an interview
+## Design highlights
 
 - Evaluation first: every model, prompt and ranking change has a baseline, a
   gate, a calibration and a committed run record. Failures are recorded, not
@@ -124,8 +125,8 @@ out of scope for this portfolio stage. See [the audit record](ux/2026-12-06-tier
 - Grounded RAG end to end: hybrid retrieval, pack-first lesson selection,
   deterministic citation checks, and a post-generation validator that trades a
   little latency for support.
-- Full-stack ownership: agent graph, providers, API, SSE, web app, Docker,
-  deploy, observability, cost controls and the test suite.
+- Full-stack surface: agent graph, providers, API, SSE, web app, Docker, deploy,
+  observability, cost controls and the test suite.
 - Judgement: the compact-register body was measured and rejected; the threaded
   validator keeps the unvalidated draft as context; the remaining gaps are
   explicit.
