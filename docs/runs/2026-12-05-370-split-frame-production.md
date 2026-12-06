@@ -48,18 +48,19 @@ RAG eval lesson path compose the production frame.
 
 ### Run provenance
 
-The arms table records the representative runs. The RAG iterations below used
-the v0 contract; `140804Z` is the v1 Arm D run. The voice reruns used the old
-30-scenario voice fixture `e08de5cd058b`. They are listed here so every finished
-run has a home.
+The arms table records the representative runs. The Arm C-era iterations below
+ran after v3/Arm B and were not adopted; the v1/v4 three-layer contract
+(`20261205T134059Z`, `20261205T135228Z`) superseded them. `140804Z` is the v1
+Arm D run. The voice reruns used the old 30-scenario voice fixture
+`e08de5cd058b`. They are listed here so every finished run has a home.
 
-| Run | Kind | Result | Disposition |
+| Run | Kind | Result | Why superseded |
 |---|---|---|---|
-| `20261205T100522Z` | RAG | faithfulness 5/30, citation recall 0.9808, multi-turn citation 0.6364 | superseded by v3/Arm B |
-| `20261205T101558Z` | Voice | 35/40 = 0.8750 on the old fixture | voice rerun; superseded by v3 |
-| `20261205T113741Z` | RAG | faithfulness 5/30, citation recall 0.9712, multi-turn 0.5758 / 0.1667 | superseded by v3/Arm B |
-| `20261205T114657Z` | Voice | 28/40 = 0.7000 on the old fixture | voice rerun at 0.7000 (same rate as Arm C; 30-scenario fixture); superseded by v3 |
-| `20261205T115552Z` | RAG | faithfulness 5/30, citation recall 0.9808, multi-turn 0.6061 / 0.2500 | superseded by v3/Arm B |
+| `20261205T100522Z` | RAG | faithfulness 5/30, citation recall 0.9808, multi-turn citation 0.6364 | Arm C-era; not adopted; v1/v4 contract superseded |
+| `20261205T101558Z` | Voice | 35/40 = 0.8750 on the old fixture | voice rerun; not adopted; final v4 bank retained |
+| `20261205T113741Z` | RAG | faithfulness 5/30, citation recall 0.9712, multi-turn 0.5758 / 0.1667 | Arm C-era; not adopted; v1/v4 contract superseded |
+| `20261205T114657Z` | Voice | 28/40 = 0.7000 on the old fixture | voice rerun at the Arm C rate; not adopted; final v4 bank retained |
+| `20261205T115552Z` | RAG | faithfulness 5/30, citation recall 0.9808, multi-turn 0.6061 / 0.2500 | Arm C-era; not adopted; v1/v4 contract superseded |
 | `20261205T140804Z` | RAG (v1) | core faithfulness 1/30 | rejected; reverted (see the three-layer record) |
 
 Arm B was pre-registered on #370 before its run: claim-free v3 frames plus

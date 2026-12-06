@@ -31,8 +31,8 @@ Seven iterations preceded the recorded baseline. The generator and judge were
 pinned; the lesson fixture SHA changed across them (`f7580e6c7b31`,
 `16f5c7b3f6cb`, `703b128ad6c6`, `c6e1915797e9`, `1daac0c1286e`) and the
 multi-turn fixture moved from `9856d2d1fa09` to `1a86ba5c554d`, so the metric
-moves are not attributable to code alone. The recorded baseline `135058Z` is
-the first run on the final fixtures.
+moves are not attributable to code alone. `134656Z` and `135058Z` are the two
+runs on the final fixtures; `135058Z` is the recorded baseline.
 
 | Run | Core faithfulness | Citation recall | Multi-turn citation / comparison | Why superseded |
 |---|---:|---:|---:|---|
@@ -42,7 +42,7 @@ the first run on the final fixtures.
 | `20261112T125848Z` | 2/30 | 0.9038 | 0.5455 / 0.0000 | next iteration (`130542Z`) |
 | `20261112T130542Z` | 2/30 | 0.9231 | 0.5455 / 0.0833 | next iteration (`133009Z`) |
 | `20261112T133009Z` | 2/30 | 0.9231 | 0.6061 / 0.1667 | next iteration (`134656Z`) |
-| `20261112T134656Z` | 2/30 | 0.9231 | 0.5455 / 0.0000 | recorded baseline `135058Z` on the final fixtures |
+| `20261112T134656Z` | 2/30 | 0.9231 | 0.5455 / 0.0000 | next run `135058Z`, the recorded baseline, also on the final fixtures |
 
 ## Lesson
 

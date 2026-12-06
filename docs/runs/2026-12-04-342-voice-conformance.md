@@ -46,7 +46,7 @@ voice-match dimension; the voice run below supersedes them for the gate.
 | Run | Kind | Result | Why superseded |
 |---|---|---|---|
 | `20261204T121616Z` | Conformance | 32 scenarios, 1 sample, 10 candidate judged (11 baseline), no `voice_score` | next voice run (`123524Z`) |
-| `20261204T121732Z` | Conformance | 32 scenarios, 1 sample, 10 candidate judged (11 baseline), no `voice_score` | next voice run (`123845Z`) |
+| `20261204T121732Z` | Conformance | 32 scenarios, 1 sample, 10 candidate judged (11 baseline), no `voice_score` | next voice run (`123524Z`) |
 
 ## Voice match
 

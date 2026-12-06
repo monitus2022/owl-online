@@ -15,8 +15,8 @@ history of how the RAG strategy moved over the sprint.
 - List every run id a ticket used in its record and Runs-table row, including
   superseded iterations, with what it measured and why it was superseded.
   This rule covers the JSON eval artifacts (`eval/results/*.json`); the 15 V2
-  CSV runs from 2026-11-04/05/06 predate the convention and are covered in
-  aggregate by the V2 D1/D3 records.
+  CSV runs from 2026-11-04/05/06 predate the convention and are not re-listed,
+  since the V2 D1-D7 and multibook records cover those experiments in aggregate.
 - An experiment record may cover several run ids when it compares
   configurations; list every id in the table and link the same record.
 - Record files are committed. Timestamped CSVs stay local and gitignored, so the
