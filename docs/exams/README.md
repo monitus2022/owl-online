@@ -163,16 +163,19 @@ expire an attempt, and grades a late submission exactly like an immediate one.
 The attempt is persisted before it is returned, so a reload is stable and a
 repeated grade returns the stored result without a second judge call. Grading
 also stores the submitted answers with the grade so a result can be audited.
-The grade response carries the MCQ key, per-question marks, model answer,
-feedback, criteria and the band. `model_answer` is the stored, reviewed
-expected answer, not a runtime generation; the web client labels it as the
-expected answer. For a short answer, the judge's `feedback` is a short comment
-the web client presents as the professor's note speaking to the student; a
-blank answer uses the deterministic no-answer text as the note. Each criterion
-`reason` is shown as a marking note. MCQ feedback is the deterministic grader
-text, and a kept-back answer shows its state in place of the note. The judge
-prompt itself is unchanged. An unresolved judge result sets `needs_review` and
-leaves the total and band null.
+
+- The grade response carries the MCQ key, per-question marks, model answer,
+  feedback, criteria and the band.
+- `model_answer` is the stored, reviewed expected answer, not a runtime
+  generation; the web client labels it as the expected answer.
+- For a short answer, the judge's `feedback` is a short comment the web client
+  presents as the professor's note speaking to the student; a blank answer uses
+  the deterministic no-answer text as the note.
+- Each criterion `reason` is shown as a marking note. MCQ feedback is the
+  deterministic grader text, and a kept-back answer shows its state in place of
+  the note.
+- The judge prompt itself is unchanged. An unresolved judge result sets
+  `needs_review` and leaves the total and band null.
 
 Attempts are scoped to the signed anonymous session cookie. The list route
 returns only the current session's graded attempts, and fetching or grading
@@ -240,22 +243,26 @@ The DADA judge is not bit-stable.
 - Records: `docs/runs/2026-11-13-273-dada-calibration-rebaseline.md` and
   `docs/runs/2026-11-13-275-dada-median-calibration.md`.
 
-The partial band is per subject because the rubrics differ. DADA and Charms use
-3/2, Potions uses 4/2-3, and Transfiguration and Herbology used only 4/0 (correct
-core, completeness omitted entirely). #279 adds a `partial_mid` case to the last
-two wherever the completeness rubric names two separable elements that the
-item's required points operationalise, scoring the one-element answer 4/2; single-clause rubrics keep 4/0. The mid-band is a
-diagnostic slice, not part of the gate: the gate keeps the 24 established cases
-and the mid-band is reported separately. On the gated slice Transfiguration is
-exact 0.9167, adjacent 1.0000, MAE 0.0833 (26 cases overall) and Herbology is
-exact 0.9583, adjacent 0.9583, MAE 0.0833 (28 cases overall), both from a median
-of three passes. The #279 median mid-band agreement is 0.5000 exact and 0.5000
-adjacent on both subjects, but the same-prompt #281 baseline drew 0.7500 for
-Herbology, so even the mid-band baseline is session-unstable: the judge awards
-the half mark (2/4) on only part of the one-element answers, and which part
-varies. That instability is why the slice does not gate yet. Records:
-`docs/runs/2026-11-14-279-transfiguration-midband-calibration.md` and
-`docs/runs/2026-11-14-279-herbology-midband-calibration.md`.
+The partial band is per subject because the rubrics differ.
+
+- DADA and Charms use 3/2; Potions uses 4/2-3; Transfiguration and Herbology
+  used only 4/0 (correct core, completeness omitted entirely).
+- #279 adds a `partial_mid` case to the last two wherever the completeness
+  rubric names two separable elements that the item's required points
+  operationalise, scoring the one-element answer 4/2; single-clause rubrics keep
+  4/0.
+- The mid-band is a diagnostic slice, not part of the gate: the gate keeps the
+  24 established cases and the mid-band is reported separately.
+- On the gated slice Transfiguration is exact 0.9167, adjacent 1.0000, MAE
+  0.0833 (26 cases overall) and Herbology is exact 0.9583, adjacent 0.9583, MAE
+  0.0833 (28 cases overall), both from a median of three passes.
+- The #279 median mid-band agreement is 0.5000 exact and 0.5000 adjacent on both
+  subjects, but the same-prompt #281 baseline drew 0.7500 for Herbology, so even
+  the mid-band baseline is session-unstable: the judge awards the half mark (2/4)
+  on only part of the one-element answers, and which part varies. That
+  instability is why the slice does not gate yet.
+- Records: `docs/runs/2026-11-14-279-transfiguration-midband-calibration.md` and
+  `docs/runs/2026-11-14-279-herbology-midband-calibration.md`.
 
 | Subject | Partial band | Partial total (of 8) | Mid-band source |
 |---|---|---:|---|

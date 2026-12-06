@@ -848,45 +848,55 @@ the other four cards merge over `config/personas/spine.toml`. The cards are the
 source of truth; `docs/persona.md` and `docs/personas.md` are the human copy.
 
 The answer path composes the opener, the grounded core, the card grounding
-rules and the closer, so citations and abstention still apply. Practice and
-feedback compose the same `voice_lines()` behind one identity: the generic coach line is omitted when a
-card is active, so a prompt never carries two identities. The grounding rules
-are evidence-scoped: pack-backed practice names the lesson notes and omits the
-answer-path facts line, while the corpus paths and feedback keep the book
-excerpts. The suffix also carries the optional `humour`, `signature`,
-`pet_peeve` and reviewed `examples` when the card sets them (#340). Tone and
-pacing default to the shared spine and a card may override either; the
-boundaries, school facts, exam refusals, policy meta topics and abstention
-refusal stay with the spine, and the merged loader rejects a card that reaches
-for a shared section, a shared policy meta topic or the refusal.
-A card without the optional fields produces the same lines as before #340, so
-the eval baselines do not drift. The persona never adds facts to a grounded
-answer; scripted meta replies state reviewed setting facts from the card. Scripted
-meta and personal replies are not generated, so the professor cannot invent a
-date, a rule or a fact while introducing himself. When a grounded answer
-abstains, the persona-on path replaces only the user-facing line with the card's
-in-world refusal; the `abstained` flag and empty citations are unchanged. The
-card also carries a public-history boundary: the professor knows the war and
-post-war outline as public history, but a detail still cites the book chunks and
-he does not claim private knowledge of the people named in the book chunks.
+rules and the closer, so citations and abstention still apply.
+
+- Practice and feedback compose the same `voice_lines()` behind one identity:
+  the generic coach line is omitted when a card is active, so a prompt never
+  carries two identities.
+- The grounding rules are evidence-scoped: pack-backed practice names the
+  lesson notes and omits the answer-path facts line, while the corpus paths and
+  feedback keep the book excerpts.
+- The suffix also carries the optional `humour`, `signature`, `pet_peeve` and
+  reviewed `examples` when the card sets them (#340).
+- Tone and pacing default to the shared spine and a card may override either;
+  the boundaries, school facts, exam refusals, policy meta topics and abstention
+  refusal stay with the spine, and the merged loader rejects a card that reaches
+  for a shared section, a shared policy meta topic or the refusal.
+- A card without the optional fields produces the same lines as before #340, so
+  the eval baselines do not drift.
+- The persona never adds facts to a grounded answer; scripted meta replies state
+  reviewed setting facts from the card. Scripted meta and personal replies are
+  not generated, so the professor cannot invent a date, a rule or a fact while
+  introducing himself.
+- When a grounded answer abstains, the persona-on path replaces only the
+  user-facing line with the card's in-world refusal; the `abstained` flag and
+  empty citations are unchanged.
+- The card also carries a public-history boundary: the professor knows the war
+  and post-war outline as public history, but a detail still cites the book
+  chunks and he does not claim private knowledge of the people named in the book
+  chunks.
 
 The registry loads five cards: the DADA seed plus Potions, Transfiguration,
-Charms and Herbology. The four non-DADA cards are merged over a shared policy
-spine, and DADA remains the standalone seed. The API and graph select
-the request subject's card from the registry, so a Charms request uses Professor
-Raman and a DADA request uses Professor Crane. The contract gates resolve the
-request subject's card (#219/#222), and each room's name, address and subject
-cues are built from its own card (#341), so a DADA-only cue does not fire in
-another room. An unknown subject is a `422`. The flag
-stays site-wide, and `GET /v1/subjects` reports `persona_subjects` and
-`lesson_subjects`. The card and the doc change together;
-`tests/test_personas.py` asserts every card has every meta topic and the shared
-boundaries, and `tests/test_persona.py` keeps the DADA variant table aligned.
-The scripted meta, greeting, personal and abstention replies carry a reviewed
-variant bank; one phrasing is chosen at random per request, and the facts,
-boundaries and `abstained` flag are identical across variants. Each card writes
-its own greeting and personal reply in the professor's voice; the abstention
-refusal and the policy meta topics stay shared with the spine (#354).
+Charms and Herbology.
+
+- The four non-DADA cards are merged over a shared policy spine, and DADA
+  remains the standalone seed.
+- The API and graph select the request subject's card from the registry, so a
+  Charms request uses Professor Raman and a DADA request uses Professor Crane.
+- The contract gates resolve the request subject's card (#219/#222), and each
+  room's name, address and subject cues are built from its own card (#341), so a
+  DADA-only cue does not fire in another room. An unknown subject is a `422`.
+- The flag stays site-wide, and `GET /v1/subjects` reports `persona_subjects` and
+  `lesson_subjects`.
+- The card and the doc change together; `tests/test_personas.py` asserts every
+  card has every meta topic and the shared boundaries, and
+  `tests/test_persona.py` keeps the DADA variant table aligned.
+- The scripted meta, greeting, personal and abstention replies carry a reviewed
+  variant bank; one phrasing is chosen at random per request, and the facts,
+  boundaries and `abstained` flag are identical across variants.
+- Each card writes its own greeting and personal reply in the professor's voice;
+  the abstention refusal and the policy meta topics stay shared with the spine
+  (#354).
 
 The suffix applies to the single-pass answer path. `OWL_MULTI_BOOK` and
 `OWL_PERSONA` together are unsupported until the multi-book path lands; the

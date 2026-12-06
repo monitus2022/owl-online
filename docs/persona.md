@@ -99,18 +99,23 @@ professor's background, the Auror pathway, boundaries, and a bare greeting.
 The exam, syllabus and grading answers are refusals: no format, no contents, no
 marking scheme.
 
-Routing: in the DADA room, the deterministic router recognises "who are you",
-the professor's name and title variants ("Professor Alistair Crane", "Prof.
-Crane"), background forms ("tell me about Professor Crane", "Professor Crane's
-background"), and fuzzy spellings of Crane, Alistair and Professor. The
-per-subject name and address forms for the other rooms are in
-`docs/personas.md`. Subject-definition questions
-("what is DADA", "what is Defence Against the Dark Arts", "what does DADA mean")
-route to the subject reply; a book-context form such as "What is DADA at
-Hogwarts?" stays on the answer path. Book characters such as Professor Snape
-stay on the answer path. A measured, evidence-gated LLM fallback for the
-residual ambiguous questions is delivered in #184 behind `OWL_INTENT_CLASSIFIER`;
-it handles only what the deterministic gates leave at abstain.
+Routing: in the DADA room, the deterministic router recognises:
+
+- "who are you";
+- the professor's name and title variants ("Professor Alistair Crane", "Prof.
+  Crane");
+- background forms ("tell me about Professor Crane", "Professor Crane's
+  background");
+- fuzzy spellings of Crane, Alistair and Professor.
+
+The per-subject name and address forms for the other rooms are in
+`docs/personas.md`. Subject-definition questions ("what is DADA", "what is
+Defence Against the Dark Arts", "what does DADA mean") route to the subject
+reply; a book-context form such as "What is DADA at Hogwarts?" stays on the
+answer path. Book characters such as Professor Snape stay on the answer path. A
+measured, evidence-gated LLM fallback for the residual ambiguous questions is
+delivered in #184 behind `OWL_INTENT_CLASSIFIER`; it handles only what the
+deterministic gates leave at abstain.
 
 The #216 target is the contract and authority model in
 `docs/routing-contracts.md`. Policy, closed facts and teaching are separate
@@ -281,20 +286,24 @@ The five founders share one policy spine. The registry loads the DADA seed from
 The shared spine in `config/personas/spine.toml` carries the school facts, the
 exam/syllabus/grading refusals, the public-history boundary, the Auror pathway,
 the fallback tone and pacing, the fallback greeting, a fallback personal reply
-and the abstention line. The Auror lore entry is `subject = "all"` so every
-department can cite the same pathway. Each card sets its own identity, role,
-register values where they differ, subject definition, teaching stance,
-professor background, greeting and personal reply; tone and pacing fall back to
-the spine when the card omits them. The registry is loaded at
-startup and exposed as `PERSONAS`; `PERSONA` remains the DADA alias. The API and
-graph select the request subject's card, so a Charms request uses Professor
-Raman and a DADA request uses Professor Crane. The contract gates resolve the
-request subject's card (#219/#222), and each room's name, address and meta cues
-are built from its own card (#341); a DADA name does not fire in another room.
-Tier 2 composition stays
-bounded by the lore pack entries for that professor's subject; persona facts
-about the school and founders live in the shared lore entries, not in five
-prompt files that can drift apart.
+and the abstention line.
+
+- The Auror lore entry is `subject = "all"` so every department can cite the
+  same pathway.
+- Each card sets its own identity, role, register values where they differ,
+  subject definition, teaching stance, professor background, greeting and
+  personal reply; tone and pacing fall back to the spine when the card omits
+  them.
+- The registry is loaded at startup and exposed as `PERSONAS`; `PERSONA` remains
+  the DADA alias.
+- The API and graph select the request subject's card, so a Charms request uses
+  Professor Raman and a DADA request uses Professor Crane.
+- The contract gates resolve the request subject's card (#219/#222), and each
+  room's name, address and meta cues are built from its own card (#341); a DADA
+  name does not fire in another room.
+- Tier 2 composition stays bounded by the lore pack entries for that professor's
+  subject; persona facts about the school and founders live in the shared lore
+  entries, not in five prompt files that can drift apart.
 
 ## Changelog
 

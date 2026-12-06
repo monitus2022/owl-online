@@ -25,16 +25,19 @@ key, not an identity: anyone who knows the id can continue that thread while the
 API process lives. The frontend keeps the id in `sessionStorage` and never puts
 it in a URL.
 
-The trace sink caps its optional file at 20 MB and keeps one rotated file. The
-usage log line is the one in `app/main.py`; it never includes the question or
-the answer. The trace emits prompt hashes and lengths and, on the router span,
-`question_chars`; not the text. The exact answer cache is in process memory and
-disappears on restart; it is not a chat record and has no per-session key. When
-memory is enabled, a request with a `thread_id` is not cached, because the same
-question can mean different things after different turns; with
-`OWL_MEMORY_ENABLED=false` the request is stateless and cacheable. The judge
-cache is an operator-managed file keyed by bank, item and answer hash; it
-does not store the raw answer, but its feedback may quote it.
+The trace sink caps its optional file at 20 MB and keeps one rotated file.
+
+- The usage log line is the one in `app/main.py`; it never includes the question
+  or the answer.
+- The trace emits prompt hashes and lengths and, on the router span,
+  `question_chars`; not the text.
+- The exact answer cache is in process memory and disappears on restart; it is
+  not a chat record and has no per-session key.
+- When memory is enabled, a request with a `thread_id` is not cached, because the
+  same question can mean different things after different turns; with
+  `OWL_MEMORY_ENABLED=false` the request is stateless and cacheable.
+- The judge cache is an operator-managed file keyed by bank, item and answer
+  hash; it does not store the raw answer, but its feedback may quote it.
 
 The student name is kept by the browser, not by the API. The welcome gate
 writes it to `localStorage` under `owl.student.name`; the frontend sends it as

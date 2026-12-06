@@ -82,22 +82,24 @@ page describes what comes next and why.
 - The Lexicon canon index (#125-#128) is the feed for the B1 packs: an
   item/concept-to-chapter mapping harvested as structure only from
   hp-lexicon.org, resolved to chunk candidates in our index. The plan of
-  record is `docs/lexicon-canon-index.md`. The chain has landed: the #125
-  spike merged as PR #130, the #126 full harvest as PR #148 (4,993 entries
-  plus all 199 novel chapters, 22,797 valid books edges, 3 flagged broken-href
-  edges, 3 page failures, all site meta pages; results and the chapter-title
-  cross-check are in the plan doc's Harvest results) and the #127 resolver as
-  PR #159 (19,747 canon edges joined and resolved to 22,611 retained chunk
-  candidates - id + text hash + span, in-pool, 0 integrity failures enforced
-  by the build itself, 0 skipped urls - with agreement labels and the sidebar
-  disagreement queue recorded; see the Resolver results section). The
-  resolver's spot-check is machine-checked and recorded; the human read of the
-  sampled quotes was not recorded before that merge, so the criterion stays
-  automated-met / human-pending and carried into the five pack authoring
-  reviews. #128 (pack wiring: concept seeding, reference and source-ref
-  prefill, chapter-to-subject lesson table) has all five O.W.L. packs published
-  at 1.0.0; reference prefill and queue reporting remain; the #87 pack schema
-  and validator landed with PR #153.
+  record is `docs/lexicon-canon-index.md`.
+  - The #125 spike merged as PR #130.
+  - The #126 full harvest merged as PR #148: 4,993 entries plus all 199 novel
+    chapters, 22,797 valid books edges, 3 flagged broken-href edges, 3 page
+    failures, all site meta pages. Results and the chapter-title cross-check are
+    in the plan doc's Harvest results.
+  - The #127 resolver merged as PR #159: 19,747 canon edges joined and resolved
+    to 22,611 retained chunk candidates (id + text hash + span, in-pool, 0
+    integrity failures enforced by the build itself, 0 skipped urls), with
+    agreement labels and the sidebar disagreement queue recorded.
+  - The resolver's spot-check is machine-checked and recorded; the human read of
+    the sampled quotes was not recorded before that merge, so the criterion
+    stays automated-met / human-pending and carried into the five pack authoring
+    reviews.
+  - #128 (pack wiring: concept seeding, reference and source-ref prefill,
+    chapter-to-subject lesson table) has all five O.W.L. packs published at
+    1.0.0; reference prefill and queue reporting remain.
+  - The #87 pack schema and validator landed with PR #153.
 - The served exam paper (#193) is built; all five packs are at 1.0.0 and all
   five exam banks are published (DADA 1.1.0, the other four 1.0.0),
   mixed-scope lesson answers are delivered (#177, PR #199),
@@ -290,20 +292,26 @@ bank and hybrid grader on top of them.
 
 Status: schema and validation merged on #87 (PR #153:
 `app/knowledge/taxonomy.py`, `materials.py`, `packs.py`, `OWL_SUBJECTS_PATH`,
-23 tests): the 12-subject taxonomy, Topic/Concept/Material/SourceRef/
-ReferenceLink records, the `data/subjects/<subject>/` layout, the
-deterministic corpus-join validator and the rebuild fingerprint. The
-chapter-to-subject lesson tables for the five O.W.L. pilots are approved and
-compiled at `config/lessons/` (2026-11-08; extended 2026-11-10). The DADA pilot pack is
-authored, reviewed and published: 25 materials, 21 concepts, 4 topics,
-version 1.0.0, fingerprint `e7139cbcc23eaa5c`, and `GET /v1/subjects`
-serves published packs. The pack validation record is
-`docs/packs/dada-1.0.0.md`. The Charms pack is published at 1.0.0: 50 materials, 49 concepts, 7 topics,
-fingerprint `12e1ee2fe077a004`; the record is `docs/packs/charms-1.0.0.md`.
-Potions (34/34/6), Transfiguration (34/29/6) and Herbology (33/31/6) are also
-published at 1.0.0 with records under `docs/packs/`. Remaining on #87:
-reference prefill, queue reporting and coverage maintenance (#128). The canon-index coverage summary is `scripts/lexicon_report.py`;
-per-subject pack coverage remains part of #87.
+23 tests). That covers:
+
+- the 12-subject taxonomy;
+- Topic/Concept/Material/SourceRef/ReferenceLink records;
+- the `data/subjects/<subject>/` layout;
+- the deterministic corpus-join validator and the rebuild fingerprint.
+
+The chapter-to-subject lesson tables for the five O.W.L. pilots are approved and
+compiled at `config/lessons/` (2026-11-08; extended 2026-11-10).
+
+- DADA is authored, reviewed and published: 25 materials, 21 concepts, 4 topics,
+  version 1.0.0, fingerprint `e7139cbcc23eaa5c`, and `GET /v1/subjects` serves
+  published packs. The record is `docs/packs/dada-1.0.0.md`.
+- Charms is published at 1.0.0: 50 materials, 49 concepts, 7 topics, fingerprint
+  `12e1ee2fe077a004`; the record is `docs/packs/charms-1.0.0.md`.
+- Potions (34/34/6), Transfiguration (34/29/6) and Herbology (33/31/6) are also
+  published at 1.0.0 with records under `docs/packs/`.
+- Remaining on #87: reference prefill, queue reporting and coverage maintenance
+  (#128). The canon-index coverage summary is `scripts/lexicon_report.py`;
+  per-subject pack coverage remains part of #87.
 
 Lesson mode's stateless first slice (#166) answers from the pack behind
 `OWL_LESSON_MODE`: the selector embeds the material texts in memory at startup,
