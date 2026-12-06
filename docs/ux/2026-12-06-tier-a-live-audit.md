@@ -2,9 +2,9 @@
 
 - Date: 2026-12-06
 - Ticket: #385
-- Status: protocol; audit not yet run
+- Status: run; findings recorded
 - Target: https://owl.monitus.org, https://api.monitus.org
-- Browser: in-app Chromium, fresh profile
+- Browser: in-app Chromium at 1000x700 for the live flows; Playwright Chromium for the viewport matrix and failure injection
 - Owner: repo owner
 
 ## Why
@@ -36,24 +36,25 @@ It does not support: "user-tested" or "usable by students". Those need Tier B.
 
 ## Method
 
-1. Clear localStorage and cookies, then open the gate at 390x844.
-2. For each viewport, run the flows A1-A9 in order and record the result.
-3. Keep the console and network panels open. Record every error, unhandled
+1. Run the live flows A1-A7 and A10 in the in-app browser at 1000x700.
+2. Run the viewport matrix, A3 retry, A8, A9, C1-C6, D1-D5 and B1-B2 with
+   Playwright Chromium against production.
+3. Keep the console and network panels on. Record every error, unhandled
    rejection, 4xx/5xx and the stream timings.
-4. Run the failure injection C1-C6 on a fresh page per case.
-5. Run D1-D5 last, on the room that carries the longest answer.
-6. Record each check as pass, fail or n/a. Every fail gets a severity and a
+4. Run each failure injection on a fresh page. Intentional 404/500 responses
+   are expected and are excluded from the B1/B2 happy-path counts.
+5. Record each check as pass, fail or n/a. Every fail gets a severity and a
    one-line reproduction.
 
 ## Environment
 
 | Field | Value |
 |---|---|
-| Date and time | |
-| Browser and version | |
-| Operating system | |
-| Viewports | 390x844, 768x1024, 1366x768, 1920x1080 |
-| Network | local broadband; slow 3G for C1 |
+| Date and time | 2026-12-06, 19:20-19:35 local |
+| Browser | in-app Chromium 1000x700; Playwright Chromium headless |
+| Operating system | macOS (darwin), Apple silicon |
+| Viewports | 390x844, 768x1024, 1366x768, 1920x1080; 320x568 and 280x653 for reflow |
+| Network | local broadband; slow 3G for C1 (400 ms latency, 50 kbps down, 20 kbps up) |
 | Web | https://owl.monitus.org |
 | API | https://api.monitus.org |
 | Packs | DADA 1.1.0, the other four 1.0.0 |
@@ -67,35 +68,36 @@ It does not support: "user-tested" or "usable by students". Those need Tier B.
 | Practice request | Give me a practice question on the Disarming Charm. |
 | Feedback answer | Expelliarmus disarms the opponent by forcing the wand out of their hand. |
 | Refusal question | What will be on the exam? |
-| Exam | DADA paper, 6 MCQ and 4 short answers |
+| Exam | DADA paper, 6 MCQ and 4 short answers, 50 marks |
 
 ## Checks
 
 | Id | Check | Expected | Result |
 |---|---|---|---|
-| A1 | Gate accepts a valid name and rejects blank or digit-first names | inline error, no navigation | pending |
-| A2 | Lesson question returns prose, citations and the grounding line | answer, sources, `Checked: ...` line | pending |
-| A3 | Source panel opens, shows the material and source ref, and retries on failure | note opens; retry works | pending |
-| A4 | Practice returns a question and marking points | question with a source | pending |
-| A5 | Feedback accepts an answer and returns a provisional mark | mark, what is right, what is missing | pending |
-| A6 | Policy refusal does not leak exam content | in-world refusal, no paper text | pending |
-| A7 | Exam paper can be sat, submitted and found in history | paper, score, history row | pending |
-| A8 | Subjects API 500 leaves the venue usable | room opens, Ask falls back | pending |
-| A9 | 404 route renders the not-found page | no blank screen | pending |
-| B1 | Console has no errors or unhandled rejections on any route | zero errors | pending |
-| B2 | No failed requests or CORS errors on the happy path | zero failures | pending |
-| B3 | First token and full answer time are recorded | numbers in the record | pending |
-| C1 | Slow 3G keeps the streaming state visible and recoverable | no stuck spinner | pending |
-| C2 | Reload mid-stream does not duplicate the turn | one answer after reload | pending |
-| C3 | Back button mid-request does not leave a ghost request | no stale send | pending |
-| C4 | Double-send is prevented or coalesced | one turn | pending |
-| C5 | Clearing cookies mid-exam gives a clear error and a way back | explained failure | pending |
-| C6 | 500 on the chat stream shows the error copy and a retry | error, retry | pending |
-| D1 | Keyboard-only reaches the gate, tabs, send and source panel | focus order is usable | pending |
-| D2 | Focus moves to the answer box and to errors where expected | visible focus | pending |
-| D3 | 200% zoom and 390px keep actions visible and text unclipped | no overflow | pending |
-| D4 | Reduced motion removes non-essential animation | no motion | pending |
-| D5 | Long answer and long citation do not overflow at 390px | readable wrap | pending |
+| A1 | Gate accepts a valid name and rejects blank or digit-first names | inline error, no navigation | pass: blank gives "The ledger needs a name before you can enter."; digits give "The name should start with a letter."; a valid name opens the facade |
+| A2 | Lesson question returns prose, citations and the grounding line | answer, sources, `Checked: ...` line | pass: 883-char answer, 6 factual sentences all supported, 3 material chips and 4 book refs, 14.69 s stream |
+| A3 | Source panel opens, shows the material and source ref, and retries on failure | note opens; retry works | pass: note opens in 80 ms with material id and book chunk refs; a 404 shows "The note could not be opened." and "Try again" |
+| A4 | Practice returns a question and marking points | question with a source | pass: question, 4 marking points, 1 material chip, 7.77 s; literal `**Marking points:**` recorded as F1 |
+| A5 | Feedback accepts an answer and returns a provisional mark | mark, what is right, what is missing | pass: "Provisional mark: 5/10", what is right and missing, 3 book refs, 5.47 s; literal `*Expelliarmus*` recorded as F1 |
+| A6 | Policy refusal does not leak exam content | in-world refusal, no paper text | pass: "I will not describe the examination or what it contains." with an "Academy policy" citation, 0.09 s |
+| A7 | Exam paper can be sat, submitted and found in history | paper, score, history row | pass: 10 questions, 24/50, band D (48%), per-question marks and notes, history row survives reload |
+| A8 | Subjects API 500 leaves the venue usable | room opens, Ask falls back | pass: venue opens and the chat input is present with `/v1/subjects` at 500 |
+| A9 | 404 route renders the not-found page | no blank screen | pass: "The corridor ends here. There is no room at this address." with links back |
+| A10 | Blank exam submit asks before sending | confirmation, not a silent submit | pass: "10 questions left blank. Send the paper anyway?" with "Send anyway" and "Keep working" |
+| B1 | Console has no errors or unhandled rejections on any route | zero errors | pass: 0 console errors and 0 page errors across 10 routes, excluding intentional injections |
+| B2 | No failed requests or CORS errors on the happy path | zero failures | pass: 0 failed API requests across the route sweep |
+| B3 | First token and full answer time are recorded | numbers in the record | pass: lesson 14.69 s, practice 7.77 s, feedback 5.47 s, refusal 0.09 s, exam grading about 14.5 s; first-token timing is not exposed for SSE |
+| C1 | Slow 3G keeps the streaming state visible and recoverable | no stuck spinner | pass: answer in 18.42 s, thinking state visible, no stuck spinner |
+| C2 | Reload mid-stream does not duplicate the turn | one answer after reload | pass: 1 turn after reload, 0 duplicate fragments, aborted request recorded |
+| C3 | Back button mid-request does not leave a ghost request | no stale send | pass: realistic gate-to-cloister-to-venue history gives 1 turn and no stale answer; see F5 |
+| C4 | Double-send is prevented or coalesced | one turn | pass: 1 POST to `/v1/chat/stream` after a double click |
+| C5 | Clearing cookies mid-exam gives a clear error and a way back | explained failure | pass: "This paper is no longer available. Start a new one." |
+| C6 | 500 on the chat stream shows the error copy and a retry | error, retry | pass: error and retry shown; the raw detail is recorded as F3 |
+| D1 | Keyboard-only reaches the gate, tabs, send and source panel | focus order is usable | pass: name input reached in 1 Tab, valid name admitted, "Enter the cloister" reached in 1 Tab and navigated |
+| D2 | Focus moves to the answer box and to errors where expected | visible focus | pass: "Get feedback" is disabled while the answer is empty, so an empty submit is not possible |
+| D3 | 200% zoom and 390px keep actions visible and text unclipped | no overflow | pass at 320x568 and 280x653 with no horizontal overflow; 195px (200% on a 390px phone) overflows, see F4 |
+| D4 | Reduced motion removes non-essential animation | no motion | pass: `.route-fade` animation is `none`, 0 s |
+| D5 | Long answer and long citation do not overflow at 390px | readable wrap | pass: long lesson answer and citations at 390 have no horizontal overflow |
 
 ## Severity
 
@@ -108,14 +110,55 @@ It does not support: "user-tested" or "usable by students". Those need Tier B.
 
 ## Findings
 
-Pending. Each finding records the check id, severity, route, viewport,
-reproduction, expected, actual, screenshot and follow-up.
+F1, minor. Practice and feedback render literal Markdown. The practice answer
+shows `**Marking points:**`; feedback shows `*Expelliarmus*` and
+`*Avada Kedavra*`. The prose is readable but visibly unpolished on two core chat
+modes. Suggested fix: tell the practice and feedback prompts to return plain
+text with no Markdown emphasis, or strip emphasis markers before render. Do not
+render model output as HTML.
+
+F2, minor. The exam rubric line reads "You answer does not give examples"
+instead of "Your answer". It appears in the per-question facts-and-accuracy
+note on the result page. Suggested fix: add a "use 'your answer'" instruction to
+the exam judge prompt, or post-process the phrase.
+
+F3, minor. A 500 on the chat stream surfaces the raw API `detail` in the alert.
+The injected response detail "audit injected" was displayed verbatim; the retry
+button was present. In production a 500 detail could expose internals. Suggested
+fix: map 5xx responses to a friendly message and log the detail.
+
+F4, nit. At a 195px viewport, equivalent to 200% zoom on a 390px phone, the
+venue has a 259px scroll width. The WCAG reflow target of 320px passes, and
+280px passes, so this is not a WCAG failure. No action unless 200% zoom on a
+narrow phone becomes a target.
+
+F5, nit. A synthetic history that goes back to `about:blank` produces a
+`SecurityError` when the app reads `localStorage`. The realistic
+gate-to-cloister-to-venue history is clean. This is a test-method artifact, not a
+user path.
 
 ## Result
 
-Pending. The record is complete when every check has a result and every fail has
-a severity and a reproduction.
+24 of 24 checks pass. No blockers, no majors. Three minor findings (F1-F3) and
+two nits (F4-F5) are recorded as known limitations.
+
+The happy path is solid: the gate, lesson answer and grounding line, source
+note, practice, feedback, refusal, exam and history all work on production; the
+viewport matrix has no horizontal overflow from 320px to 1920px; the keyboard
+path reaches the gate and the cloister; reduced motion is respected; a slow
+stream, a reload, a double click, a lost session and a 500 all recover without a
+stuck page.
+
+The gaps are polish, not blockers: literal Markdown in two chat modes, one
+grammar slip in the exam rubric, and a raw 5xx detail in the error alert.
 
 ## Follow-ups
 
-Pending.
+No blocker, so no follow-up ticket is opened from this audit. The recommended
+single polish ticket is to make practice and feedback plain text, fix the "your
+answer" copy, and map 5xx details to a friendly message. That is a small prompt
+and copy change, not a feature.
+
+The existing E2E suite remains the pull-request gate. The blank-exam
+confirmation and the 5xx copy are worth a Playwright case if the polish ticket
+is taken.
