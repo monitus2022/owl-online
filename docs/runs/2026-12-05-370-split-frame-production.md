@@ -48,18 +48,19 @@ RAG eval lesson path compose the production frame.
 
 ### Run provenance
 
-The arms table records the representative runs. These additional iterations
-used the same v0 contract and fixture; they are listed here so every finished
+The arms table records the representative runs. The RAG iterations below used
+the v0 contract; `140804Z` is the v1 Arm D run. The voice reruns used the old
+30-scenario voice fixture `e08de5cd058b`. They are listed here so every finished
 run has a home.
 
 | Run | Kind | Result | Disposition |
 |---|---|---|---|
-| `20261205T100522Z` | RAG | faithfulness 5/30, citation recall 0.9808, multi-turn citation 0.6364 | v0 RAG iteration (5/30) |
-| `20261205T101558Z` | Voice | 35/40 = 0.8750 on the old fixture | voice arm rerun |
-| `20261205T113741Z` | RAG | faithfulness 5/30, citation recall 0.9712, multi-turn 0.5758 / 0.1667 | v0 RAG iteration (5/30) |
-| `20261205T114657Z` | Voice | 28/40 = 0.7000 on the old fixture | voice arm rerun (matches Arm C 0.7000) |
-| `20261205T115552Z` | RAG | faithfulness 5/30, citation recall 0.9808, multi-turn 0.6061 / 0.2500 | v0 RAG iteration (5/30) |
-| `20261205T140804Z` | RAG (v1) | core faithfulness 1/30 | Arm D, rejected; see the three-layer record |
+| `20261205T100522Z` | RAG | faithfulness 5/30, citation recall 0.9808, multi-turn citation 0.6364 | superseded by v3/Arm B |
+| `20261205T101558Z` | Voice | 35/40 = 0.8750 on the old fixture | voice rerun; superseded by v3 |
+| `20261205T113741Z` | RAG | faithfulness 5/30, citation recall 0.9712, multi-turn 0.5758 / 0.1667 | superseded by v3/Arm B |
+| `20261205T114657Z` | Voice | 28/40 = 0.7000 on the old fixture | voice rerun at 0.7000 (same rate as Arm C; 30-scenario fixture); superseded by v3 |
+| `20261205T115552Z` | RAG | faithfulness 5/30, citation recall 0.9808, multi-turn 0.6061 / 0.2500 | superseded by v3/Arm B |
+| `20261205T140804Z` | RAG (v1) | core faithfulness 1/30 | rejected; reverted (see the three-layer record) |
 
 Arm B was pre-registered on #370 before its run: claim-free v3 frames plus
 `Persona.compact_voice()` (address, register, stance, pacing, signature,

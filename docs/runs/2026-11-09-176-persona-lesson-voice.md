@@ -22,15 +22,16 @@
 ## Run provenance
 
 Five conformance iterations preceded the recorded run. They used 29-30
-scenarios at three samples, had no voice dimension, and were superseded by the
-fixture and prompt changes in the recorded run.
+scenarios at three samples and the older persona judge (`judge_score`, the
+pre-#342 rubric); the #342 voice-match dimension (`voice_score`) is absent.
+They were superseded by the fixture and prompt changes in the recorded run.
 
-| Run | Fixture | Candidate abstention | Disposition |
+| Run | Fixture | Abstention checks | Why superseded |
 |---|---|---|---|
-| `20261109T161750Z` | `2cc44e8bc9d2` | 86/87 | superseded |
-| `20261109T161910Z` | `ad3951e92b38` | 86/87 | superseded |
-| `20261109T162635Z` | `ad3951e92b38` | 86/87 | superseded |
-| `20261109T162833Z` | `c0687f80a762` | 87/87 | superseded |
+| `20261109T161750Z` | `2cc44e8bc9d2` | 86/87 | next fixture/prompt iteration |
+| `20261109T161910Z` | `ad3951e92b38` | 86/87 | next fixture/prompt iteration |
+| `20261109T162635Z` | `ad3951e92b38` | 86/87 | next fixture/prompt iteration |
+| `20261109T162833Z` | `c0687f80a762` | 87/87 | next fixture/prompt iteration |
 | `20261109T171430Z` | `84e3bcc341bb` | 90/90 | immediate predecessor of the recorded run |
 
 ## Conformance

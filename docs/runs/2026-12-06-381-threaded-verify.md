@@ -37,7 +37,7 @@ the conversation, so later turns see the same context the unvalidated arm saw.
 
 | Run | Result | Disposition |
 |---|---|---|
-| `20261205T214736Z` | Threaded validation on; binary 0.4000, claim 0.9856, multi-turn unchanged | superseded by the report's threaded flag |
+| `20261205T214736Z` | Validation on; threaded flag not yet reported; binary 0.4000, claim 0.9856, multi-turn unchanged | superseded by the report's threaded flag |
 | `20261205T214812Z` | Same metrics with `verification.threaded=true` | superseded by the citation-tail merge |
 | `20261205T215038Z` | Claim 0.9952 after the tail merge | superseded by the alphanumeric predicate |
 | `20261205T220418Z` | Claim 0.9952, final predicate, baseline pinned | recorded |

@@ -38,14 +38,15 @@ rubric.
 
 ## Run provenance
 
-Two conformance reruns on the 32-scenario conformance fixture followed the
-earlier runs. They used one sample per scenario, judged 10 answers and had no
-voice dimension; the voice run below supersedes them for the gate.
+Two conformance reruns on the 32-scenario conformance fixture ran alongside
+the earlier voice runs. They used one sample per scenario, judged 10 candidate
+answers (11 baseline) with the older persona judge, and have no #342
+voice-match dimension; the voice run below supersedes them for the gate.
 
-| Run | Kind | Result | Disposition |
+| Run | Kind | Result | Why superseded |
 |---|---|---|---|
-| `20261204T121616Z` | Conformance | 32 scenarios, 1 sample, 10 judged, no voice | superseded |
-| `20261204T121732Z` | Conformance | 32 scenarios, 1 sample, 10 judged, no voice | superseded |
+| `20261204T121616Z` | Conformance | 32 scenarios, 1 sample, 10 candidate judged (11 baseline), no `voice_score` | next voice run (`123524Z`) |
+| `20261204T121732Z` | Conformance | 32 scenarios, 1 sample, 10 candidate judged (11 baseline), no `voice_score` | next voice run (`123845Z`) |
 
 ## Voice match
 
