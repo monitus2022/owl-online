@@ -139,8 +139,9 @@ user path.
 
 ## Result
 
-24 of 24 checks pass. No blockers, no majors. Three minor findings (F1-F3) and
-two nits (F4-F5) are recorded as known limitations.
+24 of 24 checks pass. No blockers, no majors. The three minor findings (F1-F3)
+are polish observations on passing checks, not failures; with the two nits
+(F4-F5) they are recorded as known limitations.
 
 The happy path is solid: the gate, lesson answer and grounding line, source
 note, practice, feedback, refusal, exam and history all work on production; the
