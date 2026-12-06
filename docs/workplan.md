@@ -69,17 +69,19 @@ page describes what comes next and why.
   After #339 the DADA fixture records four teaching residuals and the
   five-subject fixture records five cross-subject residuals; both are lesson
   gaps, not paraphrase misses, and the five-subject fixture is 55/55.
-- The academy frontend surface has shipped: `web/` deployed on Cloudflare
-  Pages - the gate, the cloister with five identified venues, live chat
-  against `/v1/chat/stream` with citation chips and in-world limit copy, the
-  served exam room, session-scoped paper history and the cloister
-  noticeboard, an about page stating real versus demonstration versus not
-  built, and the wizard-hat identity. The venue reads `GET /v1/subjects` for
-  the published pack and the live lesson/persona flags, and keeps the static
-  status for open/soon; a statically open department with no pack stays on
-  corpus chat with a note (#172, PR #173). Frontend follow-ups are contract-gated:
-  the served exam client is wired (#193), session-scoped records are server-side
-  (#206); cross-device records need #35; starter prompts are #162/#163.
+- The academy frontend surface has shipped: `web/` deployed on Cloudflare Pages
+  - the gate, the cloister with five identified venues, live chat against
+  `/v1/chat/stream` with citation chips and in-world limit copy, the served exam
+  room, session-scoped paper history and the cloister noticeboard, an about page
+  stating real versus demonstration versus not built, and the wizard-hat
+  identity.
+  - The venue reads `GET /v1/subjects` for the published pack and the live
+    lesson/persona flags, and keeps the static status for open/soon; a
+    statically open department with no pack stays on corpus chat with a note
+    (#172, PR #173).
+  - Frontend follow-ups are contract-gated: the served exam client is wired
+    (#193), session-scoped records are server-side (#206); cross-device records
+    need #35; starter prompts are #162/#163.
 - The deterministic CI gate is merged; #74 and #75 follow. #107 is deferred.
 - The Lexicon canon index (#125-#128) is the feed for the B1 packs: an
   item/concept-to-chapter mapping harvested as structure only from

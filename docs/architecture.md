@@ -914,15 +914,19 @@ The non-stream `/v1/chat` endpoint is the grounded answer API. Meta and personal
 chat intents on `/v1/chat/stream`; `/v1/chat` does not route them.
 
 `app/knowledge/lore.py` holds authored setting facts with a canonicity tier
-(`book`, `product`, `secondary`). It is raw Markdown with TOML front matter, one
-entry per file, selected by subject and keyword, not embedded, so a setting edit
-is a text edit plus a reload. A single JSONL file is also accepted. The thin
-slice uses `eval/fixtures/lore/` (one Markdown entry per file, TOML front matter); the real pack stays out of git.
-Lore-grounded answers and `[lore:<id>]` citations are wired (#118): the answer
-path selects up to three setting notes, validates the two citation spaces
-separately, and abstains only when neither has a citation. The real pack is
-published at 1.0.0; the lore eval follows (#97) and the lesson voice is
-delivered (#176).
+(`book`, `product`, `secondary`).
+
+- It is raw Markdown with TOML front matter, one entry per file, selected by
+  subject and keyword, not embedded, so a setting edit is a text edit plus a
+  reload.
+- A single JSONL file is also accepted.
+- The thin slice uses `eval/fixtures/lore/` (one Markdown entry per file, TOML
+  front matter); the real pack stays out of git.
+- Lore-grounded answers and `[lore:<id>]` citations are wired (#118): the answer
+  path selects up to three setting notes, validates the two citation spaces
+  separately, and abstains only when neither has a citation.
+- The real pack is published at 1.0.0; the lore eval follows (#97) and the
+  lesson voice is delivered (#176).
 
 The exam bank is a separate, offline surface. It is not a chat intent and it does
 not run inside `/v1/chat` or `/v1/chat/stream`. Exam generation reads from versioned

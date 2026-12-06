@@ -294,16 +294,19 @@ The lesson and corpus answer routes read the frame.
 - The frame replaces the card's voice lines, not its contract. Practice and
   feedback still compose the integrated card.
 
-The lesson route then validates the completed core (#375, #381): a separate
-Mistral-Small claim judge checks each factual sentence against the notes,
-unsupported sentences are dropped, the citations are re-grounded, and the
-answer abstains when less than 0.30 of the factual sentences are supported. The
-reviewed opener and closer are never edited. The route buffers until the check
-finishes and then sends the validated answer as one token; answer, practice and
-feedback keep streaming. The memory graph validates the current turn too, but
-keeps the unvalidated draft as conversation context so later turns do not
-cascade. The sources panel shows the sentence counts, an unavailable check, or
-an unchecked lesson.
+The lesson route then validates the completed core (#375, #381):
+
+- A separate Mistral-Small claim judge checks each factual sentence against the
+  notes, unsupported sentences are dropped, the citations are re-grounded, and
+  the answer abstains when less than 0.30 of the factual sentences are
+  supported.
+- The reviewed opener and closer are never edited.
+- The route buffers until the check finishes and then sends the validated answer
+  as one token; answer, practice and feedback keep streaming.
+- The memory graph validates the current turn too, but keeps the unvalidated
+  draft as conversation context so later turns do not cascade.
+- The sources panel shows the sentence counts, an unavailable check, or an
+  unchecked lesson.
 
 The frame pair is chosen by a hash of the question, so the same question always
 composes the same prompt while different questions rotate through the bank. A
