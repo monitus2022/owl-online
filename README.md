@@ -8,6 +8,11 @@ Status (2026-12-06): live at https://owl.monitus.org and https://api.monitus.org
 - Next: the read-only Study surface (#335) and the remaining RAG hardening (#247).
 - Optional last phase: accounts and per-user history (#35).
 
+| Headline | Result | Record |
+|---|---|---|
+| Lesson | binary core 12/30, claim support 0.9952, citation recall 0.9808 | [375 record](docs/runs/2026-12-06-375-claim-validator.md) |
+| Voice | 0.7714 overall; every professor above 0.50 | [373 record](docs/runs/2026-12-06-373-voice-fixture.md) |
+
 This README is the entry point and the tour. The source of truth lives in the core docs:
 
 | Question | Document |
@@ -17,7 +22,7 @@ This README is the entry point and the tour. The source of truth lives in the co
 | What is the HTTP contract? | [`docs/api.md`](docs/api.md) |
 | How is it evaluated, and what are the baselines? | [`eval/README.md`](eval/README.md) |
 | What did each run measure? | [`docs/runs/README.md`](docs/runs/README.md) |
-| What is the portfolio pitch and demo script? | [`docs/portfolio.md`](docs/portfolio.md) |
+| What is the frontend contract and how is it built? | [`web/README.md`](web/README.md) |
 | How is it deployed? | [`docs/deploy.md`](docs/deploy.md) |
 | Who are the professors, and how are cards authored? | [`docs/persona.md`](docs/persona.md), [`docs/personas.md`](docs/personas.md) |
 
@@ -35,7 +40,7 @@ O.W.L. Online has two product surfaces on one retrieval core:
 | Chat practice | On-demand grounded practice question | live |
 | Chat feedback | Formative feedback and a provisional mark | live |
 | Study modes | Explicit Ask, Practice and Feedback tabs; every web chat request carries its mode, and `auto` is API-only | live (#337-#339); explicit-mode fixture gated (#353) |
-| Subject packs | Reviewed, source-grounded knowledge packs that feed lesson mode and exam generation | DADA, Charms, Potions, Transfiguration and Herbology 1.0.0 published |
+| Subject packs | Reviewed, source-grounded knowledge packs that feed lesson mode and exam generation | all five subject packs 1.0.0; exam banks are versioned separately |
 | Exam bank | 25 MCQ + 25 short-answer banks sampled into 6 MCQ + 4 short-answer papers and graded by a hybrid scorer | DADA 1.1.0 and the other four subject banks 1.0.0 published; served attempts and hybrid grading built (#190-#193, #213, #228, #230, #231, #271); session history built (#206); cross-device history after #35 |
 | Lesson mode | Pack-grounded teaching answers with material and book citations, plus a labelled corpus fallback | live behind `OWL_LESSON_MODE` |
 | Routing contracts | Policy and closed-fact gates, the lesson node's semantic selector, typed citations and the cross-type authority checker | live (#216-#220, #339) |
@@ -249,7 +254,7 @@ bank and the short-answer judge:
 |---|---|---|
 | DADA bank eval | `docs/runs/2026-11-09-191-dada-bank-eval.md` | 25/25 MCQ keys, 0 ambiguities, 25/25 golden answers, adjacent 0.9167, MAE 0.5000, PASS |
 | DADA 1.1.0 option length | `docs/runs/2026-11-13-271-dada-1.1.0.md` | 36.0% longest-option bias, -0.36-word gap, adjacent 0.9167, MAE 0.3750, PASS |
-| DADA judge re-baseline | `docs/runs/2026-11-13-273-dada-calibration-rebaseline.md` | exact 0.5833-0.7083, adjacent 0.8750-1.0000, MAE 0.3750-0.5417; one run failed the 0.90 adjacent gate |
+| DADA judge re-baseline | `docs/runs/2026-11-13-273-dada-calibration-rebaseline.md` | four runs, exact 0.5833-0.7083, adjacent 0.8750-1.0000, MAE 0.3750-0.5417; one run failed the 0.90 adjacent gate |
 | DADA median | `docs/runs/2026-11-13-275-dada-median-calibration.md` | median of three, adjacent 0.9583, MAE 0.4167, PASS |
 | Charms | `docs/runs/2026-11-13-261-charms-judge-calibration.md` | 24 cases, exact 0.6250, adjacent 1.0000, MAE 0.3750, PASS |
 | Potions | `docs/runs/2026-11-13-264-potions-judge-calibration.md` | 24 cases, exact 0.6667, adjacent 0.9583, MAE 0.3750, PASS |
@@ -259,7 +264,8 @@ bank and the short-answer judge:
 | Herbology mid-band | `docs/runs/2026-11-14-279-herbology-midband-calibration.md` | 28 cases, gated exact 0.9583, adjacent 0.9583, MAE 0.0833; mid-band 0.5000/0.5000 |
 
 DADA uses `--calibration-repeats 3` and gates on the median; #273 observed a
-failing run and #275 passes on the median. The Transfiguration and Herbology 4/2
+failing run and #275 passes on the median, with all three runs passing on that
+draw. The Transfiguration and Herbology 4/2
 mid-band stays diagnostic; #281 tracks the judge work, and a larger held-out set
 is the condition for revisiting. Both mid-band records come from a median of
 three passes. The bank and corpus are host data, so the live exam eval runs on
@@ -306,15 +312,14 @@ This repository is developed with AI coding agents under human review.
 
 ## AI usage
 
-This project is developed with AI coding agents under human review.
-
 - AI drafted most implementation code and tests: the providers, retrieval and
   reranking, generation and verification, the API and SSE surface, the agent
   graph, the persona and lore layer, the eval harness and CI gate, the subject
   packs, the exam banks and grading, the deploy files, and the entire frontend.
 - The human set the contracts, provider abstraction, eval discipline and scope
   boundaries; chose the defaults and flag states; froze the held-out sets;
-  approved the published pack prose; and reviewed and owns every line.
+  approved the DADA prose and the lesson-table scope on 2026-11-08; and reviewed
+  and owns every line.
 - AI assisted with documentation, issue text and run records; the human reviewed
   the published text.
 
