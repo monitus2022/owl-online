@@ -12,6 +12,8 @@ history of how the RAG strategy moved over the sprint.
 - Write it after the run finishes, before closing the ticket.
 - One record per run id. Do not rewrite the metrics of a past run; a changed
   configuration is a new record.
+- List every run id a ticket used in its record and Runs-table row, including
+  superseded iterations, with what it measured and why it was superseded.
 - An experiment record may cover several run ids when it compares
   configurations; list every id in the table and link the same record.
 - Record files are committed. Timestamped CSVs stay local and gitignored, so the
@@ -100,9 +102,9 @@ so on.
 | 2026-11-14 | #279 | `exam-20261114-279-transfiguration-midband-diagnostic` | `transfiguration-bank-exam` | n/a | n/a | n/a | [Transfiguration mid-band calibration](2026-11-14-279-transfiguration-midband-calibration.md) |
 | 2026-11-14 | #279 | `exam-20261114-279-herbology-midband-diagnostic` | `herbology-bank-exam` | n/a | n/a | n/a | [Herbology mid-band calibration](2026-11-14-279-herbology-midband-calibration.md) |
 | 2026-11-14 | #281 | `exam-20261114-281-midband-prompt-probe` | `transfiguration-bank-exam`, `herbology-bank-exam` | n/a | n/a | n/a | [Mid-band prompt probe](2026-11-14-281-midband-prompt-probe.md) (in-memory, probe only) |
-| 2026-11-09 | #176 | `20261109T171502Z` | `persona-conformance` | n/a | n/a | n/a | [Persona lesson voice](2026-11-09-176-persona-lesson-voice.md) |
+| 2026-11-09 | #176 | `20261109T171502Z`, `20261109T161750Z`, `20261109T161910Z`, `20261109T162635Z`, `20261109T162833Z`, `20261109T171430Z` | `persona-conformance` | n/a | n/a | n/a | [Persona lesson voice](2026-11-09-176-persona-lesson-voice.md) |
 | 2026-11-10 | #176 | `20261109T174845Z` | `persona-conformance` | n/a | n/a | n/a | [Persona lesson voice r2](2026-11-10-176-persona-lesson-voice-r2.md) |
-| 2026-11-12 | #248 | `20261112T135058Z` | `rag-eval` | n/a | n/a | 2/30 | [Lesson and multi-turn RAG baseline](2026-11-12-248-rag-eval-foundation.md) |
+| 2026-11-12 | #248 | `20261112T135058Z`, `20261112T111751Z`, `20261112T113707Z`, `20261112T122937Z`, `20261112T125848Z`, `20261112T130542Z`, `20261112T133009Z`, `20261112T134656Z` | `rag-eval` | n/a | n/a | 2/30 | [Lesson and multi-turn RAG baseline](2026-11-12-248-rag-eval-foundation.md) |
 | 2026-11-12 | #248 | `20261112T135138Z` | `rag-eval` (repro) | n/a | n/a | 2/30 | [Lesson and multi-turn RAG reproducibility](2026-11-12-248-rag-eval-repro.md) |
 | 2026-11-13 | #249 | `20261112T172756Z` | `rag-eval` | n/a | n/a | 2/30 | [Context-aware retrieval](2026-11-13-249-context-aware-retrieval.md) |
 | 2026-11-13 | #249 | `20261112T173800Z` | `rag-eval` (post-review) | n/a | n/a | 2/30 | [Context-aware retrieval r2](2026-11-13-249-context-aware-retrieval-r2.md) |
@@ -124,13 +126,13 @@ so on.
 | 2026-12-03 | #339 | `20261203T151142Z`, `20261203T151234Z`, `20261203T151531Z` | `rag-eval` (lexical veto removed; third run gated) | n/a | n/a | 8/30 | [Lexical teaching veto removal](2026-12-03-339-lexical-veto-removal.md) |
 | 2026-12-04 | #340 | `20261203T221041Z`, `20261203T222611Z` | `pinned` + `rag-eval` (persona voice schema; answer/lesson prompts byte-identical) | 0.76 | 0.31 | 12/15 (corpus), 8/30 (lesson) | [Persona voice schema](2026-12-04-340-persona-voice-schema.md) |
 | 2026-12-04 | #354 | `20261204T093515Z`, `20261204T094715Z` | `rag-eval` (four voice cards; lesson preamble) | n/a | n/a | 5/30 | [Differentiated professor voices](2026-12-04-354-professor-voices.md) |
-| 2026-12-04 | #342 | `20261204T123845Z` (voice), `20261204T113640Z` (RAG), `20261204T123646Z` (conformance) | `persona-voice` + `rag-eval` (voice suite; Potions and Transfiguration exception) | n/a | n/a | 7/30 (RAG) | [Professor voice conformance](2026-12-04-342-voice-conformance.md) |
+| 2026-12-04 | #342 | `20261204T123845Z` (voice), `20261204T111254Z`, `20261204T111658Z`, `20261204T112429Z`, `20261204T112933Z`, `20261204T121616Z`, `20261204T121732Z`, `20261204T123524Z`, `20261204T123646Z` (earlier/conformance), `20261204T113640Z` (RAG) | `persona-voice` + `rag-eval` (voice suite; Potions and Transfiguration exception) | n/a | n/a | 7/30 (RAG) | [Professor voice conformance](2026-12-04-342-voice-conformance.md) |
 | 2026-12-04 | #368 | `20261204T215621Z` (recorded), `20261204T210610Z`, `20261204T211319Z`, `20261204T212454Z` (pilots) | `persona-voice-spike` (control vs split frame, samples 3) | n/a | n/a | n/a | [Split-frame voice spike](2026-12-04-368-split-frame-voice-spike.md) |
-| 2026-12-05 | #370 | `20261205T085051Z`, `20261205T081917Z`, `20261205T093006Z` (voice); `20261205T084058Z`, `20261205T083229Z`, `20261205T083613Z`, `20261205T091854Z` (RAG) | `persona-voice` + `rag-eval` (v0 arms; superseded by the three-layer v4 record) | n/a | n/a | 6/30 (RAG) | [Production split frame](2026-12-05-370-split-frame-production.md) |
-| 2026-12-05 | #370 | `20261205T135228Z` (voice), `20261205T134059Z` (RAG) | `persona-voice` + `rag-eval` (three-layer-v1, v4 frames; core shape exception) | n/a | n/a | 8/30 (RAG core) | [Three-layer contract](2026-12-05-370-three-layer-contract.md) |
-| 2026-12-06 | #375 | `20261205T193428Z` (off), `20261205T193926Z` and `20261205T200424Z` (on; the latter pinned) | `rag-eval` (claim validator; Mistral claim judge; floor 0.30) | n/a | n/a | 12/30 (binary core), claim support 0.9856 | [Claim validator](2026-12-06-375-claim-validator.md) |
-| 2026-12-06 | #373 | `20261205T210915Z` | `persona-voice` (45 scenarios, samples 3; feedback route) | n/a | n/a | core shape 1/45 | [Voice fixture](2026-12-06-373-voice-fixture.md) |
-| 2026-12-06 | #381 | `20261205T220418Z` | `rag-eval` (threaded validation, context draft; claim tail merge) | n/a | n/a | 12/30 (binary), claim 0.9952 | [Threaded verify](2026-12-06-381-threaded-verify.md) |
+| 2026-12-05 | #370 | `20261205T085051Z`, `20261205T081917Z`, `20261205T093006Z`, `20261205T101558Z`, `20261205T114657Z` (voice); `20261205T084058Z`, `20261205T083229Z`, `20261205T083613Z`, `20261205T091854Z`, `20261205T100522Z`, `20261205T113741Z`, `20261205T115552Z`, `20261205T140804Z` (RAG) | `persona-voice` + `rag-eval` (v0 arms; superseded by the three-layer v4 record) | n/a | n/a | 6/30 (RAG) | [Production split frame](2026-12-05-370-split-frame-production.md) |
+| 2026-12-05 | #370 | `20261205T135228Z` (voice), `20261205T134059Z` (RAG), `20261205T140804Z` (Arm D, rejected) | `persona-voice` + `rag-eval` (three-layer-v1, v4 frames; core shape exception) | n/a | n/a | 8/30 (RAG core) | [Three-layer contract](2026-12-05-370-three-layer-contract.md) |
+| 2026-12-06 | #375 | `20261205T193428Z` (off), `20261205T193926Z`, `20261205T200424Z` (on; the latter pinned), `20261205T185939Z`, `20261205T192041Z`, `20261205T192529Z` (rejected DeepSeek arm), `20261205T191843Z` (all-turn cascade) | `rag-eval` (claim validator; Mistral claim judge; floor 0.30) | n/a | n/a | 12/30 (binary core), claim support 0.9856 | [Claim validator](2026-12-06-375-claim-validator.md) |
+| 2026-12-06 | #373 | `20261205T204935Z`, `20261205T205346Z`, `20261205T210915Z` | `persona-voice` (45 scenarios, samples 3; feedback route) | n/a | n/a | core shape 1/45 | [Voice fixture](2026-12-06-373-voice-fixture.md) |
+| 2026-12-06 | #381 | `20261205T214736Z`, `20261205T214812Z`, `20261205T215038Z`, `20261205T220418Z` | `rag-eval` (threaded validation, context draft; claim tail merge) | n/a | n/a | 12/30 (binary), claim 0.9952 | [Threaded verify](2026-12-06-381-threaded-verify.md) |
 
 Exam-bank runs use `n/a` for the chat metrics; the deterministic, independent
 and calibration tables are in the record. The explicit-mode gate (#353) is

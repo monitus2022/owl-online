@@ -1,7 +1,7 @@
 # Run record: #248 lesson and multi-turn RAG baseline
 
 - Date: 2026-11-12
-- Run id: `20261112T135058Z`
+- Run id: `20261112T135058Z`; earlier `20261112T111751Z`, `20261112T113707Z`, `20261112T122937Z`, `20261112T125848Z`, `20261112T130542Z`, `20261112T133009Z`, `20261112T134656Z` (provenance below)
 - Ticket: #248 (lesson and multi-turn evaluation foundation)
 - Config: `rag-eval` (persona on, lesson mode on, lesson fallback on, temperature 0)
 - Artifacts: `eval/results/rag-20261112T135058Z.json` (local, gitignored), `eval/results/rag-baseline.json` (committed)
@@ -24,6 +24,22 @@ The fixtures store concept titles, material ids and source-ref structure only.
 No pack prose or corpus text is committed. The generator and judge temperature
 are pinned at 0; a baseline with a different setting is refused unless
 `--force-baseline` is passed deliberately.
+
+## Run provenance
+
+Seven iterations preceded the recorded baseline. They use the same fixtures and
+pinned models; the differences were in the lesson selection, prompt and
+retrieval wiring under test.
+
+| Run | Core faithfulness | Citation recall | Multi-turn citation / comparison | Disposition |
+|---|---:|---:|---:|---|
+| `20261112T111751Z` | 5/30 | 0.9187 | 0.5455 / 0.5000 | superseded |
+| `20261112T113707Z` | 5/30 | 0.9600 | 0.5758 / 0.5455 | superseded |
+| `20261112T122937Z` | 2/30 | 0.8942 | 0.5455 / 0.0833 | superseded |
+| `20261112T125848Z` | 2/30 | 0.9038 | 0.5455 / 0.0000 | superseded |
+| `20261112T130542Z` | 2/30 | 0.9231 | 0.5455 / 0.0833 | superseded |
+| `20261112T133009Z` | 2/30 | 0.9231 | 0.6061 / 0.1667 | superseded |
+| `20261112T134656Z` | 2/30 | 0.9231 | 0.5455 / 0.0000 | superseded |
 
 ## Lesson
 

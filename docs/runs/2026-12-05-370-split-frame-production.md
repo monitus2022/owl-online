@@ -10,6 +10,7 @@
 - Shipped config: frames `voice-frames-v3`, card grounding rules kept
 - Voice runs: `20261205T085051Z` (v3, shipped), `20261205T081917Z` (v2), `20261205T093006Z` (Arm B)
 - RAG runs: `20261205T084058Z` (v3, gated), `20261205T083229Z` (v2, no rules), `20261205T083613Z` (v2 + rules), `20261205T091854Z` (Arm B)
+- Additional iterations: `20261205T100522Z`, `20261205T101558Z`, `20261205T113741Z`, `20261205T114657Z`, `20261205T115552Z`, `20261205T140804Z` (provenance below)
 - Ticket: #370 (production split-frame prompt for lesson and answer)
 - Fixtures: `voice.jsonl` SHA-256 `e08de5cd058b`; lesson `de4e373b1acf`; multi-turn `1a86ba5c554d`
 - Frame bank: `config/voice_frames.toml`, version `voice-frames-v3`
@@ -44,6 +45,21 @@ RAG eval lesson path compose the production frame.
 | v2 + rules `20261205T083613Z` | v2 frames + card rules | v2 frame | not re-run | n/a | 4/30 |
 | v3 `20261205T085051Z`, `20261205T084058Z` | v3 voice-only frames + rules | v3 frame | 0.7750 | Potions 3/8 | 6/30 |
 | Arm B `20261205T093006Z`, `20261205T091854Z` | v3 frames + compact register + rules | v3 frame | 0.7750 | Charms 3/8 | 6/30 |
+
+### Run provenance
+
+The arms table records the representative runs. These additional iterations
+used the same v0 contract and fixture; they are listed here so every finished
+run has a home.
+
+| Run | Kind | Result | Disposition |
+|---|---|---|---|
+| `20261205T100522Z` | RAG | faithfulness 5/30, citation recall 0.9808, multi-turn citation 0.6364 | v0 RAG iteration (5/30) |
+| `20261205T101558Z` | Voice | 35/40 = 0.8750 on the old fixture | voice arm rerun |
+| `20261205T113741Z` | RAG | faithfulness 5/30, citation recall 0.9712, multi-turn 0.5758 / 0.1667 | v0 RAG iteration (5/30) |
+| `20261205T114657Z` | Voice | 28/40 = 0.7000 on the old fixture | voice arm rerun (matches Arm C 0.7000) |
+| `20261205T115552Z` | RAG | faithfulness 5/30, citation recall 0.9808, multi-turn 0.6061 / 0.2500 | v0 RAG iteration (5/30) |
+| `20261205T140804Z` | RAG (v1) | core faithfulness 1/30 | Arm D, rejected; see the three-layer record |
 
 Arm B was pre-registered on #370 before its run: claim-free v3 frames plus
 `Persona.compact_voice()` (address, register, stance, pacing, signature,

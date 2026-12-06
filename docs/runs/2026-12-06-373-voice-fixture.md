@@ -1,7 +1,7 @@
 # Run record: #373 strengthened voice fixture and practice/feedback coverage
 
 - Date: 2026-12-06
-- Voice run: `20261205T210915Z` (three-layer-v1, `samples=3`)
+- Voice run: `20261205T210915Z` (three-layer-v1, `samples=3`); earlier `20261205T204935Z`, `20261205T205346Z` (provenance below)
 - Ticket: #373 (voice fixture, practice and feedback)
 - Contract: `three-layer-v1`, frames `voice-frames-v4`
 - Fixture: `cf8b34e6a50f` (45 scenarios)
@@ -26,6 +26,14 @@ One fixture defect was fixed before the recorded run: the Transfiguration
 practice prompt "Animagi" abstained in all three samples and could not be
 voice-judged, so it became "Vanishing", which the pack covers. This is a
 fixture-quality fix, not a voice change.
+
+## Run provenance
+
+| Run | Result | Disposition |
+|---|---|---|
+| `20261205T204935Z` | 45 scenarios, 3 samples; 80/101 voice; five feedback answers of 295-404 words; Potions 10/21 | superseded by the feedback cap and the Transfiguration fixture fix |
+| `20261205T205346Z` | 81/104 voice; cap and fixture fix applied; baseline duplicated the feedback route | superseded by the baseline fix |
+| `20261205T210915Z` | 81/105 = 0.7714; baseline lesson-only | recorded |
 
 ## Pre-registered bar
 

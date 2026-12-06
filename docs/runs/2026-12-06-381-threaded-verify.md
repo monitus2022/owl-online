@@ -1,7 +1,7 @@
 # Run record: #381 threaded lesson validation and the grounding check
 
 - Date: 2026-12-06
-- RAG run: `20261205T220418Z` (threaded validation, citation-tail merge)
+- RAG run: `20261205T220418Z` (threaded validation, citation-tail merge); earlier `20261205T214736Z`, `20261205T214812Z`, `20261205T215038Z` (provenance below)
 - Claim calibration: 16 owner-adopted cases, 15/16, Mistral Small
 - Browser E2E: 49/49
 - Ticket: #381 (validate threaded lessons and show the grounding check); closes #377
@@ -32,6 +32,15 @@ the conversation, so later turns see the same context the unvalidated arm saw.
   judge method label. Abstained answers show no check line.
 - The claim splitter keeps a citation-only tail attached to its sentence; a
   tail of `[mat:x] [b1-c01-0000].` is no longer a second claim.
+
+## Run provenance
+
+| Run | Result | Disposition |
+|---|---|---|
+| `20261205T214736Z` | Threaded validation on; binary 0.4000, claim 0.9856, multi-turn unchanged | superseded by the report's threaded flag |
+| `20261205T214812Z` | Same metrics with `verification.threaded=true` | superseded by the citation-tail merge |
+| `20261205T215038Z` | Claim 0.9952 after the tail merge | superseded by the alphanumeric predicate |
+| `20261205T220418Z` | Claim 0.9952, final predicate, baseline pinned | recorded |
 
 ## Results
 
