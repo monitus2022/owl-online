@@ -29,8 +29,9 @@ for the public-preview claim, not a new test suite.
 
 ## Claims
 
-This audit supports: "tested live on production across four viewports with
-console and network capture, including failure injection."
+This audit supports: "tested live on production at 1000x700 plus a
+four-viewport layout and console matrix, with console and network capture on the
+route sweep, including failure injection."
 
 It does not support: "user-tested" or "usable by students". Those need Tier B.
 
@@ -112,9 +113,9 @@ console only, not a re-run of every flow at every size.
 | C5 | Clearing cookies mid-exam gives a clear error and a way back | explained failure | pass: "This paper is no longer available. Start a new one." |
 | C6 | 500 on the chat stream shows the error copy and a retry | error, retry | pass: error and retry shown; the raw detail is recorded as F3 |
 | C7 | Offline shows an error and recovers after reconnect | error, retry, answer | pass: "The Academy is not answering. Please try again." with a retry; after reconnect the retry returns 200 and the answer appears |
-| D1 | Keyboard-only reaches the gate, tabs, send and source panel | focus order is usable | pass: gate input 1 Tab, cloister 1 Tab, DADA 2 Tabs; venue input 7 Tabs, source button 10 Tabs and Enter opens the note; both tablists use roving tabindex and ArrowLeft/Right move and select; no console or page errors |
-| D2 | Focus moves to the answer box and to errors where expected | visible focus | pass: with a question and an empty answer, Get feedback is enabled and clicking it focuses the answer textarea (needs_input) |
-| D3 | WCAG reflow: 320px and 390px keep actions visible and text unclipped | no overflow | pass at 320x568 and 280x653 with no horizontal overflow; 195px (200% on a 390px phone) overflows, see F4 |
+| D1 | Keyboard-only reaches the gate, tabs, send and source panel | focus order is usable | pass: gate input 1 Tab, cloister 1 Tab, DADA 2 Tabs; venue input 7 Tabs, send button 8 Tabs (enabled after typing), source button 10 Tabs and Enter opens the note; both tablists use roving tabindex and ArrowLeft/Right move and select; no console or page errors |
+| D2 | Focus moves to the answer box and to errors where expected | visible focus | pass: with a question and an empty answer, Get feedback is enabled and clicking it focuses the answer textarea (needs_input); a blank gate submit announces "The ledger needs a name before you can enter." with `aria-invalid` and focus stays on the name input |
+| D3 | WCAG reflow: 320px and 390px keep actions visible and text unclipped | no overflow | pass at the 390 base (D5) and at 320x568 and 280x653 with no horizontal overflow; the separate 195px 200% zoom case overflows, see F4 |
 | D4 | Reduced motion removes non-essential animation | no motion | pass: `.route-fade` animation is `none`, 0 s |
 | D5 | Long answer and long citation do not overflow at 390px | readable wrap | pass: long lesson answer and citations at 390 have no horizontal overflow |
 
@@ -159,10 +160,14 @@ user path.
 
 ## Screenshots
 
-The audit captured full-page screenshots at 390, 768, 1366 and 1920, the
-slow-3G answer at 390, the 320 and 280 reflow, and the cookie-loss state. They
-are local audit artifacts and are not committed; the reproduction steps above
-are the durable record.
+The audit captured full-page screenshots at 390, 768, 1366 and 1920
+(`vp-390x844.png`, `vp-768x1024.png`, `vp-1366x768.png`, `vp-1920x1080.png`),
+the slow-3G answer at 390 (`c1-slow-3g-390.png`), the 320 and 280 reflow
+(`d3-320.png`, `d3-280.png`), and the cookie-loss state (`c5-cookie-loss.png`).
+They are local audit artifacts and are not committed; the reproduction steps
+above are the durable record. F1 and F2 were observed in the live
+practice/feedback and exam result, F3 in the injected 500 alert, and F4 in the
+195px case.
 
 ## Result
 

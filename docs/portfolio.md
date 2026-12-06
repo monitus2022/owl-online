@@ -52,9 +52,10 @@ use a labelled set-text fallback.
 The contract suite is Playwright against a stub API and the real Vite frontend:
 49 browser cases over the gate, the five rooms, the explicit modes, the
 practice-to-feedback loop, citations, the exam flow and axe. The 2026-12-06
-Tier A live audit ran the same flows against production with real models, four
-viewports (390 to 1920), console and network capture, and failure injection
-(slow 3G, offline, reload mid-stream, back, double send, cookie loss, 500s).
+Tier A live audit ran the live flows at 1000x700 plus a four-viewport layout and
+console matrix, with console and network capture on the route sweep, and failure
+injection (slow 3G, offline, reload mid-stream, back, double send, cookie loss,
+500s).
 All 25 checks pass with no blockers; the only findings are polish: literal
 Markdown in practice and feedback, one exam-rubric grammar slip, and a raw 5xx
 detail in the error alert. This is not a moderated usability study; Tier B is
