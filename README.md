@@ -10,7 +10,7 @@ Status (2026-12-06): live at https://owl.monitus.org and https://api.monitus.org
 
 | Headline | Result | Record |
 |---|---|---|
-| Lesson | binary core 12/30, claim support 0.9952, citation recall 0.9808 | [375 record](docs/runs/2026-12-06-375-claim-validator.md) |
+| Lesson | binary core 12/30, claim support 0.9952, citation recall 0.9808 | [381 record](docs/runs/2026-12-06-381-threaded-verify.md) |
 | Voice | 0.7714 overall; every professor above 0.50 | [373 record](docs/runs/2026-12-06-373-voice-fixture.md) |
 
 This README is the entry point and the tour. The source of truth lives in the core docs:
