@@ -457,7 +457,7 @@ sequenceDiagram
 ```
 
 The diagram shows the streaming path. With `OWL_GROUNDING_VERIFY` on, a
-stateless lesson request is buffered: the graph runs the claim check after
+lesson request is buffered: the graph runs the claim check after
 generation, then emits the validated answer as one `token` and then `final`,
 with no draft and no retry `reset`.
 
@@ -477,14 +477,14 @@ SSE events:
 | Event | Payload | When |
 |---|---|---|
 | `mode` | `{"mode": "answer"}` | after the router update |
-| `token` | `{"text": "..."}` | for each streamed token; a validated stateless lesson sends the finished answer as one token after the claim check |
+| `token` | `{"text": "..."}` | for each streamed token; a validated lesson sends the finished answer as one token after the claim check |
 | `reset` | `{"reason": "retry"}` before a retry draft, `{"reason": "fallback"}` before a routing fallback; `{}` before `error` and before `final` when `abstained` | clears the draft; a no-op when nothing was streamed |
-| `final` | `answer`, `citations`, `lore_citations`, `material_citations`, `typed_citations`, `citation_errors`, `scope`, `abstained`, `needs_input`, `attempts`, `mode`, `thread_id` | once, authoritative |
+| `final` | `answer`, `citations`, `lore_citations`, `material_citations`, `typed_citations`, `citation_errors`, `scope`, `verify_status`, `verify_factual`, `verify_supported`, `verify_dropped`, `abstained`, `needs_input`, `attempts`, `mode`, `thread_id` | once, authoritative |
 | `error` | `{"detail": "..."}` | provider or internal failure after headers, always preceded by `reset` |
 
-In the unvalidated lesson path, the served-best restore also emits `reset` with
-`retry`; a validated stateless lesson emits neither a draft nor a retry `reset`.
-The `final` payload is authoritative.
+With the grounding check on, the lesson route emits neither a draft nor a
+retry `reset`: the validated answer arrives after the check. Answer, practice
+and feedback keep the streaming path. The `final` payload is authoritative.
 
 `/v1/chat/stream` uses the compiled graph from `app/agent/`. The router is
 deterministic and applies the policy and closed-fact gates before any
@@ -601,8 +601,8 @@ department)" sections, and requires the matching citation space. `scope` is
 "This is not in the department's notes" and a mixed answer cites both spaces.
 The final payload carries `material_citations`, book `citations`, typed `typed_citations`, `citation_errors` and `scope`.
 
-With `OWL_GROUNDING_VERIFY` on (the rollout default), the stateless lesson
-route runs a post-generation claim check before display: the reviewed frame is
+With `OWL_GROUNDING_VERIFY` on (the rollout default), the lesson route runs a
+post-generation claim check before display: the reviewed frame is
 segmented off, the core is split into sentence-level claims, a Mistral-Small
 judge marks each factual sentence supported or not against the notes, and
 unsupported factual sentences are dropped. The citations are then re-grounded,
@@ -610,10 +610,12 @@ so the final payload only names notes still cited. The answer abstains with
 `unsupported` when less than `OWL_GROUNDING_VERIFY_MIN_SUPPORT` (default 0.30)
 of the factual sentences are supported. The route buffers until the check
 finishes and then emits the answer as one token, so an unvalidated draft is
-never shown. Answer, practice, feedback and threaded follow-ups keep token
-streaming; threaded follow-ups are unvalidated because a validated reply becomes
-the next turn's context, which the measured comparison fixture shows can drop
-expected content.
+never shown. Answer, practice and feedback keep token streaming. Both the
+stateless and memory lesson graphs validate the current turn; the memory graph
+keeps the unvalidated draft as `context_answer` so later turns see the same
+context and the comparison cascade measured in #375 does not return. The
+sources panel shows the sentence counts, an unavailable check, or an unchecked
+lesson.
 
 The selector records the selected material ids, their cosine scores where the
 material came from the embedding leg, and the uncovered question terms on

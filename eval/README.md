@@ -833,12 +833,11 @@ uv run python scripts/run_rag_eval.py --min-support 0.4            # report-only
 
 The validator segments the reviewed frame off, checks only the core, drops
 unsupported factual sentences, keeps non-factual prose, re-grounds the citations
-and abstains when support falls below the floor. The stateless lesson route
-buffers until the check finishes and then sends the validated answer as one
-token; answer, practice, feedback and threaded follow-ups keep token streaming.
-Threaded follow-ups are unvalidated for this release: a validated reply becomes
-the next turn's context, and the measured arm changed later comparison drafts
-and lost expected citations. That is the remaining gap (#377).
+and abstains when support falls below the floor. The lesson route buffers until the check finishes and then sends the validated answer as one
+token; answer, practice and feedback keep token streaming. Both lesson graphs
+validate the current turn; the memory graph keeps the unvalidated draft as
+`context_answer`, so later turns see the same context and the comparison
+cascade measured in #375 does not return. The sources panel shows the result.
 
 The 2026-12-05 runs (`20261205T193428Z` off, `20261205T193926Z` on; the
 post-review reproduction is `20261205T200424Z`) lift binary core faithfulness

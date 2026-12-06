@@ -13,5 +13,21 @@ export const sourceCopy = {
   refsPrefix: "References:",
   details: "Exact references",
   loaded: "Note loaded.",
+  verifyChecked: (
+    supported: number,
+    factual: number,
+    dropped: number,
+  ): string =>
+    factual === 0
+      ? "Checked: no factual sentences needed checking."
+      : dropped > 0
+        ? `Checked: ${supported} of ${factual} factual sentences supported; ${dropped} unsupported removed.`
+        : `Checked: ${factual} factual sentences, all supported by the cited notes.`,
+  verifyUnverified:
+    "Unverified: the grounding check was unavailable for this answer.",
+  verifyUnchecked:
+    "Not checked: this lesson was served without the grounding check.",
+  verifyMethod:
+    "Checked by a pinned judge against the cited notes; not a guarantee.",
   retry: sharedCopy.retry,
 } as const;

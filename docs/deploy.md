@@ -173,7 +173,7 @@ control the non-secret runtime toggles. The workflow passes them with `-e`, and
 | `OWL_SUBJECTS_PATH` | `/data/subjects` | pack directory inside the container |
 | `OWL_LESSON_MODE` | `false` | enable pack-grounded lesson answers |
 | `OWL_LESSON_FALLBACK` | `true` | answer from labelled set texts when the pack does not cover the question |
-| `OWL_GROUNDING_VERIFY` | `true` | validate the stateless lesson core, drop unsupported factual sentences and abstain below the support floor (#375); set `false` to restore token streaming |
+| `OWL_GROUNDING_VERIFY` | `true` | validate the lesson core, drop unsupported factual sentences and abstain below the support floor (#375, #381); set `false` to restore token streaming |
 | `OWL_PERSONA` | `false` | enable the professor voice |
 | `OWL_PERSONA_SUBJECT` | `dada` | default API chat subject and card; independent of `OWL_LORE_SUBJECT`, which is the eval/direct-call default |
 | `OWL_CORS_ORIGINS` | `https://owl.monitus.org` | comma-separated browser origins allowed to call the API; the Pages preview regex is separate |
@@ -194,7 +194,7 @@ The claim validator uses `OWL_GROUNDING_VERIFY_PROVIDER` (default
 `OWL_GROUNDING_VERIFY_MIN_SUPPORT` (default 0.30). OpenRouter models use the
 `vendor/model` slug; Bedrock models use the `provider.model-id` form. A
 malformed pair disables verification and logs a warning instead of failing
-startup. It runs only on the stateless lesson route; the model pin is in
+startup. It runs on every lesson route; the model pin is in
 `config/manifest.toml` under `[judge.claim]`. The deploy workflow does not inject
 the provider, model or floor, so set them in `owl.env` only if the defaults are
 wrong.

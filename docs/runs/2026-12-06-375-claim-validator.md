@@ -112,6 +112,8 @@ the answer gets shorter and the length violations fall.
 
 ## Threaded follow-ups
 
+Superseded for threaded turns by `docs/runs/2026-12-06-381-threaded-verify.md`: #381 validates the current turn and keeps the unvalidated draft as context.
+
 Threaded lesson turns are measured unvalidated in this run. A validated reply
 becomes the next turn's context, and an arm that validated every turn changed
 the drafts for later turns: the DADA comparison lost its Boggart half and one
@@ -249,7 +251,8 @@ request streamed 258 tokens, unchanged from the unvalidated route.
 ## Decision
 
 Ship the validator on the stateless lesson route with the floor at 0.30 and
-`OWL_GROUNDING_VERIFY` on by default. Keep the binary gate and the claim
+`OWL_GROUNDING_VERIFY` on by default. Superseded in part by #381: threaded
+turns now validate with the unvalidated draft as context. Keep the binary gate and the claim
 calibration; report the claim rate. Leave threaded follow-ups unvalidated and
 record the comparison cascade as the remaining gap (#377). The next improvement
 is a comparison-aware multi-turn validator.

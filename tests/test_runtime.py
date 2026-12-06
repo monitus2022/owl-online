@@ -264,9 +264,7 @@ async def test_build_runtime_survives_a_failed_verifier_pin(monkeypatch, tmp_pat
     assert built.agent is not None
 
 
-async def test_memory_graph_skips_the_verifier_but_the_stateless_graph_keeps_it(
-    monkeypatch, tmp_path
-):
+async def test_both_graphs_get_the_verifier(monkeypatch, tmp_path):
     calls: list[dict[str, object]] = []
 
     async def fake_compose(*args, **kwargs):
@@ -295,7 +293,7 @@ async def test_memory_graph_skips_the_verifier_but_the_stateless_graph_keeps_it(
     )
 
     assert len(calls) == 2
-    assert calls[0]["verifier"] is None
+    assert calls[0]["verifier"] is not None
     assert calls[0]["checkpointer"] is not None
     assert calls[1]["verifier"] is not None
     assert calls[1]["checkpointer"] is None

@@ -61,10 +61,11 @@ class Settings(BaseSettings):
     lesson_fallback: bool = True
     # Grounding verification (#375): after the lesson core is generated, check
     # it sentence by sentence against the notes, drop unsupported claims, and
-    # abstain when support is too low. The stateless lesson route buffers while
-    # this runs; off keeps token streaming. Threaded follow-ups stay unvalidated
-    # for this release. The judge must be a different family from the generator.
-    # On by default at rollout; OWL_GROUNDING_VERIFY=false is the rollback.
+    # abstain when support is too low. The lesson route buffers while this runs;
+    # off keeps token streaming. Both lesson graphs validate, and threaded turns
+    # keep the unvalidated draft as conversation context (#381). The judge must
+    # be a different family from the generator. On by default at rollout;
+    # OWL_GROUNDING_VERIFY=false is the rollback.
     grounding_verify: bool = True
     grounding_verify_provider: Literal["bedrock", "openrouter"] = "openrouter"
     # Mirrored in config/manifest.toml under [judge.claim]; eval/test_manifest.py

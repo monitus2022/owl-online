@@ -53,6 +53,11 @@ class AgentState(TypedDict, total=False):
     lore_citations: list[str]
     material_citations: list[str]
     typed_citations: list[str]
+    verify_status: str | None
+    verify_factual: int
+    verify_supported: int
+    verify_dropped: int
+    context_answer: str
     scope: str | None
     abstained: bool
     needs_input: bool

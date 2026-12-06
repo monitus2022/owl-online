@@ -740,3 +740,33 @@ def test_resolve_node_traces_the_rewrite_without_the_query_text(tmp_path):
     assert span["rule"] == "implicit_one"
     assert span["query_chars"] == len(state["standalone_question"])
     assert "Boggart" not in json.dumps(span)
+
+
+def test_remember_node_prefers_the_context_answer():
+    result = remember_node(
+        {
+            "question": "q",
+            "answer": "shown answer",
+            "context_answer": "unvalidated draft",
+            "mode": "lesson",
+        }
+    )
+    assert result["messages"][-1] == {
+        "role": "assistant",
+        "content": "unvalidated draft",
+    }
+
+
+def test_remember_node_ignores_a_stale_context_answer_off_lesson():
+    result = remember_node(
+        {
+            "question": "q",
+            "answer": "feedback answer",
+            "context_answer": "old lesson draft",
+            "mode": "feedback",
+        }
+    )
+    assert result["messages"][-1] == {
+        "role": "assistant",
+        "content": "feedback answer",
+    }

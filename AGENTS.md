@@ -21,11 +21,12 @@ run records the Potions and Transfiguration gap under the strict bar;
 the #368 split-frame spike then passed on lesson and answer, and #370 ships
 the production frame under `three-layer-v1` with a recorded core-shape
 exception; #375 adds the claim-level metric and a Mistral-Small lesson-core
-validator that runs on the stateless lesson route, drops unsupported factual
+validator that runs on the lesson route, drops unsupported factual
 sentences and abstains below a 0.30 support floor, lifting binary core
 faithfulness from 0.2667 to 0.4000 and claim support from 0.9079 to 0.9856
-without a deterministic regression, with threaded follow-ups recorded as the
-remaining gap tracked by #377; #373 grew the voice fixture to 45 scenarios and
+without a deterministic regression; #381 then validated threaded turns by
+keeping the unvalidated draft as conversation context, closed #377 and showed
+the sentence check in the sources panel; the lesson slice measures 0.9952; #373 grew the voice fixture to 45 scenarios and
 three samples, and the larger run scores 0.7714 overall with every professor
 above 0.50 (Potions 0.5238, practice 0.5667, feedback 0.5333), resolving the
 old Potions exception and leaving the core-body shape as the recorded design

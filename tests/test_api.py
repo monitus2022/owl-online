@@ -329,6 +329,8 @@ def test_ask_stream_routes_feedback_when_a_student_answer_is_present():
     events = _parse_sse(body)
     finals = [data for name, data in events if name == "final"]
     assert finals[0]["mode"] == "feedback"
+    assert finals[0]["verify_status"] is None
+    assert finals[0]["verify_factual"] == 0
 
 
 def test_ask_stream_rejects_the_old_generate_mode():
@@ -788,7 +790,7 @@ class _MultiLessonSelector(_LessonSelector):
         return ("dada", "charms")
 
 
-def _lesson_runtime() -> Runtime:
+def _lesson_runtime(verifier=None) -> Runtime:
     selector = _LessonSelector()
     graph = build_graph(
         _Retriever(),
@@ -796,6 +798,7 @@ def _lesson_runtime() -> Runtime:
         lesson=selector,
         lesson_subject="dada",
         lesson_top_k=3,
+        verifier=verifier,
     )
     return Runtime(
         retriever=_Retriever(),
@@ -842,6 +845,39 @@ def test_lesson_mode_returns_material_and_source_citations():
     assert "lesson:dada-test-material#b1-c01-0000" in finals[0]["typed_citations"]
     assert finals[0]["citation_errors"] == []
     assert finals[0]["abstained"] is False
+    assert finals[0]["verify_status"] == "unchecked"
+    assert finals[0]["verify_factual"] == 0
+
+
+class _ClaimJudge:
+    name = "fake/claim"
+
+    async def generate(self, system: str, prompt: str, *, context=None) -> str:
+        return '{"sentences": [{"index": 1, "factual": true, "supported": true}]}'
+
+
+def test_lesson_payload_carries_the_grounding_check():
+    from app.pipeline.generate.verify import ClaimVerifier
+
+    app = create_app(
+        app_settings=Settings(lesson_mode=True),
+        runtime=_lesson_runtime(verifier=ClaimVerifier(_ClaimJudge())),
+    )
+    with TestClient(app) as client:
+        with client.stream(
+            "POST",
+            "/ask/stream",
+            json={"question": "How does the counter-jinx work?", "mode": "lesson"},
+        ) as response:
+            assert response.status_code == 200
+            body = "".join(response.iter_text())
+
+    events = _parse_sse(body)
+    finals = [data for name, data in events if name == "final"]
+    assert finals[0]["verify_status"] == "checked"
+    assert finals[0]["verify_factual"] == 1
+    assert finals[0]["verify_supported"] == 1
+    assert finals[0]["verify_dropped"] == 0
 
 
 class _EmptyLessonSelector:
@@ -1241,6 +1277,8 @@ def test_cache_separates_subject_cards_on_both_paths():
     assert charms["answer"].startswith("Raman")
     assert dada_stream["answer"].startswith("Crane")
     assert charms_stream["answer"].startswith("Raman")
+    assert dada_stream["verify_status"] is None
+    assert dada_stream["verify_factual"] == 0
     # The two /ask calls fill the cache; the stream calls read the same
     # per-subject keys, so the model is called once per subject.
     assert len(llm.systems) == 2

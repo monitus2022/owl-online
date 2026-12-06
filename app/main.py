@@ -224,9 +224,7 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
                     lesson_top_k=app_settings.lesson_top_k,
                     lesson_min_score=app_settings.lesson_min_score,
                     lesson_fallback=app_settings.lesson_fallback,
-                    verifier=(
-                        built.verifier if checkpointer is None else None
-                    ),
+                    verifier=built.verifier,
                     checkpointer=checkpointer,
                     memory_window=app_settings.memory_window,
                     memory_token_budget=app_settings.memory_token_budget,
@@ -974,6 +972,10 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
                         "typed_citations": typed,
                         "citation_errors": errors,
                         "scope": cached.scope,
+                        "verify_status": None,
+                        "verify_factual": 0,
+                        "verify_supported": 0,
+                        "verify_dropped": 0,
                         "abstained": cached.abstained,
                         "needs_input": False,
                         "attempts": cached.attempts,
@@ -1101,6 +1103,9 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
             evidence = evidence_payload(
                 result, enabled=app_settings.dev_evidence
             )
+            lesson_verify = mode == "lesson" and not bool(
+                final.get("abstained")
+            )
             payload: dict[str, object] = {
                 "answer": final.get("answer", ""),
                 "citations": final.get("citations", []),
@@ -1109,6 +1114,24 @@ def create_app(app_settings: Settings | None = None, runtime: Runtime | None = N
                 "typed_citations": typed,
                 "citation_errors": errors,
                 "scope": final.get("scope"),
+                "verify_status": (
+                    final.get("verify_status") if lesson_verify else None
+                ),
+                "verify_factual": (
+                    int(final.get("verify_factual") or 0)
+                    if lesson_verify
+                    else 0
+                ),
+                "verify_supported": (
+                    int(final.get("verify_supported") or 0)
+                    if lesson_verify
+                    else 0
+                ),
+                "verify_dropped": (
+                    int(final.get("verify_dropped") or 0)
+                    if lesson_verify
+                    else 0
+                ),
                 "abstained": final.get("abstained", False),
                 "needs_input": final.get("needs_input", False),
                 "attempts": final.get("attempts", 1),

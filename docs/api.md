@@ -240,16 +240,29 @@ The response is `text/event-stream`. Events:
 | Event | Data | When |
 |---|---|---|
 | `mode` | `{"mode": "answer"}` | after the router; can be `policy`, `fact`, `clarify`, `abstain`, `answer`, `practice`, `feedback`, `meta`, `personal` or `lesson` |
-| `token` | `{"text": "..."}` | each streamed token; a validated stateless lesson sends the whole answer as one token after the claim check |
+| `token` | `{"text": "..."}` | each streamed token; a validated lesson sends the whole answer as one token after the claim check |
 | `reset` | `{}` or `{"reason": "retry"}` / `{"reason": "fallback"}` | clear the draft before a retry, a fallback, an error, or an abstained final |
-| `final` | `answer`, `citations`, `lore_citations`, `material_citations`, `typed_citations`, `citation_errors`, `scope`, `abstained`, `needs_input`, `attempts`, `mode`, `thread_id`, `evidence` (operator-only, only when `OWL_DEV_EVIDENCE=true`) | once, authoritative |
+| `final` | `answer`, `citations`, `lore_citations`, `material_citations`, `typed_citations`, `citation_errors`, `scope`, `verify_status`, `verify_factual`, `verify_supported`, `verify_dropped`, `abstained`, `needs_input`, `attempts`, `mode`, `thread_id`, `evidence` (operator-only, only when `OWL_DEV_EVIDENCE=true`) | once, authoritative |
 | `error` | `{"detail": "..."}` | terminal; always preceded by `reset` |
 
 `final` is the authoritative payload. A client should replace the draft on
-`reset` and render `final` when it arrives. In the unvalidated lesson path, the
-served-best restore also emits `reset` with `retry`. A validated stateless
+`reset` and render `final` when it arrives. With the grounding check on, a
 lesson emits no draft and no retry `reset`: the validated answer arrives as one
-`token`, then `final`. The `final` payload is authoritative in both cases.
+`token`, then `final`. Answer, practice and feedback keep the streaming path.
+
+The lesson verification fields are:
+
+| Field | Meaning |
+|---|---|
+| `verify_status` | `checked`, `unverified` or `unchecked`; null on non-lesson modes |
+| `verify_factual` | factual sentences the pinned claim judge checked |
+| `verify_supported` | of those, sentences the notes support |
+| `verify_dropped` | unsupported factual sentences removed before display |
+
+`unverified` means the judge call or reply failed; `unchecked` means the answer
+was served without a verifier. `verify_status` is null on non-lesson modes and
+on an abstention; the counts are 0 there. A client must not present the result
+as a guarantee. The fields are stream-only: `/v1/chat` never serves a lesson.
 `thread_id` echoes the request
 thread when memory served the turn and is an empty string otherwise. Once the
 stream has started, a provider failure is an `error` event, not an HTTP status.

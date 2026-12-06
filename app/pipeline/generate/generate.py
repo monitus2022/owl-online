@@ -204,6 +204,16 @@ class AskResult:
     # corpus path. Empty when the path does not build a prompt.
     prompt_sha256: str = ""
     prompt_length: int = 0
+    # Lesson grounding check (#381): the sentence-level claim result the UI
+    # shows beside the sources. None on routes without a check.
+    verify_status: Literal["checked", "unverified", "unchecked"] | None = None
+    verify_factual: int = 0
+    verify_supported: int = 0
+    verify_dropped: int = 0
+    # The answer text kept as conversation context. When the validator edits
+    # the shown answer, this stays the unvalidated draft so later turns see the
+    # same context the unvalidated arm saw (#381).
+    context_answer: str = ""
 
 
 def retrieval_floor(

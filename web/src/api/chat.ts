@@ -59,6 +59,10 @@ export interface FinalPayload {
   typed_citations?: string[];
   citation_errors?: string[];
   scope?: LessonScope | null;
+  verify_status?: "checked" | "unverified" | "unchecked" | null;
+  verify_factual?: number;
+  verify_supported?: number;
+  verify_dropped?: number;
   abstained: boolean;
   needs_input?: boolean;
   attempts?: number;

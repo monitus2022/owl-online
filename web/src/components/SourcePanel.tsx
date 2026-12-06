@@ -31,11 +31,19 @@ export function SourcePanel({
   materials,
   citations,
   typedCitations,
+  verifyStatus,
+  verifyFactual = 0,
+  verifySupported = 0,
+  verifyDropped = 0,
 }: {
   subject: string;
   materials?: string[];
   citations?: string[];
   typedCitations?: string[];
+  verifyStatus?: "checked" | "unverified" | "unchecked";
+  verifyFactual?: number;
+  verifySupported?: number;
+  verifyDropped?: number;
 }) {
   const input = { materials, citations, typedCitations };
   const sources = sourceChips(input);
@@ -53,7 +61,16 @@ export function SourcePanel({
     openSource ? openSource.label : null,
   );
 
-  if (sources.length === 0 && rawGroups.length === 0) return null;
+  if (sources.length === 0 && rawGroups.length === 0 && !verifyStatus) return null;
+
+  const verifyLine =
+    verifyStatus === "checked"
+      ? sourceCopy.verifyChecked(verifySupported, verifyFactual, verifyDropped)
+      : verifyStatus === "unverified"
+        ? sourceCopy.verifyUnverified
+        : verifyStatus === "unchecked"
+          ? sourceCopy.verifyUnchecked
+          : null;
 
   async function load(materialId: string) {
     setFailed(false);
@@ -99,9 +116,18 @@ export function SourcePanel({
 
   return (
     <>
-      <div className="citation-group">
-        <span className="citation-label">{sourceCopy.rowLabel}</span>
-        <ul className="citation-chips">
+      {verifyLine && (
+        <p className={`grounding-note grounding-${verifyStatus}`}>
+          {verifyLine}
+          {verifyStatus === "checked" && (
+            <span className="grounding-method">{sourceCopy.verifyMethod}</span>
+          )}
+        </p>
+      )}
+      {sources.length > 0 && (
+        <div className="citation-group">
+          <span className="citation-label">{sourceCopy.rowLabel}</span>
+          <ul className="citation-chips">
           {sources.map((source) => {
             if (!source.materialId) {
               return <li key={source.key}>{source.label}</li>;
@@ -123,8 +149,9 @@ export function SourcePanel({
               </li>
             );
           })}
-        </ul>
-      </div>
+          </ul>
+        </div>
+      )}
       {open && (
         <section
           className="material-note"

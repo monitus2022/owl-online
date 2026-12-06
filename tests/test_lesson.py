@@ -1994,6 +1994,12 @@ async def test_ask_lesson_drops_an_unsupported_claim_and_keeps_the_frame():
     assert "takes the shape of your fear" in result.answer
     assert result.material_citations == ["dada-dark-creatures-boggarts-nature"]
     assert result.citations == ["b3-c07-0050"]
+    assert result.verify_status == "checked"
+    assert result.verify_factual == 2
+    assert result.verify_supported == 1
+    assert result.verify_dropped == 1
+    assert "A boggart is a ghost" in result.context_answer
+    assert "A boggart is a ghost" not in result.answer
 
 
 @pytest.mark.asyncio
@@ -2020,6 +2026,8 @@ async def test_ask_lesson_abstains_when_claim_support_is_too_low():
     assert result.abstained is True
     assert result.abstain_reason == "unsupported"
     assert result.answer == ABSTAIN_MESSAGE
+    assert result.verify_status == "checked"
+    assert result.context_answer == ABSTAIN_MESSAGE
 
 
 @pytest.mark.asyncio
@@ -2043,6 +2051,7 @@ async def test_ask_lesson_serves_the_unverified_core_when_the_judge_fails():
 
     assert result.abstained is False
     assert "takes the shape of your fear" in result.answer
+    assert result.verify_status == "unverified"
 
 
 class StreamingLlm(StaticLlm):
@@ -2176,3 +2185,39 @@ async def test_ask_lesson_abstains_when_a_drop_loses_the_book_space():
 
     assert result.abstained is True
     assert result.abstain_reason == "unsupported"
+
+
+@pytest.mark.asyncio
+async def test_lesson_node_uses_the_persona_abstention_for_a_low_support_answer():
+    from app.agent.graph import build_graph
+    from app.agent.persona import PERSONA
+    from app.pipeline.generate.verify import ClaimVerifier
+
+    selector = await LessonSelector.build(_store(), KeywordEmbedder())
+    llm = StaticLlm(
+        "A boggart is a ghost "
+        "[mat:dada-dark-creatures-boggarts-nature]."
+    )
+    verifier = ClaimVerifier(
+        ClaimJudge(_claim_reply((True, False))), min_support=0.3
+    )
+    graph = build_graph(
+        StaticRetriever([]),
+        llm,
+        lesson=selector,
+        persona=PERSONA,
+        verifier=verifier,
+    )
+
+    state = await graph.ainvoke(
+        {
+            "question": "How does a boggart work?",
+            "requested_mode": "lesson",
+            "subject": "dada",
+            "top_k": 5,
+        }
+    )
+
+    assert state["abstained"] is True
+    assert state["answer"] in set(PERSONA.abstain_variants())
+    assert state["context_answer"] == state["answer"]
